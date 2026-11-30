@@ -57,9 +57,10 @@ create function public.discord_log_event() returns trigger language plpgsql secu
 declare did text;
 begin
  if not exists(select 1 from public.seasons z where z.id=new.season_id and z.id='s9' and not z.is_test) then return new; end if;
+ if not exists(select 1 from public.discord_bot_state where id and not dry_run and heartbeat > now()-interval '3 minutes') then return new; end if;
  if new.kind not in ('roster','trade','draft','bid','waiver','management') then return new; end if;
  if exists(select 1 from public.discord_automation_settings where id and transaction_posts) then
- insert into public.discord_league_events(kind,season_id,title,body) values('transaction',new.season_id,'UHL · '||initcap(new.kind),new.detail);
+ insert into public.discord_league_events(kind,season_id,title,body) values('transaction',new.season_id,'UHL · '||initcap(new.kind),case when new.kind='bid' then split_part(new.detail,': 
  end if;
  if new.subject is not null and new.kind in ('roster','trade','draft','bid','waiver') and exists(select 1 from public.discord_automation_settings where id and player_dms) then
  select p.discord_id into did from public.profiles p where p.id=new.subject;
@@ -74,6 +75,78 @@ create trigger discord_league_log after insert on public.league_log for each row
 create function public.discord_offer_event() returns trigger language plpgsql security definer set search_path='' as $$
 declare sid text; tn text; did text;
 begin
+ if not exists(select 1 from public.discord_bot_state where id and not dry_run and heartbeat > now()-interval '3 minutes') then return new; end if;
+ if not exists(select 1 from public.discord_automation_settings where id and player_dms) then return new; end if;
+ select t.season_id,t.name into sid,tn from public.teams t join public.seasons z on z.id=t.season_id where t.id=new.team_id and z.id='s9' and not z.is_test;
+ if sid is null then return new; end if;
+ select p.discord_id into did from public.profiles p where p.id=new.user_id;
+ if did ~ '^[0-9]{15,20}$' then insert into public.discord_league_events(kind,season_id,recipient,title,body) values('dm',sid,did,'Management offer received',tn||' has offered you the '||upper(new.role)||' position. Visit My account on the UHL website to respond.'); end if;
+ return new;
+end $$;
+create trigger discord_offer_insert after insert on public.offers for each row execute function public.discord_offer_event();
+create function public.discord_claim_event()
+returns setof public.discord_league_events language sql security definer set search_path='' as $$
+ update public.discord_league_events set status='processing'
+ where id=(select e.id from public.discord_league_events e join public.discord_automation_settings a on a.id join public.seasons z on z.id=e.season_id where e.status='pending' and not z.is_test and z.id='s9' and e.created_at>now()-interval '1 day' and ((e.kind='dm' and a.player_dms) or (e.kind='transaction' and a.transaction_posts)) order by e.id limit 1 for update of e skip locked) returning *;
+$$;
+create function public.discord_finish_event(p_id bigint,p_status text,p_result text)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+ if p_status not in ('sent','failed') then raise exception 'Invalid status'; end if;
+ update public.discord_league_events set status=p_status,result=left(p_result,500),finished_at=now() where id=p_id and status='processing';
+end $$;
+revoke execute on function public.discord_save_automations(boolean,boolean,boolean,text),public.discord_registration_snapshot(),public.discord_claim_event(),public.discord_finish_event(bigint,text,text),public.discord_log_event(),public.discord_offer_event() from public,anon,authenticated;
+grant execute on function public.discord_save_automations(boolean,boolean,boolean,text) to authenticated;
+grant execute on function public.discord_registration_snapshot(),public.discord_claim_event(),public.discord_finish_event(bigint,text,text) to service_role;
+,1) else new.detail end);
+ end if;
+ if new.subject is not null and new.kind in ('roster','trade','draft','bid','waiver') and exists(select 1 from public.discord_automation_settings where id and player_dms) then
+ select p.discord_id into did from public.profiles p where p.id=new.subject;
+ if did ~ '^[0-9]{15,20}$' then
+ insert into public.discord_league_events(kind,season_id,recipient,title,body) values('dm',new.season_id,did,'UHL · Player update',case when new.kind='bid' then split_part(new.detail,': 
+ end if;
+ end if;
+ return new;
+end $$;
+create trigger discord_league_log after insert on public.league_log for each row execute function public.discord_log_event();
+-- Direct management offer alert; never use test season offers.
+create function public.discord_offer_event() returns trigger language plpgsql security definer set search_path='' as $$
+declare sid text; tn text; did text;
+begin
+ if not exists(select 1 from public.discord_bot_state where id and not dry_run and heartbeat > now()-interval '3 minutes') then return new; end if;
+ if not exists(select 1 from public.discord_automation_settings where id and player_dms) then return new; end if;
+ select t.season_id,t.name into sid,tn from public.teams t join public.seasons z on z.id=t.season_id where t.id=new.team_id and z.id='s9' and not z.is_test;
+ if sid is null then return new; end if;
+ select p.discord_id into did from public.profiles p where p.id=new.user_id;
+ if did ~ '^[0-9]{15,20}$' then insert into public.discord_league_events(kind,season_id,recipient,title,body) values('dm',sid,did,'Management offer received',tn||' has offered you the '||upper(new.role)||' position. Visit My account on the UHL website to respond.'); end if;
+ return new;
+end $$;
+create trigger discord_offer_insert after insert on public.offers for each row execute function public.discord_offer_event();
+create function public.discord_claim_event()
+returns setof public.discord_league_events language sql security definer set search_path='' as $$
+ update public.discord_league_events set status='processing'
+ where id=(select e.id from public.discord_league_events e join public.discord_automation_settings a on a.id join public.seasons z on z.id=e.season_id where e.status='pending' and not z.is_test and z.id='s9' and e.created_at>now()-interval '1 day' and ((e.kind='dm' and a.player_dms) or (e.kind='transaction' and a.transaction_posts)) order by e.id limit 1 for update of e skip locked) returning *;
+$$;
+create function public.discord_finish_event(p_id bigint,p_status text,p_result text)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+ if p_status not in ('sent','failed') then raise exception 'Invalid status'; end if;
+ update public.discord_league_events set status=p_status,result=left(p_result,500),finished_at=now() where id=p_id and status='processing';
+end $$;
+revoke execute on function public.discord_save_automations(boolean,boolean,boolean,text),public.discord_registration_snapshot(),public.discord_claim_event(),public.discord_finish_event(bigint,text,text),public.discord_log_event(),public.discord_offer_event() from public,anon,authenticated;
+grant execute on function public.discord_save_automations(boolean,boolean,boolean,text) to authenticated;
+grant execute on function public.discord_registration_snapshot(),public.discord_claim_event(),public.discord_finish_event(bigint,text,text) to service_role;
+,1) else new.detail end);
+ end if;
+ end if;
+ return new;
+end $$;
+create trigger discord_league_log after insert on public.league_log for each row execute function public.discord_log_event();
+-- Direct management offer alert; never use test season offers.
+create function public.discord_offer_event() returns trigger language plpgsql security definer set search_path='' as $$
+declare sid text; tn text; did text;
+begin
+ if not exists(select 1 from public.discord_bot_state where id and not dry_run and heartbeat > now()-interval '3 minutes') then return new; end if;
  if not exists(select 1 from public.discord_automation_settings where id and player_dms) then return new; end if;
  select t.season_id,t.name into sid,tn from public.teams t join public.seasons z on z.id=t.season_id where t.id=new.team_id and z.id='s9' and not z.is_test;
  if sid is null then return new; end if;

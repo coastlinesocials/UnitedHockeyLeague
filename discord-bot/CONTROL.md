@@ -1,0 +1,9 @@
+# Discord control deployment
+
+Merge the feature branch into main, run all new Supabase migrations, then update and compile the DigitalOcean clone on its feature branch and restart systemd. Keep BOT_DRY_RUN=true initially. The staff panel should display heartbeat, discovered channels and roles, registration and team previews. Manual test-channel messages and fixed-interval recurrences are available in dry run. No league automation is enabled by default.
+
+Registration and team role reconciliation are separately opt-in. The Season 9 snapshot excludes test seasons. Registration is based on non-withdrawn, non-declined signups with no roster or management appointment. Team synchronization reuses explicitly mapped NHL roles for linked Season 9 participants and can remove historical roles in that set; review previews first. Unknown teams are skipped. No team-specific channels are created. Team mappings are seeded from the operator-provided role list; mapping editing and role creation are future work.
+
+Live mode and explicit staff settings are required for automatic event delivery. Public transactions derive from the confirmed league log; offer DMs derive from new offers. No historic backfill, private pending bids or test-season events. The initial event implementation covers logged roster, trade, draft, completed bidding and waiver events, not every possible notification. Disabled or offline capture is not replayed. Delivery errors and ambiguous processing states require manual review. No automatic retries in this version.
+
+Before enabling live mode, confirm compiled code, SQL migrations, staff authorization, registration and team previews, Discord hierarchy, test channel delivery and recurring cancellation. Test changes with controlled accounts. All new code requires integration testing on the deployed environment.
