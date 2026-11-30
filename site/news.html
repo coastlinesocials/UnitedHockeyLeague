@@ -277,12 +277,46 @@ a.uhl-live-bar i{font-style:normal}
 .ua-pp em{font-style:normal;color:var(--uhl-muted);font-size:12px;font-weight:600;display:inline-block;width:46px}
 .ua-pp small{color:var(--uhl-muted)}
 </style>
+<style>
+/* apply, support, news, staff tabs */
+.ua-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;padding:16px}
+.ua-quick a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:12px;background:var(--uhl-soft);color:var(--uhl-ink);text-decoration:none;border:1px solid var(--uhl-line)}
+.ua-quick a:hover{border-color:var(--uhl-accent)}
+.ua-quick span{font-size:13px;color:var(--uhl-muted)}
+.ua-trow{display:flex;gap:14px;align-items:center;width:100%;padding:14px 4px;border:none;border-top:1px solid var(--uhl-line);background:transparent;color:var(--uhl-ink);font:inherit;text-align:left;cursor:pointer;flex-wrap:wrap}
+.ua-trow:hover{background:var(--uhl-soft)}
+.ua-trow>span:not(.ua-badge):not(.ua-who){display:flex;flex-direction:column;min-width:0;flex:1 1 200px}
+.ua-trow small{font-size:12.5px;color:var(--uhl-muted)}
+.ua-thread{display:flex;flex-direction:column;gap:10px}
+.ua-msg{padding:12px 14px;border-radius:12px;background:var(--uhl-soft);border:1px solid var(--uhl-line);max-width:640px}
+.ua-msg.staff{border-color:var(--uhl-accent);margin-left:auto}
+.ua-msg p{margin:6px 0 0;overflow-wrap:anywhere}
+.ua-msgh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ua-msgh small{font-size:12px;color:var(--uhl-muted);margin-left:auto}
+.ua-msgh .ua-badge{padding:3px 6px;font-size:10px}
+.ua-appbox{display:flex;flex-direction:column;gap:14px;padding:16px;margin:0 0 8px;border-radius:14px;background:var(--uhl-soft)}
+.ua-qa small{font-size:12px;font-weight:700;color:var(--uhl-muted);text-transform:uppercase;letter-spacing:.05em}
+.ua-qa p{margin:4px 0 0;overflow-wrap:anywhere}
+.ua-appbox .ua-msg{background:var(--uhl-menu)}
+.ua-appbox textarea{background:var(--uhl-menu)}
+.ua-qedit{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-soft)}
+.ua-qedit input,.ua-qedit select,.ua-qedit textarea{background:var(--uhl-menu)}
+.ua-appform{display:flex;flex-direction:column;gap:18px}
+.ua-post{gap:10px}
+.ua-post h2{font-size:26px}
+.ua-postmeta{display:flex;gap:8px;align-items:center}
+.ua-postbody p{margin:0 0 12px;line-height:1.6;max-width:68ch;overflow-wrap:anywhere}
+.ua-postgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}
+.ua-secgroup{display:flex;flex-direction:column;padding:12px 0;border-top:1px solid var(--uhl-line)}
+.ua select{width:auto}
+.ua .ua-field select,.ua .ua-grid select{width:100%}
+</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
 <body>
 <div id="dc-root"></div>
-<script type="text/x-dc-template" id="dc-template"><div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif"><section style="background: var(--navy); color: #E8F1FB"><div class="wrap" style="padding-top: 34px; padding-bottom: 30px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 800; letter-spacing: .16em; color: #8EC9F2">NEWS</span><h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 7vw, 56px); line-height: 1; text-transform: uppercase">News</h1><span style="font-size: 15px; color: #B9CCE2; max-width: 62ch">Announcements, recaps and trades.</span></div></section><div class="wrap" style="padding-top: 24px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 20px"><section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 16px"><span style="align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .12em; padding: 6px 10px; border-radius: 8px; background: var(--surface2); color: var(--accent)">COMING WITH SEASON 9</span><h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 26px; text-transform: uppercase; letter-spacing: .02em">What will be here</h2><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5"><li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="color: var(--accent); font-weight: 800">·</span><span>League announcements are in the Discord for now</span></li></ul><div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px"><a href="account.html" style="height: 44px; padding: 0 16px; border-radius: 11px; background: var(--accent); color: var(--accentInk); display: inline-flex; align-items: center; font-weight: 700">Sign up for Season 9</a><a href="records.html" style="height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); color: var(--text); display: inline-flex; align-items: center; font-weight: 700">Browse UHL history</a></div></section></div></div></script>
+<script type="text/x-dc-template" id="dc-template"><div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif"><section style="background: var(--navy); color: #E8F1FB"><div class="wrap" style="padding-top: 34px; padding-bottom: 30px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 800; letter-spacing: .16em; color: #8EC9F2">NEWS</span><h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 7vw, 56px); line-height: 1; text-transform: uppercase">News</h1><span style="font-size: 15px; color: #B9CCE2; max-width: 62ch">League announcements, recaps and updates.</span></div></section><div class="wrap" style="padding-top: 24px; padding-bottom: 20px; display: flex; flex-direction: column; gap: 20px"></div></div></script>
 <script src="dc-lite.js"></script>
 <script id="dc-logic-src">class Component extends DCLogic {
   renderVals() {
@@ -295,5 +329,6 @@ a.uhl-live-bar i{font-style:normal}
 <script type="application/json" id="dc-logic" data-props='{"dark":{"editor":"boolean","default":false}}'></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="live.js"></script>
+<script src="live-more.js"></script>
 </body>
 </html>

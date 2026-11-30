@@ -283,6 +283,7 @@
     if (!s) {
       host.innerHTML = '<section class="ua-card"><h2>You\'re logged in</h2><p class="ua-sub">Signups aren\'t open right now. We\'ll announce the next window in the Discord.</p></section>' + historyCard();
       wireHistory(renderAccount);
+      if (window.UHLAfterAccount) window.UHLAfterAccount(host);
       return;
     }
     var p = UHL.profile || {}, su = acct.signup, active = su && su.status !== 'withdrawn';
@@ -296,7 +297,7 @@
         (acct.msg ? '<div class="ua-note">' + esc(acct.msg) + '</div>' : '') + '</section>';
       html += historyCard();
     }
-    html += '<form class="ua-card" id="ua-form" novalidate><div class="ua-head"><h2>' + (active ? 'Your details' : 'Sign up for ' + esc(s.name)) + '</h2><p class="ua-sub">Takes about a minute. Use the gamertag you play under in EA NHL.</p></div>' +
+    html += '<form class="ua-card" id="ua-form" novalidate><div class="ua-head"><h2>' + (active ? 'Your details' : 'Sign up for ' + esc(s.name)) + '</h2><p class="ua-sub">Takes about a minute. Use the gamertag you play under in EA NHL. Season 9 is targeting a late January 2027 start.</p></div>' +
       '<div class="ua-grid"><div class="ua-field"><label for="ua-gt">Gamertag or PSN ID</label><input type="text" id="ua-gt" maxlength="32" autocomplete="off" value="' + esc(p.gamertag || '') + '"></div>' +
       '<div class="ua-field"><span class="ua-lbl" id="ua-pl">Platform</span><div class="ua-chips" role="radiogroup" aria-labelledby="ua-pl">' +
       [['xbox', 'Xbox'], ['playstation', 'PlayStation']].map(function (o) { return '<label class="ua-chip"><input type="radio" name="plat" value="' + o[0] + '"' + (p.platform === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div></div></div>' +
@@ -318,6 +319,7 @@
     var f = $('ua-form');
     wirePickers(f, '');
     wirePositions();
+    if (window.UHLAfterAccount) window.UHLAfterAccount(host);
     f.addEventListener('submit', function (e) { e.preventDefault(); saveAccount(); });
     var w = $('ua-withdraw'); if (w) w.onclick = withdraw;
   }
@@ -390,6 +392,7 @@
     staff.claims = c.data || [];
     var pq = await sb.from('position_requests').select('*, profiles!position_requests_user_id_fkey(gamertag, discord_name, avatar_url)').order('created_at', { ascending: false }).limit(100);
     staff.preqs = pq.data || [];
+    await Promise.all((window.UHLStaffTabs || []).filter(function (x) { return x.roles.indexOf(UHL.role) >= 0 && x.load; }).map(function (x) { return x.load().catch(function (e) { console.error(e); }); }));
     var lk = await sb.from('legacy_players').select('id, name, claimed_by').not('claimed_by', 'is', null);
     staff.linked = {};
     (lk.data || []).forEach(function (l) { (staff.linked[l.claimed_by] = staff.linked[l.claimed_by] || []).push(l); });
@@ -442,10 +445,15 @@
     if (!UHL.role) { host.innerHTML = '<section class="ua-card"><h2>Staff only</h2><p class="ua-sub">This area is for UHL league staff. If you should have access, ask the Lead Founder to add your account.</p><div class="ua-actions"><a class="ua-btn" href="account.html">Go to my account</a></div></section>'; return; }
     var pendN = staff.claims.filter(function (c) { return c.status === 'pending'; }).length;
     var preqN = staff.preqs.filter(function (c) { return c.status === 'pending'; }).length;
-    var tabs = '<div class="ua-tabs" role="tablist">' + [['signups', 'Season signups'], ['claims', 'Profile claims' + (pendN ? ' (' + pendN + ')' : '')], ['positions', 'Position changes' + (preqN ? ' (' + preqN + ')' : '')]].map(function (x) { return '<button type="button" role="tab" aria-selected="' + (staff.tab === x[0]) + '" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    var extras = (window.UHLStaffTabs || []).filter(function (x) { return x.roles.indexOf(UHL.role) >= 0; });
+    var tabList = [['signups', 'Season signups'], ['claims', 'Profile claims' + (pendN ? ' (' + pendN + ')' : '')], ['positions', 'Position changes' + (preqN ? ' (' + preqN + ')' : '')]]
+      .concat(extras.map(function (x) { var n = x.count ? x.count() : 0; return [x.id, x.label + (n ? ' (' + n + ')' : '')]; }));
+    var tabs = '<div class="ua-tabs" role="tablist">' + tabList.map(function (x) { return '<button type="button" role="tab" aria-selected="' + (staff.tab === x[0]) + '" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
     var wireTabs = function () {
       host.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { staff.tab = b.getAttribute('data-tab'); staff.cmsg = ''; renderStaff(); }; });
     };
+    var ex = extras.filter(function (x) { return x.id === staff.tab; })[0];
+    if (ex) { host.innerHTML = tabs + '<div id="ua-tabbody"></div>'; wireTabs(); ex.render($('ua-tabbody'), function () { renderStaff(); }); return; }
     if (staff.tab === 'positions') {
       var canE = CAN_EDIT.indexOf(UHL.role) >= 0;
       var pp = function (m, a) { return '<b class="ua-pos">' + esc(m || '?') + '</b>' + ((a || []).length ? ' <small>+ ' + esc(a.join(' ')) + '</small>' : ''); };
@@ -581,6 +589,8 @@
     try { if (window.__uhlComp) window.__uhlComp.forceUpdate(); } catch (e) {}
   }
 
+  UHL.esc = esc; UHL.$ = $; UHL.appHost = function () { return appHost(); }; UHL.loginCard = loginCard; UHL.login = login; UHL.ROLE_NAME = ROLE_NAME; UHL.age = function (d) { return age(d); }; UHL.page = page; UHL.staff = staff;
+
   // ---------- start ----------
   var startedOnce = false, starting = null;
   async function start() {
@@ -593,6 +603,8 @@
     try {
       if (pg === 'account.html') { await loadAccount(); renderAccount(); }
       if (pg === 'admin.html') { if (UHL.role) await loadStaff(); renderStaff(); }
+      if (UHL.user) { try { if (!sessionStorage.getItem('uhl-seen')) { await sb.rpc('log_seen'); sessionStorage.setItem('uhl-seen', '1'); } } catch (e) {} }
+      if (window.UHLPages && window.UHLPages[pg]) await window.UHLPages[pg]();
       if (pg === 'player.html') { playerBadge(); if (!window.__uhlBadgeHook) { window.__uhlBadgeHook = 1; window.addEventListener('hashchange', function () { playerBadge().catch(function () {}); }); } }
     } catch (e) {
       console.error(e);

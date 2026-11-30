@@ -21,16 +21,14 @@ COMING = {
   'Lineup': ('LEAGUE', 'Lineups', 'Tap the positions you can play; your GM sets the lines.', ['Players pick which games and positions they can play', 'Your own team sees its lines right away; other teams see them 24 hours before puck drop']),
   'Game': ('LEAGUE', 'Game center', 'Previews, lineups and box scores for every game.', ['Past seasons\' box scores are already up in the Season archive']),
   'Manager': ('MY UHL', 'Manager hub', 'Trades, bids, the draft and lineups for team management.', ['Opens for owners and GMs once teams are set']),
-  'News': ('NEWS', 'News', 'Announcements, recaps and trades.', ['League announcements are in the Discord for now']),
-  'Media': ('NEWS', 'Media', 'Highlights, streams, graphics and podcasts.', ['Media staff will post here once the season starts']),
   'Rules': ('RULES', 'Rulebook', 'The full Season 9 rulebook is on its way.', ['Game nights are Monday, Tuesday and Wednesday at 10:30 and 11:00 PM ET', 'Lineups: your own players see them right away; other teams see them 24 hours before puck drop. Lineups lock at puck drop', 'Stats pulled from EA are final the moment they come in. Stats entered by hand or from screenshots can be fixed by the submitting manager for 12 hours, then lock', 'Wrong number after that? Flag a dispute and staff will review it']),
   'Discipline': ('RULES', 'Discipline log', 'Suspensions, warnings and fines.', ['Nothing to report. Keep it that way']),
-  'Apply': ('MY UHL', 'Apply', 'Management and staff applications.', ['Want to own or manage a team? Tick the box on your Season 9 signup and staff will reach out', 'Staff applications open soon']),
-  'Support': ('MY UHL', 'Support', 'Questions, disputes and account help.', ['For now, message staff in the Discord']),
   'Notifications': ('MY UHL', 'Notifications', 'Game times, offers, trades and replies.', ['Arrives with the season, along with Discord DMs from the UHL bot']),
 }
 LIVE_EXTRA = {'Main': 'live/Home.dc.html'}
-HERO = {'Account': ('MY UHL', 'My account', 'Your UHL profile and Season 9 signup.'), 'Admin': ('STAFF', 'Staff panel', 'Season 9 signups and league tools.')}
+HERO = {'Account': ('MY UHL', 'My account', 'Your UHL profile and Season 9 signup.'), 'Admin': ('STAFF', 'Staff panel', 'Signups, applications, tickets, news and league tools.'),
+        'News': ('NEWS', 'News', 'League announcements, recaps and updates.'), 'Media': ('NEWS', 'Media', 'Highlights, streams, graphics and podcasts.'),
+        'Apply': ('MY UHL', 'Apply', 'Season 9 management and staff applications.'), 'Support': ('MY UHL', 'Support', 'Open a ticket with league staff: account help, disputes, reports and questions.')}
 
 THEME = """<style>
 body{margin:0}
@@ -88,7 +86,7 @@ def emit(src_text, out_path, title, live):
         xdc = xdc[:fm[-1].start()] + '\n' + xdc[fm[-1].end():]
     assert '</script' not in xdc
     pre = '<script>window.UHL_LIVE = true;</script>\n' if live else ''
-    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n') if live else ''
+    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n') if live else ''
     desc = '<meta name="description" content="The United Hockey League: EA NHL 6v6 on Xbox and PlayStation. Season 9 signups are open.">\n<link rel="icon" href="logo.jpg">\n' if live else ''
     doc = f'''<!doctype html>
 <html lang="en">
@@ -134,6 +132,7 @@ def build_live():
     out = os.path.join(ROOT, 'site'); os.makedirs(out, exist_ok=True)
     copy_assets(out)
     shutil.copy(os.path.join(ROOT, 'src/live/live.js'), out)
+    shutil.copy(os.path.join(ROOT, 'src/live/live-more.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/ea-test.html'), out)  # hidden EA connection test
     for key, fn in PAGES.items():
         if key in REAL:

@@ -288,6 +288,40 @@ a.uhl-live-bar i{font-style:normal}
 .ua-pp em{font-style:normal;color:var(--uhl-muted);font-size:12px;font-weight:600;display:inline-block;width:46px}
 .ua-pp small{color:var(--uhl-muted)}
 </style>
+<style>
+/* apply, support, news, staff tabs */
+.ua-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;padding:16px}
+.ua-quick a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:12px;background:var(--uhl-soft);color:var(--uhl-ink);text-decoration:none;border:1px solid var(--uhl-line)}
+.ua-quick a:hover{border-color:var(--uhl-accent)}
+.ua-quick span{font-size:13px;color:var(--uhl-muted)}
+.ua-trow{display:flex;gap:14px;align-items:center;width:100%;padding:14px 4px;border:none;border-top:1px solid var(--uhl-line);background:transparent;color:var(--uhl-ink);font:inherit;text-align:left;cursor:pointer;flex-wrap:wrap}
+.ua-trow:hover{background:var(--uhl-soft)}
+.ua-trow>span:not(.ua-badge):not(.ua-who){display:flex;flex-direction:column;min-width:0;flex:1 1 200px}
+.ua-trow small{font-size:12.5px;color:var(--uhl-muted)}
+.ua-thread{display:flex;flex-direction:column;gap:10px}
+.ua-msg{padding:12px 14px;border-radius:12px;background:var(--uhl-soft);border:1px solid var(--uhl-line);max-width:640px}
+.ua-msg.staff{border-color:var(--uhl-accent);margin-left:auto}
+.ua-msg p{margin:6px 0 0;overflow-wrap:anywhere}
+.ua-msgh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ua-msgh small{font-size:12px;color:var(--uhl-muted);margin-left:auto}
+.ua-msgh .ua-badge{padding:3px 6px;font-size:10px}
+.ua-appbox{display:flex;flex-direction:column;gap:14px;padding:16px;margin:0 0 8px;border-radius:14px;background:var(--uhl-soft)}
+.ua-qa small{font-size:12px;font-weight:700;color:var(--uhl-muted);text-transform:uppercase;letter-spacing:.05em}
+.ua-qa p{margin:4px 0 0;overflow-wrap:anywhere}
+.ua-appbox .ua-msg{background:var(--uhl-menu)}
+.ua-appbox textarea{background:var(--uhl-menu)}
+.ua-qedit{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-soft)}
+.ua-qedit input,.ua-qedit select,.ua-qedit textarea{background:var(--uhl-menu)}
+.ua-appform{display:flex;flex-direction:column;gap:18px}
+.ua-post{gap:10px}
+.ua-post h2{font-size:26px}
+.ua-postmeta{display:flex;gap:8px;align-items:center}
+.ua-postbody p{margin:0 0 12px;line-height:1.6;max-width:68ch;overflow-wrap:anywhere}
+.ua-postgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}
+.ua-secgroup{display:flex;flex-direction:column;padding:12px 0;border-top:1px solid var(--uhl-line)}
+.ua select{width:auto}
+.ua .ua-field select,.ua .ua-grid select{width:100%}
+</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
@@ -305,7 +339,7 @@ a.uhl-live-bar i{font-style:normal}
     <div class="wrap" style="position: relative; padding-top: 56px; padding-bottom: 52px; display: flex; flex-direction: column; gap: 18px">
       <span style="font-size: 12px; font-weight: 800; letter-spacing: .2em; color: #8EC9F2">EA NHL · 6V6 · XBOX AND PLAYSTATION</span>
       <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(64px, 11vw, 132px); line-height: .86; text-transform: uppercase; color: #FFFFFF">We're back. <em style="color: #5BB4F0">Finally.</em></h1>
-      <p style="margin: 0; max-width: 60ch; font-size: 18px; line-height: 1.5; color: #B9CCE2">The United Hockey League is returning with a brand new home, built on eight seasons of league history. Season 9 signups are open now.</p>
+      <p style="margin: 0; max-width: 60ch; font-size: 18px; line-height: 1.5; color: #B9CCE2">The United Hockey League is returning with a brand new home, built on eight seasons of league history. Season 9 signups are open now, and we're targeting a late January 2027 start.</p>
       <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px">
         <a class="btn" href="account.html" style="background: #5BB4F0; color: #06111F">Sign up for Season 9</a>
         <a class="btn" href="https://discord.gg/fSBU8FTW59" target="_blank" rel="noopener" style="border: 1px solid #2E4A73; color: #FFFFFF">Join the Discord</a>
@@ -321,7 +355,7 @@ a.uhl-live-bar i{font-style:normal}
           <div class="step"><span class="num">01</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>New site goes live</strong><span style="font-size: 13.5px; color: var(--muted)">You're looking at it. Log in with Discord; your Discord account is your UHL account.</span></span></div>
           <div class="step"><span class="num">02</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>Signups and interest check <span style="font-size: 10px; font-weight: 800; letter-spacing: .1em; color: var(--good); margin-left: 6px">NOW</span></strong><span style="font-size: 13.5px; color: var(--muted)">Tell us your position, platform and which game nights you can make.</span></span></div>
           <div class="step"><span class="num">03</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>Owners and GMs announced</strong><span style="font-size: 13.5px; color: var(--muted)">Interested in running a team? Tick the box when you sign up.</span></span></div>
-          <div class="step"><span class="num">04</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>Draft night, then puck drop</strong><span style="font-size: 13.5px; color: var(--muted)">Dates announced in the Discord.</span></span></div>
+          <div class="step"><span class="num">04</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>Draft night, then puck drop</strong><span style="font-size: 13.5px; color: var(--muted)">Targeting late January 2027. Exact dates announced in the Discord.</span></span></div>
         </div>
       </section>
       <section class="card">
@@ -363,5 +397,6 @@ class Component extends DCLogic {
 <script type="application/json" id="dc-logic" data-props='{"dark":{"editor":"boolean","default":false}}'></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="live.js"></script>
+<script src="live-more.js"></script>
 </body>
 </html>
