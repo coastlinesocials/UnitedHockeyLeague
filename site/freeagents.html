@@ -609,12 +609,64 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 @media (max-width:520px){.pf-row{grid-template-columns:74px minmax(0,1fr)}.pf-row time{grid-column:2}}
 </style>
 <style>.acc-link{padding:10px 0}.acc-link strong{font-size:13.5px}.acc-link input{height:32px;margin-top:3px}</style>
+<style>
+#uhl-app.lg-wide{max-width:1232px}
+.lg-logo{display:inline-flex;flex-shrink:0}
+.lg-test{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:rgba(245,179,1,.14);border:1px solid rgba(245,179,1,.5);font-size:14px}
+.lg-test b{font-size:11px;letter-spacing:.12em;background:#f5b301;color:#111;border-radius:6px;padding:3px 8px}
+.lg-sbar{display:flex;justify-content:flex-end}
+.lg-sbar select,.lg-filters select{height:40px;border-radius:10px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;font-weight:600;padding:0 12px}
+.lg-chips{background:var(--uhl-menu);border:1px solid var(--uhl-line);border-radius:18px;padding:14px;box-shadow:var(--uhl-shadow)}
+.lg-team{gap:18px}
+.lg-th{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.lg-th>span{display:flex;flex-direction:column;flex:1;min-width:0}
+.lg-th h2{margin:0}
+.lg-mgmt{display:flex;flex-wrap:wrap;gap:10px 24px}
+.lg-mgmt>span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lg-mgmt em{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--uhl-muted)}
+.lg-mgmt small{color:var(--uhl-muted);font-size:13px}
+.lg-mgmt.col{flex-direction:column;gap:12px}
+.lg-mgmt.col em{width:52px}
+.lg-who{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none;font-weight:600;min-width:0}
+.lg-who:hover span{text-decoration:underline}
+.lg-who img,.lg-who i{width:26px;height:26px;border-radius:50%;flex-shrink:0}
+.lg-who i{background:var(--uhl-soft);color:var(--uhl-accent);font-style:normal;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.lg-meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13.5px;color:var(--uhl-muted)}
+.lg-meta b{color:var(--uhl-ink)}
+.lg-tw{overflow-x:auto;margin:0 -4px}
+.lg-table{width:100%;border-collapse:collapse;font-size:14px}
+.lg-table th{text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--uhl-muted);padding:8px;border-bottom:1px solid var(--uhl-line);white-space:nowrap}
+.lg-table td{padding:8px;border-bottom:1px solid var(--uhl-line);white-space:nowrap}
+.lg-table tr.lg-gh td{font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--uhl-muted);padding-top:16px;background:transparent}
+.lg-table small{color:var(--uhl-muted)}
+.lg-sec{font-size:11px}
+.lg-hlogo{display:inline-flex;width:96px;height:96px;align-items:center;justify-content:center;background:#fff;border-radius:50%;flex-shrink:0}
+.lg-mv{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:6px 0;border-bottom:1px solid var(--uhl-line)}
+.lg-mv small{color:var(--uhl-muted);white-space:nowrap}
+.lg-filters{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.lg-ptile{cursor:pointer;text-align:left;font:inherit;color:inherit}
+.lg-ptile[aria-pressed=true]{border-color:var(--uhl-accent);box-shadow:0 0 0 2px var(--uhl-accent)}
+.pf-tiles:has(.lg-ptile){grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.lg-kinds{display:flex;gap:8px;flex-wrap:wrap}
+.lg-kinds button{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;font-weight:600;cursor:pointer}
+.lg-kinds button[aria-pressed=true]{background:var(--uhl-accent);color:var(--uhl-accent-ink);border-color:transparent}
+</style>
+<style>
+.lg-th>span.lg-logo{flex:0 0 auto}
+.lg-hlogo{width:96px!important;height:96px!important;flex:0 0 96px}
+.lg-hlogo>*{max-width:76px;max-height:76px}
+.lg-pl{display:inline-flex;align-items:center;gap:2px}
+@media (max-width:640px){.lg-hlogo{width:72px!important;height:72px!important;flex-basis:72px}.lg-hlogo>*{max-width:56px;max-height:56px}}
+</style>
+<style>.pf-grid{min-width:0;width:100%}.pf-grid>*{min-width:0}.acc-body{min-width:0}</style>
+<style>.acc-body{max-width:100%;box-sizing:border-box}.pf-main{flex-basis:min(460px,100%)}</style>
+<style>.acc-id>span.lg-hlogo{flex:0 0 96px}@media (max-width:640px){.acc-id>span.lg-hlogo{flex-basis:72px}}</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
 <body>
 <div id="dc-root"></div>
-<script type="text/x-dc-template" id="dc-template"><div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif"><section style="background: var(--navy); color: #E8F1FB"><div class="wrap" style="padding-top: 34px; padding-bottom: 30px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 800; letter-spacing: .16em; color: #8EC9F2">LEAGUE</span><h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 7vw, 56px); line-height: 1; text-transform: uppercase">Free agents</h1><span style="font-size: 15px; color: #B9CCE2; max-width: 62ch">Everyone available to draft or sign.</span></div></section><div class="wrap" style="padding-top: 24px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 20px"><section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 16px"><span style="align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .12em; padding: 6px 10px; border-radius: 8px; background: var(--surface2); color: var(--accent)">COMING WITH SEASON 9</span><h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 26px; text-transform: uppercase; letter-spacing: .02em">What will be here</h2><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5"><li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="color: var(--accent); font-weight: 800">·</span><span>Built from Season 9 signups once staff review them</span></li><li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="color: var(--accent); font-weight: 800">·</span><span>Positions, platform and game nights for every player</span></li></ul><div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px"><a href="account.html" style="height: 44px; padding: 0 16px; border-radius: 11px; background: var(--accent); color: var(--accentInk); display: inline-flex; align-items: center; font-weight: 700">Sign up for Season 9</a><a href="records.html" style="height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); color: var(--text); display: inline-flex; align-items: center; font-weight: 700">Browse UHL history</a></div></section></div></div></script>
+<script type="text/x-dc-template" id="dc-template"><div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif"><section style="background: var(--navy); color: #E8F1FB"><div class="wrap" style="padding-top: 34px; padding-bottom: 30px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 800; letter-spacing: .16em; color: #8EC9F2">LEAGUE</span><h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 7vw, 56px); line-height: 1; text-transform: uppercase">Free agents</h1><span style="font-size: 15px; color: #B9CCE2; max-width: 62ch">Everyone available to draft or sign, with positions, platform and game nights.</span></div></section><div class="wrap" style="padding-top: 24px; padding-bottom: 20px; display: flex; flex-direction: column; gap: 20px"></div></div></script>
 <script src="dc-lite.js"></script>
 <script id="dc-logic-src">class Component extends DCLogic {
   renderVals() {
@@ -633,6 +685,7 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 <script src="staff-discipline.js"></script>
 <script src="profiles.js"></script>
 <script src="notes.js"></script>
+<script src="league.js"></script>
 <script src="staff-panel.js"></script>
 </body>
 </html>

@@ -1,0 +1,179 @@
+/* UHL: public league pages built from the live database: Rosters, Team pages, Free agents, Transactions.
+   Players see real published seasons only. Staff also see test seasons (marked TEST) so they can check everything. */
+(function () {
+  var U = window.UHLLive;
+  if (!U || !U.sb) return;
+  var sb = U.sb, esc = U.esc;
+  var POS_GROUPS = [['FORWARDS', ['C', 'LW', 'RW']], ['DEFENSE', ['LD', 'RD']], ['GOALIES', ['G']]];
+  var POS_ORDER = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
+  var money = function (n) { if (n == null) return ''; n = Number(n); return n >= 1e6 ? '$' + parseFloat((n / 1e6).toFixed(2)) + 'M' : '$' + n.toLocaleString('en-US'); };
+  var logo = function (name, px) { return window.UHLLogo ? '<span class="lg-logo" aria-hidden="true">' + window.UHLLogo(name, px || 28) + '</span>' : ''; };
+  var L = { seasons: [], sid: null };
+
+  // ---------- seasons ----------
+  async function loadSeasons() {
+    var r = await sb.from('seasons').select('id, name, published, is_test, roster_max, salary_cap, created_at').order('created_at', { ascending: false });
+    var all = r.data || [];
+    L.seasons = all.filter(function (s) { return (s.published && !s.is_test) || (U.role && s.is_test); });
+    var want = null; try { want = sessionStorage.getItem('uhl-league-season'); } catch (e) {}
+    var q = new URLSearchParams(location.search).get('season'); if (q) want = q;
+    var pick = L.seasons.filter(function (s) { return s.id === want; })[0] || L.seasons.filter(function (s) { return !s.is_test; })[0] || L.seasons[0];
+    L.sid = pick ? pick.id : null;
+    return pick;
+  }
+  function season() { return L.seasons.filter(function (s) { return s.id === L.sid; })[0]; }
+  function seasonBar(rerender) {
+    var s = season();
+    var pick = L.seasons.length > 1 ? '<select id="lg-season" aria-label="Season">' + L.seasons.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === L.sid ? ' selected' : '') + '>' + (x.is_test ? 'TEST · ' : '') + esc(x.name) + '</option>'; }).join('') + '</select>' : '';
+    var h = (s && s.is_test ? '<div class="lg-test"><b>TEST</b><span>You\'re previewing <strong>' + esc(s.name) + '</strong>. Only staff can see this; players never do.</span></div>' : '') +
+      (pick ? '<div class="lg-sbar">' + pick + '</div>' : '');
+    setTimeout(function () { var sel = document.getElementById('lg-season'); if (sel) sel.onchange = function () { L.sid = sel.value; try { sessionStorage.setItem('uhl-league-season', L.sid); } catch (e) {} rerender(); }; }, 0);
+    return h;
+  }
+  function noSeason(host, what) {
+    host.innerHTML = '<section class="ua-card"><span class="ua-badge off" style="align-self:flex-start">COMING WITH SEASON 9</span><h2>' + esc(what) + ' arrive once Season 9 teams are set</h2><p class="ua-sub">Staff are setting up teams and management now. Signups are open on <a class="ua-link" href="account.html">My account</a>, targeting a late January 2027 start.</p>' +
+      (U.role ? '<p class="ua-fine" style="margin:0">Staff: nothing is published yet. Create a test season in the Season creator to preview this page.</p>' : '') + '</section>';
+  }
+
+  async function loadLeague(sid) {
+    var res = await Promise.all([
+      sb.from('teams').select('id, name, abbr, conference, division, ea_club_name').eq('season_id', sid).order('name'),
+      sb.from('roster_spots').select('id, team_id, user_id, status, contract_amount, contract_seasons, acquired, profiles(id, gamertag, discord_name, avatar_url, primary_pos, secondary_pos, platform)').eq('season_id', sid)
+    ]);
+    var teams = res[0].data || [], spots = res[1].data || [];
+    var ids = teams.map(function (t) { return t.id; }), mg = [];
+    if (ids.length) { var m = await sb.from('team_staff').select('team_id, user_id, role, profiles(id, gamertag, discord_name, avatar_url)').in('team_id', ids); mg = m.data || []; }
+    return { teams: teams, spots: spots, mgmt: mg };
+  }
+
+  function who(p, uid) { p = p || {}; return '<a class="lg-who" href="profile.html#' + esc(uid || p.id || '') + '">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i>' + esc((p.gamertag || p.discord_name || '?').slice(0, 2).toUpperCase()) + '</i>') + '<span>' + esc(p.gamertag || p.discord_name || 'Player') + '</span></a>'; }
+  function mgmtLine(D, t) {
+    var ms = D.mgmt.filter(function (m) { return m.team_id === t.id; });
+    return '<div class="lg-mgmt">' + [['owner', 'OWNER'], ['gm', 'GM'], ['agm', 'AGM']].map(function (r) {
+      var list = ms.filter(function (m) { return m.role === r[0]; });
+      return '<span><em>' + r[1] + '</em>' + (list.length ? list.map(function (m) { return who(m.profiles, m.user_id); }).join('') : '<small>Open</small>') + '</span>';
+    }).join('') + '</div>';
+  }
+  function rosterTable(D, t, s) {
+    var mine = D.spots.filter(function (x) { return x.team_id === t.id; });
+    var title = {}; D.mgmt.filter(function (m) { return m.team_id === t.id; }).forEach(function (m) { title[m.user_id] = m.role.toUpperCase(); });
+    var row = function (x) { var p = x.profiles || {};
+      return '<tr><td><span class="lg-pl">' + who(p, x.user_id) + (title[x.user_id] ? '<span class="rs-role">' + title[x.user_id] + '</span>' : '') + '</span></td><td><b class="ua-pos">' + esc(p.primary_pos || '?') + '</b>' + ((p.secondary_pos || []).length ? ' <small class="lg-sec">' + esc(p.secondary_pos.join(' ')) + '</small>' : '') + '</td><td class="lg-num">' + (x.contract_amount != null ? money(x.contract_amount) + '<small> · ' + x.contract_seasons + ' szn</small>' : '<small>None</small>') + '</td>' +
+        '<td>' + (x.status === 'ir' ? '<span class="ua-badge off">IR</span>' : '') + '</td></tr>'; };
+    var active = mine.filter(function (x) { return x.status !== 'camp'; }), camp = mine.filter(function (x) { return x.status === 'camp'; });
+    var sortP = function (a, b) { return POS_ORDER.indexOf((a.profiles || {}).primary_pos) - POS_ORDER.indexOf((b.profiles || {}).primary_pos) || ((a.profiles || {}).gamertag || '').localeCompare((b.profiles || {}).gamertag || ''); };
+    var body = POS_GROUPS.map(function (g) {
+      var list = active.filter(function (x) { return g[1].indexOf((x.profiles || {}).primary_pos) >= 0; }).sort(sortP);
+      return list.length ? '<tr class="lg-gh"><td colspan="4">' + g[0] + ' · ' + list.length + '</td></tr>' + list.map(row).join('') : '';
+    }).join('');
+    var other = active.filter(function (x) { return POS_ORDER.indexOf((x.profiles || {}).primary_pos) < 0; });
+    if (other.length) body += '<tr class="lg-gh"><td colspan="4">POSITION NOT SET · ' + other.length + '</td></tr>' + other.map(row).join('');
+    if (camp.length) body += '<tr class="lg-gh"><td colspan="4">TRAINING CAMP · ' + camp.length + '</td></tr>' + camp.sort(sortP).map(row).join('');
+    var nActive = mine.filter(function (x) { return x.status === 'active'; }).length;
+    var cap = mine.filter(function (x) { return x.status !== 'camp'; }).reduce(function (n, x) { return n + (x.contract_amount || 0); }, 0);
+    return '<div class="lg-meta"><span><b>' + nActive + '</b> of ' + (s.roster_max || '?') + ' active</span>' + (camp.length ? '<span><b>' + camp.length + '</b> in camp</span>' : '') + '<span><b>' + money(cap) + '</b> in contracts' + (s.salary_cap ? ' of ' + money(s.salary_cap) + ' cap' : '') + '</span></div>' +
+      (mine.length ? '<div class="lg-tw"><table class="lg-table"><thead><tr><th>Player</th><th>Pos</th><th>Contract</th><th></th></tr></thead><tbody>' + body + '</tbody></table></div>' : '<p class="ua-sub" style="margin:0">No players yet. Rosters fill through the draft and bidding.</p>');
+  }
+
+  // ---------- Rosters ----------
+  var R = { team: null };
+  async function rostersPage() {
+    var host = U.appHost(); host.classList.add('lg-wide');
+    if (!L.sid) await loadSeasons();
+    var s = season();
+    if (!s) return noSeason(host, 'Rosters');
+    var D = await loadLeague(s.id);
+    if (!D.teams.length) { host.innerHTML = seasonBar(rostersPage) + '<section class="ua-card"><h2>No teams in ' + esc(s.name) + ' yet</h2><p class="ua-sub">Teams show here once they\'re picked in the Season creator.</p></section>'; return; }
+    var hashT = Number((location.hash || '').slice(1)) || null;
+    if (hashT && D.teams.some(function (t) { return t.id === hashT; })) R.team = hashT;
+    if (!R.team || !D.teams.some(function (t) { return t.id === R.team; })) R.team = D.teams[0].id;
+    var t = D.teams.filter(function (x) { return x.id === R.team; })[0];
+    host.innerHTML = seasonBar(rostersPage) +
+      '<div class="rs-teams lg-chips">' + D.teams.map(function (x) { var n = D.spots.filter(function (y) { return y.team_id === x.id && y.status === 'active'; }).length;
+        return '<button type="button" class="rs-tm" data-t="' + x.id + '" aria-pressed="' + (x.id === R.team) + '">' + logo(x.name, 22) + '<span>' + esc(x.abbr) + '</span><i>' + n + '</i></button>'; }).join('') + '</div>' +
+      '<section class="ua-card lg-team"><div class="lg-th">' + logo(t.name, 52) + '<span><span class="ua-lbl">' + esc([t.conference, t.division].filter(Boolean).join(' · ').toUpperCase()) + '</span><h2>' + esc(t.name) + '</h2></span><a class="ua-btn ghost small" href="team.html?id=' + t.id + '">Team page</a></div>' +
+        mgmtLine(D, t) + rosterTable(D, t, s) + '</section>';
+    host.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { R.team = Number(b.getAttribute('data-t')); try { history.replaceState(null, '', '#' + R.team); } catch (e) {} rostersPage(); }; });
+  }
+
+  // ---------- Team page ----------
+  async function teamPage() {
+    var host = U.appHost(); host.classList.add('acc-wide');
+    var id = Number(new URLSearchParams(location.search).get('id'));
+    if (!id) { location.replace('rosters.html'); return; }
+    var tr = await sb.from('teams').select('id, season_id, name, abbr, conference, division, ea_club_name').eq('id', id).maybeSingle();
+    var t = tr.data;
+    if (!t) { host.innerHTML = '<div class="acc-pad"><section class="ua-card"><h2>Team not found</h2><p class="ua-sub">It may not be published yet. See <a class="ua-link" href="rosters.html">all rosters</a> or <a class="ua-link" href="franchises.html">franchise history</a>.</p></section></div>'; return; }
+    await loadSeasons(); L.sid = t.season_id;
+    var s = season() || { name: '', roster_max: null };
+    var D = await loadLeague(t.season_id);
+    var feed = await sb.rpc('transactions_feed', { sid: t.season_id, lim: 200 });
+    var moves = (feed.data || []).filter(function (x) { return x.detail.indexOf(t.name) >= 0; }).slice(0, 12);
+    document.title = t.name + ' · UHL';
+    var franchise = 'franchises.html#' + encodeURIComponent(t.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+    host.innerHTML = '<section class="acc-hero pf-hero"><div class="acc-in"><div class="acc-id">' + (window.UHLLogo ? '<span class="lg-hlogo">' + window.UHLLogo(t.name, 84) + '</span>' : '') +
+      '<span><span class="acc-k">' + (s.is_test && !/test/i.test(s.name || '') ? 'TEST · ' : '') + esc((s.name || '').toUpperCase()) + ' · ' + esc([t.conference, t.division].filter(Boolean).join(' · ').toUpperCase()) + '</span><h1>' + esc(t.name) + '</h1><span class="acc-sub">' + (t.ea_club_name ? 'EA club: ' + esc(t.ea_club_name) : 'EA club not set yet') + '</span></span>' +
+      '<span class="acc-links"><a class="acc-pub" href="rosters.html#' + t.id + '">All rosters</a><a class="acc-pub" href="' + franchise + '">Franchise history</a></span></div></div></section>' +
+      '<div class="acc-body">' + (s.is_test ? '<div class="lg-test"><b>TEST</b><span>Staff preview of a test season. Players never see this page.</span></div>' : '') +
+      '<div class="pf-grid"><section class="ua-card pf-main"><h2>Roster</h2>' + rosterTable(D, t, s) + '</section>' +
+      '<aside class="pf-side"><section class="ua-card"><h2>Management</h2>' + mgmtLine(D, t).replace('lg-mgmt', 'lg-mgmt col') + '</section>' +
+      '<section class="ua-card"><h2>Recent moves</h2>' + (moves.length ? moves.map(function (m) { return '<div class="lg-mv"><span>' + esc(m.detail) + '</span><small>' + new Date(m.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</small></div>'; }).join('') + '<a class="ua-link" href="transactions.html">All transactions</a>' : '<p class="ua-sub" style="margin:0">No moves yet.</p>') + '</section>' +
+      '<section class="ua-card"><h2>Schedule</h2><p class="ua-sub" style="margin:0">Games show here once the schedule is built. Mon, Tue and Wed at 10:30 and 11:00 PM ET.</p></section></aside></div></div>';
+  }
+
+  // ---------- Free agents ----------
+  var F = { pos: '', st: '', plat: '' };
+  async function freeAgentsPage() {
+    var host = U.appHost(); host.classList.add('lg-wide');
+    if (!L.sid) await loadSeasons();
+    var s = season();
+    if (!s) {
+      // Before any season is published, show who has signed up for the open season (no team info yet)
+      var op = await sb.from('seasons').select('id, name').eq('signups_open', true).limit(1);
+      if (op.data && op.data[0]) s = op.data[0]; else return noSeason(host, 'Free agents');
+    }
+    var r = await sb.rpc('free_agents', { sid: s.id });
+    var all = r.data || [];
+    var list = all.filter(function (p) { return (!F.pos || p.primary_pos === F.pos || (p.secondary_pos || []).indexOf(F.pos) >= 0) && (!F.st || p.status === F.st) && (!F.plat || p.platform === F.plat); })
+      .sort(function (a, b) { return POS_ORDER.indexOf(a.primary_pos) - POS_ORDER.indexOf(b.primary_pos) || (a.gamertag || '').localeCompare(b.gamertag || ''); });
+    var counts = {}; all.forEach(function (p) { counts[p.primary_pos] = (counts[p.primary_pos] || 0) + 1; });
+    host.innerHTML = (L.seasons.length ? seasonBar(freeAgentsPage) : '') +
+      '<div class="pf-tiles">' + POS_ORDER.map(function (p) { return '<button type="button" class="pf-tile lg-ptile" data-pos="' + p + '" aria-pressed="' + (F.pos === p) + '"><span>' + p + '</span><strong>' + (counts[p] || 0) + '</strong><small>available</small></button>'; }).join('') + '</div>' +
+      '<section class="ua-card"><div class="ua-status"><h2>' + list.length + ' free agent' + (list.length === 1 ? '' : 's') + (F.pos ? ' at ' + F.pos : '') + '</h2>' +
+        '<span class="lg-filters"><select id="fa-st" aria-label="Status"><option value="">Draft and bidding</option><option value="draft_eligible"' + (F.st === 'draft_eligible' ? ' selected' : '') + '>Draft eligible</option><option value="bidding_eligible"' + (F.st === 'bidding_eligible' ? ' selected' : '') + '>Bidding eligible</option></select>' +
+        '<select id="fa-pl" aria-label="Platform"><option value="">Both platforms</option><option value="xbox"' + (F.plat === 'xbox' ? ' selected' : '') + '>Xbox</option><option value="playstation"' + (F.plat === 'playstation' ? ' selected' : '') + '>PlayStation</option></select></span></div>' +
+        (list.length ? '<div class="lg-tw"><table class="lg-table"><thead><tr><th>Player</th><th>Pos</th><th>Platform</th><th>Nights</th><th>Status</th></tr></thead><tbody>' + list.map(function (p) {
+          return '<tr><td>' + who({ id: p.user_id, gamertag: p.gamertag, avatar_url: p.avatar_url }, p.user_id) + '</td><td><b class="ua-pos">' + esc(p.primary_pos || '?') + '</b>' + ((p.secondary_pos || []).length ? ' <small class="lg-sec">' + esc(p.secondary_pos.join(' ')) + '</small>' : '') + '</td><td>' + (p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PS' : '') + '</td><td><small>' + esc((p.nights || []).map(function (n) { return n.charAt(0).toUpperCase() + n.slice(1); }).join(' ')) + '</small></td><td><span class="ua-badge' + (p.status === 'draft_eligible' ? '' : ' off') + '">' + (p.status === 'draft_eligible' ? 'DRAFT' : 'BIDDING') + '</span></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="ua-sub" style="margin:0">' + (all.length ? 'No one matches those filters.' : 'No free agents yet. Players show here once staff mark their signup draft or bidding eligible.') + '</p>') + '</section>';
+    host.querySelectorAll('[data-pos]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-pos'); F.pos = F.pos === p ? '' : p; freeAgentsPage(); }; });
+    var st = document.getElementById('fa-st'); if (st) st.onchange = function () { F.st = st.value; freeAgentsPage(); };
+    var pl = document.getElementById('fa-pl'); if (pl) pl.onchange = function () { F.plat = pl.value; freeAgentsPage(); };
+  }
+
+  // ---------- Transactions ----------
+  var X = { kind: '' };
+  var KIND = { roster: ['ROSTER', '#5BB4F0'], contract: ['CONTRACT', '#E2B33C'], management: ['MANAGEMENT', '#E2B33C'], trade: ['TRADE', '#E8A33D'], draft: ['DRAFT', '#5DD39E'], bid: ['BIDDING', '#E2B33C'] };
+  async function transactionsPage() {
+    var host = U.appHost(); host.classList.add('lg-wide');
+    if (!L.sid) await loadSeasons();
+    var s = season();
+    if (!s) return noSeason(host, 'Transactions');
+    var r = await sb.rpc('transactions_feed', { sid: s.id, lim: 500 });
+    var all = r.data || [], list = all.filter(function (x) { return !X.kind || x.kind === X.kind; });
+    var byDay = [];
+    list.forEach(function (x) { var d = new Date(x.at).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }); var g = byDay[byDay.length - 1]; if (!g || g.d !== d) { g = { d: d, rows: [] }; byDay.push(g); } g.rows.push(x); });
+    host.innerHTML = seasonBar(transactionsPage) +
+      '<div class="lg-kinds">' + [['', 'Everything']].concat(Object.keys(KIND).map(function (k) { return [k, KIND[k][0].charAt(0) + KIND[k][0].slice(1).toLowerCase()]; })).map(function (k) { return '<button type="button" data-k="' + k[0] + '" aria-pressed="' + (X.kind === k[0]) + '">' + esc(k[1]) + '</button>'; }).join('') + '</div>' +
+      '<section class="ua-card">' + (byDay.length ? byDay.map(function (g) {
+        return '<div class="pf-grp"><span class="pf-gh">' + esc(g.d.toUpperCase()) + '</span>' + g.rows.map(function (x) { var k = KIND[x.kind] || [x.kind.toUpperCase(), '#5BB4F0'];
+          return '<div class="pf-row"><em style="color:' + k[1] + '">' + k[0] + '</em><span><strong>' + esc(x.detail) + '</strong></span><time>' + new Date(x.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</time></div>'; }).join('') + '</div>';
+      }).join('') : '<p class="ua-sub" style="margin:0">' + (s.published ? 'No transactions yet.' : esc(s.name) + ' isn\'t published, so its transactions stay hidden. Tick Published in the Season creator to preview them.') + '</p>') + '</section>';
+    host.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { X.kind = b.getAttribute('data-k'); transactionsPage(); }; });
+  }
+
+  window.UHLPages = window.UHLPages || {};
+  window.UHLPages['rosters.html'] = rostersPage;
+  window.UHLPages['team.html'] = teamPage;
+  window.UHLPages['freeagents.html'] = freeAgentsPage;
+  window.UHLPages['transactions.html'] = transactionsPage;
+})();
