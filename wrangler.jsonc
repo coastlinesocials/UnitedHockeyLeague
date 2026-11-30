@@ -1,0 +1,11 @@
+// Cloudflare settings for the UHL site.
+// The Worker name must match the project name in the Cloudflare dashboard.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "unitedhockeyleague",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page"
+  }
+}
