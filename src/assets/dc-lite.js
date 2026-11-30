@@ -176,7 +176,7 @@
     bell: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"></path><path d="M10.3 21a2 2 0 0 0 3.4 0"></path></svg>',
     user: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>'
   };
-  function here() { return location.pathname.split('/').pop() || 'index.html'; }
+  function here() { var p = location.pathname.split('/').pop() || 'index.html'; if (p.indexOf('.') < 0) p += '.html'; return p; }
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   function isOn(item) { var h = here(); if (item[1] === h) return true; return !!(item[2] && item[2].some(function (c) { return c[1] === h; })); }
   function menuHtml(id, items) {
@@ -316,6 +316,7 @@
     if (!t.length) return;
     var txt = h ? (h.textContent || '').replace(/\s+/g, ' ').trim() : document.title.replace(/^UHL\s*/, '');
     if (here() === 'admin.html') txt = 'Staff panel';
+    if (here() === 'index.html') txt = 'Home';
     if (txt.length > 40) txt = txt.slice(0, 38) + '…';
     t[t.length - 1].t = txt; trailPut(t);
   }
