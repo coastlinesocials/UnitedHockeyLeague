@@ -7,7 +7,7 @@
   ];
   var SECTIONS = [['Overview', 'index.html'], ['Matchups', 'matchups.html'], ['Schedule', 'schedule.html'], ['Standings', 'standings.html'], ['Stats', 'stats.html'], ['Teams', 'team.html'], ['Rosters', 'rosters.html'], ['Draft', 'draft.html'], ['Free agents', 'freeagents.html'], ['Transactions', 'transactions.html'], ['Lineups', 'lineups.html']];
   var NAV = [
-    ['News', 'news.html', [['News', 'news.html', 'Announcements, recaps and trades'], ['Media', 'media.html', 'Highlights, streams, graphics and podcasts']]],
+    ['News', 'news.html', [['News', 'news.html', 'Announcements, recaps and trades'], ['Media', 'media.html', 'Highlights, streams, graphics and podcasts'], ['Season timeline', 'timeline.html', 'Every key date for the season']]],
     ['Rules', 'rules.html', [['Rulebook', 'rules.html', 'Every league rule, searchable'], ['Discipline log', 'discipline.html', 'Suspensions, warnings and fines']]],
     ['Players', 'players.html', [['Player archive', 'players.html', 'Search every UHL player, past and present'], ['Featured profile', 'player.html', 'Career, awards and records']]],
     ['History', 'records.html', [['Record book', 'records.html', 'League records, awards and champions'], ['Season archive', 'history.html', 'Rosters, drafts and trades by season'], ['Franchise history', 'franchises.html', 'Every team in UHL history']]]

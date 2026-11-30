@@ -154,6 +154,8 @@ def build_live():
         else:
             raise SystemExit('No live plan for ' + key)
         emit(s, os.path.join(out, fn), t, True)
+    # live only: the season timeline
+    s, t = synth('UHL Season Timeline', hero('NEWS', 'Season timeline', 'Every key date for the season. Anything not set yet says to be announced.')); emit(s, os.path.join(out, 'timeline.html'), t, True)
     # live only: public profiles for every account
     s, t = synth('UHL Player Profile', '<div class="uhl {{mode}}"></div>'); emit(s, os.path.join(out, 'profile.html'), t, True)
     # team links from history pages carry a #team-name; send those to franchise history

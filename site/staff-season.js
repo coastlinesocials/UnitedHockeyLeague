@@ -65,7 +65,9 @@
       '<section class="ua-card"><div class="ua-status"><h2>Teams in ' + esc(s.name) + '</h2><span class="ua-fine" style="margin-left:auto">' + T.teams.length + ' teams</span></div><p class="ua-sub" style="margin-top:-8px">Tick the NHL franchises playing this season. Unticking a team removes it and its management.</p>' +
         NHL.map(function (d) { return '<div class="ss-div"><span class="ua-lbl">' + d[0] + ' · ' + d[1] + '</span><div class="ss-teams">' + d[2].map(function (t) { var on = !!have[t[0]]; return '<label class="ss-team' + (on ? ' on' : '') + '"><input type="checkbox" data-team="' + esc(t[0]) + '" data-abbr="' + t[1] + '" data-conf="' + d[0] + '" data-div="' + d[1] + '"' + (on ? ' checked' : '') + '>' + logo(t[0], 26) + '<span>' + esc(t[0]) + '</span></label>'; }).join('') + '</div></div>'; }).join('') +
         '<div class="ua-actions"><button class="ua-btn ghost small" type="button" id="ss-all">Select all 32</button><button class="ua-btn" type="button" id="ss-tsave">Save teams</button></div></section>' +
+      timelineEditor(s) +
       (s.is_test ? '<section class="ua-card ss-danger"><h2>Delete this test season</h2><p class="ua-sub" style="margin:0">Wipes ' + esc(s.name) + ' and everything in it: teams, management, rosters, offers and its change log. Real seasons are never touched.</p><div class="ua-actions"><button class="ua-btn ss-del" type="button" id="ss-deltest">Delete ' + esc(s.name) + '</button></div></section>' : '');
+    wireTimeline(el, s, function () { renderSeason(el, rerender); });
     var timesNow = function () { return Array.prototype.map.call(el.querySelectorAll('[data-ti]'), function (i) { return i.value; }).filter(Boolean); };
     $('ss-tadd').onclick = function () { var s2 = season(); s2.game_times = timesNow().concat(['23:30']); renderSeason(el, rerender); };
     el.querySelectorAll('[data-tdel]').forEach(function (b) { b.onclick = function () { var ts = timesNow(); ts.splice(Number(b.getAttribute('data-tdel')), 1); season().game_times = ts; renderSeason(el, rerender); }; });
@@ -119,6 +121,28 @@
       if (r.error) T.err = 'Could not create: ' + r.error.message;
       else { await sb.from('seasons').update({ phase: 'setup', game_nights: s.game_nights, game_times: s.game_times, weeks: s.weeks, playoff_teams: s.playoff_teams, series_length: s.series_length, roster_max: s.roster_max, salary_cap: s.salary_cap, settings: s.settings }).eq('id', 's' + n); U.staff.season = 's' + n; T.msg = 'Season ' + n + ' created with the same settings. Pick its teams below.'; }
       await refresh(rerender);
+    };
+  }
+
+  // ---------------- Season timeline editor ----------------
+  var TL = { rows: null, sid: null };
+  function timelineEditor(s) {
+    if (TL.sid !== s.id || !TL.rows) { TL.sid = s.id; TL.rows = JSON.parse(JSON.stringify((s.settings && Array.isArray(s.settings.timeline) && s.settings.timeline.length) ? s.settings.timeline : (window.UHLDefaultTimeline ? window.UHLDefaultTimeline(s) : []))); }
+    return '<section class="ua-card"><div class="ua-status"><h2>Season timeline</h2><a class="ua-link" href="timeline.html" target="_blank" rel="noopener" style="margin-left:auto">View the public page</a></div><p class="ua-sub" style="margin-top:-10px">Key dates on the public Season timeline. Leave a date empty for "to be announced". Past dates show as done on their own.</p>' +
+      '<div class="tle">' + TL.rows.map(function (r, i) { return '<div class="tle-row"><input type="text" data-tl="label" data-i="' + i + '" value="' + esc(r.label || '') + '" placeholder="What happens" aria-label="What happens"><input type="date" data-tl="date" data-i="' + i + '" value="' + esc(r.date || '') + '" aria-label="Date"><input type="text" data-tl="note" data-i="' + i + '" value="' + esc(r.note || '') + '" placeholder="Note (optional)" aria-label="Note"><label class="ua-inline"><input type="checkbox" data-tl="done" data-i="' + i + '"' + (r.done ? ' checked' : '') + '> Done</label><span class="tle-btns"><button type="button" class="ua-btn ghost small" data-tlup="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">↑</button><button type="button" class="ua-btn ghost small" data-tlx="' + i + '" aria-label="Remove">×</button></span></div>'; }).join('') + '</div>' +
+      '<div class="ua-actions"><button class="ua-btn ghost small" type="button" id="tl-add">Add a date</button><button class="ua-btn" type="button" id="tl-save">Save timeline</button></div></section>';
+  }
+  function wireTimeline(el, s, rerender) {
+    el.querySelectorAll('[data-tl]').forEach(function (inp) { var k = inp.getAttribute('data-tl'), i = Number(inp.getAttribute('data-i')); inp.oninput = inp.onchange = function () { TL.rows[i][k] = k === 'done' ? inp.checked : inp.value; }; });
+    el.querySelectorAll('[data-tlup]').forEach(function (b) { b.onclick = function () { var i = Number(b.getAttribute('data-tlup')); TL.rows.splice(i - 1, 0, TL.rows.splice(i, 1)[0]); rerender(); }; });
+    el.querySelectorAll('[data-tlx]').forEach(function (b) { b.onclick = function () { TL.rows.splice(Number(b.getAttribute('data-tlx')), 1); rerender(); }; });
+    var ad = $('tl-add'); if (ad) ad.onclick = function () { TL.rows.push({ label: '', date: '', note: '' }); rerender(); };
+    var sv = $('tl-save'); if (sv) sv.onclick = async function () {
+      var rows = TL.rows.filter(function (r) { return (r.label || '').trim(); }).map(function (r) { return { label: r.label.trim(), date: r.date || '', note: (r.note || '').trim(), done: !!r.done }; });
+      var next = Object.assign({}, season().settings || {}, { timeline: rows });
+      var r = await sb.from('seasons').update({ settings: next }).eq('id', s.id);
+      if (r.error) T.err = r.error.message; else { season().settings = next; TL.rows = null; T.msg = 'Season timeline saved. It\'s live on the timeline page.'; }
+      rerender();
     };
   }
 

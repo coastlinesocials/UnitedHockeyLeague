@@ -239,7 +239,41 @@
     if (d.status === 'live' || d.status === 'paused') DB.timer = setTimeout(function () { if (U.page() === 'draft.html') draftPage(); }, document.hidden ? 30000 : 10000);
   }
 
+  // ---------- Season timeline ----------
+  function defaultTimeline(s) {
+    return [
+      { label: 'Signups open', date: '2026-11-30', note: 'Sign up on My account with your Discord.', done: true },
+      { label: 'Management and staff applications close', date: '2026-12-31', note: 'Apply to own, GM or join the staff.' },
+      { label: 'Owners and GMs announced', date: '', note: '' },
+      { label: 'Entry draft', date: '', note: 'Watch it live on the draft board.' },
+      { label: 'Free agent bidding', date: '', note: 'For players not taken in the draft.' },
+      { label: 'Puck drop', date: s && s.start_date ? s.start_date : '2027-01-27', note: 'Wednesday, Thursday and Friday at 9:00, 9:30 and 10:00 PM ET.' },
+      { label: 'Trade deadline', date: '', note: '' },
+      { label: 'Playoffs begin', date: '', note: '' }
+    ];
+  }
+  window.UHLDefaultTimeline = defaultTimeline;
+  async function timelinePage() {
+    var host = U.appHost();
+    var r = await sb.from('seasons').select('id, name, is_test, published, signups_open, start_date, settings, created_at').order('created_at', { ascending: false });
+    var all = (r.data || []).filter(function (s) { return !s.is_test || U.role; });
+    if (!all.length) { host.innerHTML = '<section class="ua-card"><p class="ua-sub" style="margin:0">No season yet.</p></section>'; return; }
+    var want = null; try { want = sessionStorage.getItem('uhl-tl-season'); } catch (e) {}
+    var s = all.filter(function (x) { return x.id === want; })[0] || all.filter(function (x) { return !x.is_test && x.signups_open; })[0] || all.filter(function (x) { return !x.is_test; })[0] || all[0];
+    var items = (s.settings && Array.isArray(s.settings.timeline) && s.settings.timeline.length) ? s.settings.timeline : defaultTimeline(s);
+    var today = new Date().toISOString().slice(0, 10);
+    var fmt = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' }); };
+    var nextIdx = -1; items.forEach(function (it, i) { if (nextIdx < 0 && !it.done && (!it.date || it.date >= today)) nextIdx = i; });
+    host.innerHTML = (all.length > 1 ? '<div class="lg-sbar"><label class="lg-sw"><span>Season</span><select id="tl-season" aria-label="Season">' + all.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === s.id ? ' selected' : '') + '>' + (x.is_test ? 'TEST · ' : '') + esc(x.name) + '</option>'; }).join('') + '</select></label></div>' : '') +
+      '<section class="ua-card tl-card"><div class="ua-status"><h2>' + esc(s.name) + '</h2><a class="ua-link" href="https://discord.gg/fSBU8FTW59" target="_blank" rel="noopener" style="margin-left:auto">Announcements in the Discord</a></div><ol class="tl">' + items.map(function (it, i) {
+        var done = it.done || (it.date && it.date < today), next = i === nextIdx;
+        return '<li class="' + (done ? 'done' : next ? 'next' : '') + '"><span class="tl-dot" aria-hidden="true"></span><div class="tl-body"><span class="tl-date">' + (it.date ? esc(fmt(it.date)) : 'To be announced') + (done ? ' · done' : next ? ' · up next' : '') + '</span><strong>' + esc(it.label) + '</strong>' + (it.note ? '<small>' + esc(it.note) + '</small>' : '') + '</div></li>';
+      }).join('') + '</ol><p class="ua-fine" style="margin:0">Dates can move. Staff update this page as things are set.</p></section>';
+    var sel = document.getElementById('tl-season'); if (sel) sel.onchange = function () { try { sessionStorage.setItem('uhl-tl-season', sel.value); } catch (e) {} timelinePage(); };
+  }
+
   window.UHLPages = window.UHLPages || {};
+  window.UHLPages['timeline.html'] = timelinePage;
   window.UHLPages['draft.html'] = draftPage;
   window.UHLPages['rosters.html'] = rostersPage;
   window.UHLPages['team.html'] = teamPage;
