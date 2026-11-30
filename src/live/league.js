@@ -192,7 +192,7 @@
 
   // ---------- Transactions ----------
   var X = { kind: '' };
-  var KIND = { roster: ['ROSTER', '#5BB4F0'], contract: ['CONTRACT', '#E2B33C'], management: ['MANAGEMENT', '#E2B33C'], trade: ['TRADE', '#E8A33D'], draft: ['DRAFT', '#5DD39E'], bid: ['BIDDING', '#E2B33C'] };
+  var KIND = { roster: ['ROSTER', '#5BB4F0'], contract: ['CONTRACT', '#E2B33C'], management: ['MANAGEMENT', '#E2B33C'], trade: ['TRADE', '#E8A33D'], draft: ['DRAFT', '#5DD39E'], bid: ['BIDDING', '#E2B33C'], waiver: ['WAIVERS', '#93A9C4'] };
   async function transactionsPage() {
     var host = U.appHost(); host.classList.add('lg-wide');
     if (!L.sid) await loadSeasons();

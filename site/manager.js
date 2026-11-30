@@ -16,7 +16,9 @@
   var M = { mine: [], teams: [], by: {}, team: null, season: null, tab: 'roster', msg: '', err: '', poll: null,
     roster: [], reqs: [], draft: null, picks: [], pool: [], q: '', pos: '', win: null, bids: [], bpool: [], trades: [], items: [], other: null, give: {}, get: {}, rosterB: [] };
 
-  function tabFromHash() { var h = (location.hash || '').slice(1); return ['roster', 'draft', 'bids', 'trades'].indexOf(h) >= 0 ? h : null; }
+  function tabFromHash() { var h = (location.hash || '').slice(1); return ['roster', 'draft', 'bids', 'waivers', 'trades', 'mgmt'].indexOf(h) >= 0 ? h : null; }
+  function myRole() { var m = M.mine.filter(function (x) { return x.team_id === M.team; })[0]; return m ? m.role : null; }
+  var isLeadRole = function () { return ['lead', 'founder', 'commish'].indexOf(U.role) >= 0; };
 
   async function loadBase() {
     var r = await sb.rpc('my_teams');
@@ -64,6 +66,17 @@
       }
       var r2 = await sb.from('roster_spots').select('status, contract_amount').eq('team_id', tid); M.roster = r2.data || [];
     }
+    if (M.tab === 'waivers') {
+      var wv = await sb.from('waivers').select('*, profiles(gamertag, avatar_url, primary_pos, platform)').eq('season_id', sid).order('placed_at', { ascending: false }).limit(40);
+      M.waivers = wv.data || [];
+      var wc = await sb.from('waiver_claims').select('waiver_id, team_id').eq('team_id', tid); M.claims = {}; (wc.data || []).forEach(function (c) { M.claims[c.waiver_id] = 1; });
+      var wo = await sb.rpc('waiver_order', { sid: sid }); M.worder = wo.data || [];
+    }
+    if (M.tab === 'mgmt') {
+      var ms = await sb.from('team_staff').select('id, user_id, role, added_at, profiles(gamertag, avatar_url, discord_name)').eq('team_id', tid); M.staffRows = ms.data || [];
+      var of = await sb.from('offers').select('*, profiles!offers_user_id_fkey(gamertag, avatar_url)').eq('team_id', tid).order('created_at', { ascending: false }).limit(20); M.offers = of.data || [];
+      var tt = await sb.from('teams').select('ea_club_name, ea_club_id').eq('id', tid).maybeSingle(); M.ea = tt.data || {};
+    }
     if (M.tab === 'trades') {
       var tr = await sb.from('trades').select('*').eq('season_id', sid).or('from_team.eq.' + tid + ',to_team.eq.' + tid).order('created_at', { ascending: false }).limit(40);
       M.trades = tr.data || []; M.items = [];
@@ -85,7 +98,7 @@
       '<section class="ua-card"><h2>Roster</h2><p class="ua-sub" style="margin-top:-10px">Need to release someone, use IR, activate a player or move them to camp? Send a request; staff approve it and it happens right away.</p>' +
       (sorted.length ? '<div class="lg-tw"><table class="lg-table mg-table"><thead><tr><th>Player</th><th>Pos</th><th>Status</th><th>Contract</th><th>Request</th></tr></thead><tbody>' + sorted.map(function (x) { var p = x.profiles || {}, q = pend[x.user_id];
         return '<tr><td>' + who(p, x.user_id) + '</td><td><b class="ua-pos">' + esc(p.primary_pos || '?') + '</b></td><td>' + (x.status === 'active' ? '<span class="ua-badge">ACTIVE</span>' : '<span class="ua-badge off">' + (x.status === 'ir' ? 'IR' : 'CAMP') + '</span>') + '</td><td>' + (x.contract_amount != null ? short(x.contract_amount) + ' <small>' + x.contract_seasons + 'y</small>' : '<small>None</small>') + '</td>' +
-          '<td>' + (q ? '<span class="ua-fine">' + esc(RK[q.kind]) + ' requested</span> <button class="ua-btn ghost small" type="button" data-rcancel="' + q.id + '">Cancel</button>' : '<span class="mg-req"><select data-rkind="' + x.user_id + '" aria-label="Request for ' + esc(p.gamertag || '') + '"><option value="">Request…</option><option value="release">Release</option>' + (x.status !== 'ir' ? '<option value="ir">Injured reserve</option>' : '') + (x.status !== 'active' ? '<option value="activate">Activate</option>' : '') + (x.status !== 'camp' ? '<option value="camp">Training camp</option>' : '') + '<option value="other">Other</option></select><input type="text" data-rnote="' + x.user_id + '" placeholder="Note" hidden><button class="ua-btn small" type="button" data-rsend="' + x.user_id + '" hidden>Send</button></span>') + '</td></tr>';
+          '<td>' + (q ? '<span class="ua-fine">' + esc(RK[q.kind]) + ' requested</span> <button class="ua-btn ghost small" type="button" data-rcancel="' + q.id + '">Cancel</button>' : '<span class="mg-req"><select data-rkind="' + x.user_id + '" aria-label="Request for ' + esc(p.gamertag || '') + '"><option value="">Request…</option><option value="release">Release' + (M.season.settings && M.season.settings.waivers === false ? '' : ' (to waivers)') + '</option>' + (x.status !== 'ir' ? '<option value="ir">Injured reserve</option>' : '') + (x.status !== 'active' ? '<option value="activate">Activate</option>' : '') + (x.status !== 'camp' ? '<option value="camp">Training camp</option>' : '') + '<option value="other">Other</option></select><input type="text" data-rnote="' + x.user_id + '" placeholder="Note" hidden><button class="ua-btn small" type="button" data-rsend="' + x.user_id + '" hidden>Send</button></span>') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="ua-sub" style="margin:0">No players yet. They arrive through the draft, bidding and trades.</p>') + '</section>' +
       (M.reqs.length ? '<section class="ua-card"><h2>Your requests</h2>' + M.reqs.slice(0, 12).map(function (q) { var pl = M.roster.filter(function (x) { return x.user_id === q.user_id; })[0]; return '<div class="ss-log"><span>' + esc(RK[q.kind]) + ' · ' + esc(pl ? (pl.profiles || {}).gamertag : 'Player') + ' · <b>' + q.status + '</b>' + (q.review_note ? ' · ' + esc(q.review_note) : '') + '</span><small>' + when(q.created_at) + '</small></div>'; }).join('') + '</section>' : '');
   }
@@ -124,6 +137,35 @@
     }
     return html;
   }
+  function waiversView() {
+    var open = (M.waivers || []).filter(function (w) { return w.status === 'on'; }), done = (M.waivers || []).filter(function (w) { return w.status !== 'on'; });
+    var pos = M.worder.indexOf(M.team) + 1;
+    var left = function (d) { var ms = new Date(d) - Date.now(); if (ms <= 0) return 'claims closed, waiting on staff'; var h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return (h ? h + 'h ' : '') + m + 'm left to claim'; };
+    return '<section class="ua-card"><div class="ua-status"><h2>Waivers</h2><span class="ua-fine" style="margin-left:auto">Your waiver priority: <b>' + (pos || '?') + '</b> of ' + M.worder.length + '</span></div>' +
+      '<p class="ua-sub" style="margin:0">Released players sit on waivers before free agency. Claim anyone you want; when staff process waivers, the claiming team highest in priority with roster room gets them, at their current contract, and drops to the bottom of the order.</p></section>' +
+      '<section class="ua-card"><h2>On waivers now</h2>' + (open.length ? open.map(function (w) { var mine = M.claims[w.id], own = w.from_team === M.team;
+        return '<div class="ua-hrow">' + who(w.profiles, w.user_id) + '<b class="ua-pos">' + esc((w.profiles || {}).primary_pos || '?') + '</b><span class="ds-what"><strong>From ' + esc((M.by[w.from_team] || {}).name || 'a team') + (w.contract_amount != null ? ' · ' + short(w.contract_amount) + ', ' + w.contract_seasons + 'y' : '') + '</strong><small>' + left(w.expires_at) + '</small></span>' +
+          (own ? '<span class="ua-fine">Your release</span>' : mine ? '<span class="ua-badge">CLAIMED</span><button class="ua-btn ghost small" type="button" data-wun="' + w.id + '">Withdraw claim</button>' : (new Date(w.expires_at) > Date.now() ? '<button class="ua-btn small" type="button" data-wclaim="' + w.id + '">Claim</button>' : '')) + '</div>'; }).join('') : '<p class="ua-fine">Nobody is on waivers right now.</p>') + '</section>' +
+      (done.length ? '<section class="ua-card"><h2>Recently processed</h2>' + done.slice(0, 12).map(function (w) { return '<div class="ss-log"><span>' + esc((w.profiles || {}).gamertag || '') + ' · ' + (w.status === 'claimed' ? 'claimed by ' + esc((M.by[w.claimed_by] || {}).name || '') : w.status === 'cleared' ? 'cleared, now a free agent' : 'cancelled') + '</span><small>' + when(w.processed_at || w.placed_at) + '</small></div>'; }).join('') + '</section>' : '');
+  }
+  var ROLE_T = { owner: 'Owner', gm: 'General Manager', agm: 'Assistant GM' };
+  function mgmtView() {
+    var me = myRole(), owner = me === 'owner' || isLeadRole(), canEa = owner || me === 'gm';
+    var pend = (M.offers || []).filter(function (o) { return o.status === 'pending'; }), past = (M.offers || []).filter(function (o) { return o.status !== 'pending'; });
+    var html = '<section class="ua-card"><h2>Front office</h2>' + ['owner', 'gm', 'agm'].map(function (r) { var list = (M.staffRows || []).filter(function (x) { return x.role === r; });
+      return '<div class="ua-hrow mg-staffrow"><span class="mg-rl">' + ROLE_T[r] + '</span>' + (list.length ? list.map(function (x) { var self = U.user && x.user_id === U.user.id;
+        return '<span class="mg-who">' + who(x.profiles, x.user_id) + (r !== 'owner' && (owner || self) ? '<button class="ua-btn ghost small" type="button" data-mrem="' + x.id + '">' + (self ? 'Step down' : 'Remove') + '</button>' : '') + '</span>'; }).join('') : '<span class="ua-fine">Open</span>') + '</div>'; }).join('') + '</section>';
+    if (owner) {
+      html += '<section class="ua-card"><h2>Hire a GM or AGM</h2><p class="ua-sub" style="margin-top:-10px">Send an offer; they accept or decline from My account, and they go on your roster when they accept. Players who are banned, on the No Management List or already running a team this season can\'t be offered.</p>' +
+        '<div class="ua-field"><div class="ss-add"><input type="text" id="mg-oq" placeholder="Search gamertag or Discord name" autocomplete="off" value="' + esc(M.oq || '') + '"><select id="mg-orole">' + (isLeadRole() ? '<option value="owner">Owner</option>' : '') + '<option value="gm" selected>GM</option><option value="agm">AGM</option></select></div><input type="text" id="mg-onote" maxlength="500" placeholder="Note with the offer (optional)" style="margin-top:8px"></div>' +
+        '<div id="mg-ores">' + (M.ores || []).map(function (p) { return '<div class="ua-hrow">' + who(p, p.id) + '<span class="ua-fine">' + esc(p.discord_name || '') + '</span><button class="ua-btn small" type="button" data-osend="' + p.id + '" style="margin-left:auto">Send offer</button></div>'; }).join('') + '</div>' +
+        (pend.length ? '<span class="ua-lbl" style="margin-top:6px">WAITING ON THEM</span>' + pend.map(function (o) { return '<div class="ua-hrow">' + who(o.profiles, o.user_id) + '<span class="ua-fine">' + esc(ROLE_T[o.role]) + ' · sent ' + when(o.created_at) + '</span><button class="ua-btn ghost small" type="button" data-owd="' + o.id + '" style="margin-left:auto">Withdraw</button></div>'; }).join('') : '') +
+        (past.length ? '<span class="ua-lbl" style="margin-top:6px">PAST OFFERS</span>' + past.slice(0, 8).map(function (o) { return '<div class="ss-log"><span>' + esc((o.profiles || {}).gamertag || '') + ' · ' + esc(ROLE_T[o.role]) + ' · ' + o.status + '</span><small>' + when(o.responded_at || o.created_at) + '</small></div>'; }).join('') : '') + '</section>';
+    }
+    if (canEa) html += '<section class="ua-card"><h2>EA club</h2><p class="ua-sub" style="margin-top:-10px">Exactly as your club shows in EA NHL. Stats imports use this to match your games.</p><div class="ua-grid"><div class="ua-field"><label for="mg-ea">EA club name</label><input type="text" id="mg-ea" value="' + esc(M.ea.ea_club_name || '') + '"></div><div class="ua-field"><label for="mg-eaid">EA club ID (optional)</label><input type="text" id="mg-eaid" value="' + esc(M.ea.ea_club_id || '') + '"></div></div><div class="ua-actions"><button class="ua-btn" type="button" id="mg-easave">Save EA club</button></div></section>';
+    html += '<section class="ua-card"><h2>Need something else?</h2><p class="ua-sub" style="margin:0">Anything staff need to handle, like a dispute, a cap question or a special request, goes through <a class="ua-link" href="support.html">Help and tickets</a>.</p></section>';
+    return html;
+  }
   var TSTAT = { proposed: 'Waiting on them', accepted: 'Waiting on staff', completed: 'Completed', declined: 'Declined', cancelled: 'Cancelled', vetoed: 'Not approved' };
   function tradeCard(tr) {
     var side = function (tid) { var its = M.items.filter(function (i) { return i.trade_id === tr.id && i.from_team === tid; });
@@ -159,8 +201,8 @@
     var t = M.by[M.team] || {}, role = (M.mine.filter(function (x) { return x.team_id === M.team; })[0] || {}).role;
     var teamPick = (M.mine.length > 1 || isStaff()) ? '<select id="mg-team" aria-label="Team">' + (isStaff() ? M.teams : M.mine.map(function (x) { return { id: x.team_id, name: x.team_name + (x.season_id !== M.season.id ? ' (' + x.season_name + ')' : '') }; })).map(function (x) { return '<option value="' + x.id + '"' + (x.id === M.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' : '';
     var seasonPick = isStaff() && M.seasons && M.seasons.length > 1 ? '<select id="mg-season" aria-label="Season">' + M.seasons.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === M.season.id ? ' selected' : '') + '>' + (s.is_test ? 'TEST · ' : '') + esc(s.name) + '</option>'; }).join('') + '</select>' : '';
-    var tabs = [['roster', 'Roster'], ['draft', 'Draft'], ['bids', 'Bidding'], ['trades', 'Trades']];
-    var body = M.tab === 'draft' ? draftView() : M.tab === 'bids' ? bidsView() : M.tab === 'trades' ? tradesView() : rosterView();
+    var tabs = [['roster', 'Roster'], ['draft', 'Draft'], ['bids', 'Bidding'], ['waivers', 'Waivers'], ['trades', 'Trades'], ['mgmt', 'Management']];
+    var body = M.tab === 'draft' ? draftView() : M.tab === 'bids' ? bidsView() : M.tab === 'waivers' ? waiversView() : M.tab === 'trades' ? tradesView() : M.tab === 'mgmt' ? mgmtView() : rosterView();
     host.innerHTML = (M.season.is_test ? '<div class="lg-test"><b>TEST</b><span>Test season. Only staff and test teams see this.</span></div>' : '') +
       '<div class="mg-head">' + logo(t.name, 56) + '<span class="rc-tl"><span class="rc-k">MANAGER HUB · ' + esc(M.season.name.toUpperCase()) + '</span><h1>' + esc(t.name || '') + '</h1><span class="rc-sub">' + (role ? 'You\'re the ' + (role === 'owner' ? 'Owner' : role.toUpperCase()) : isStaff() ? 'Viewing as staff' : '') + ' · <a class="ua-link" href="team.html?id=' + t.id + '">Team page</a></span></span><span class="mg-pickers">' + seasonPick + teamPick + '</span></div>' +
       '<nav class="mg-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-mtab="' + x[0] + '" aria-selected="' + (M.tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</nav>' +
@@ -193,6 +235,16 @@
       if (!gp.length && !tp2.length && !gk.length && !tk.length) { M.err = 'Tick at least one player or pick.'; render(); return; }
       act('propose_trade', { from_tid: M.team, to_tid: M.other, give_players: gp, get_players: tp2, give_picks: gk, get_picks: tk, msg: $('mg-tnote').value.trim() || null }, 'Trade offer sent. Their management got a notification.').then(function () { M.give = {}; M.get = {}; });
     };
+    // waivers
+    host.querySelectorAll('[data-wclaim]').forEach(function (b) { b.onclick = function () { act('claim_waiver', { wid: Number(b.getAttribute('data-wclaim')), tid: M.team }, 'Claim in. Staff process waivers when the window closes.'); }; });
+    host.querySelectorAll('[data-wun]').forEach(function (b) { b.onclick = function () { act('unclaim_waiver', { wid: Number(b.getAttribute('data-wun')), tid: M.team }, 'Claim withdrawn.'); }; });
+    // management
+    var oq = $('mg-oq'), otm;
+    if (oq) oq.oninput = function () { clearTimeout(otm); otm = setTimeout(async function () { M.oq = oq.value; var v = M.oq.trim().replace(/[%,()]/g, ''); M.ores = []; if (v.length > 1) { var r = await sb.from('profiles').select('id, gamertag, discord_name, avatar_url').or('gamertag.ilike.%' + v + '%,discord_name.ilike.%' + v + '%').limit(6); M.ores = r.data || []; } var pos = oq.selectionStart, note = $('mg-onote').value, role = $('mg-orole').value; render(); var n = $('mg-oq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); $('mg-onote').value = note; $('mg-orole').value = role; } }, 250); };
+    host.querySelectorAll('[data-osend]').forEach(function (b) { b.onclick = function () { var role = $('mg-orole').value; act('send_mgmt_offer', { tid: M.team, uid: b.getAttribute('data-osend'), what: role, msg: $('mg-onote').value.trim() || null }, 'Offer sent. They\'ll see it on My account and in the bar at the top of the site.').then(function () { M.ores = []; M.oq = ''; }); }; });
+    host.querySelectorAll('[data-owd]').forEach(function (b) { b.onclick = function () { if (!sure(b)) return; act('withdraw_mgmt_offer', { oid: Number(b.getAttribute('data-owd')) }, 'Offer withdrawn.'); }; });
+    host.querySelectorAll('[data-mrem]').forEach(function (b) { b.onclick = function () { if (!sure(b)) return; act('remove_team_staff', { sid: Number(b.getAttribute('data-mrem')) }, 'Done. They stay on the roster as a player.'); }; });
+    var es = $('mg-easave'); if (es) es.onclick = function () { act('set_team_ea', { tid: M.team, cname: $('mg-ea').value, cid: $('mg-eaid').value }, 'EA club saved.'); };
     host.querySelectorAll('[data-tacc]').forEach(function (b) { b.onclick = function () { if (!sure(b, 'Tap again to accept')) return; act('respond_trade', { trid: Number(b.getAttribute('data-tacc')), accept: true }, function (s) { return s === 'completed' ? 'Trade done. Players and picks have moved.' : 'Accepted. It\'s with staff for approval now.'; }); }; });
     host.querySelectorAll('[data-tdec]').forEach(function (b) { b.onclick = function () { if (!sure(b)) return; act('respond_trade', { trid: Number(b.getAttribute('data-tdec')), accept: false }, 'Declined.'); }; });
     host.querySelectorAll('[data-tcan]').forEach(function (b) { b.onclick = function () { if (!sure(b)) return; act('cancel_trade', { trid: Number(b.getAttribute('data-tcan')) }, 'Offer withdrawn.'); }; });

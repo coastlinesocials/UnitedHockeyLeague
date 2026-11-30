@@ -25,6 +25,7 @@
       ['trades', 'Trade review', SUPPORT, 'tradesc', 'Trades between teams. With staff approval on, nothing moves until leadership approves.'],
       ['rosterreq', 'Roster requests', SUPPORT, 'rreqc', 'Release, IR, activation and training camp requests from team management.'],
       ['draftc', 'Draft control', SUPPORT, 'draftcc', 'Set the order, start the draft, pick for a team, undo, skip and finish.'],
+      ['waiversc', 'Waivers', SUPPORT, 'waiverc', 'Players on waivers, claims, the priority order, and processing.'],
       ['biddingc', 'Bidding control', SUPPORT, 'bidc', 'Open a bidding window, see every bid, close it and sign the winners.'],
       ['transactions', 'Transactions', SUPPORT, 'txc', 'Every signing, pick, trade, release and front office move, in one log.']]],
     ['GAME NIGHT', [

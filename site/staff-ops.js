@@ -164,11 +164,39 @@
     el.querySelectorAll('[data-rok],[data-rno]').forEach(function (b) { b.onclick = async function () { var ok = b.hasAttribute('data-rok'), id = Number(b.getAttribute(ok ? 'data-rok' : 'data-rno')); if (ok && !sure(b, 'Tap to confirm')) return; await run(R, 'review_roster_request', { rid: id, approve: ok, why: (el.querySelector('[data-rnote="' + id + '"]') || {}).value || null }, ok ? 'Approved and done.' : 'Declined. The team was told.'); await loadReqs(); rerender(); }; });
   }
 
+  // ---------------- Waivers ----------------
+  var W = { rows: [], order: [], teams: { list: [], by: {} } };
+  async function loadWaivers() {
+    W.teams = await teamsMap(U.staff.season);
+    var r = await sb.from('waivers').select('*, profiles(gamertag, avatar_url, primary_pos, platform)').eq('season_id', U.staff.season).order('placed_at', { ascending: false }).limit(60);
+    W.rows = r.data || [];
+    var ids = W.rows.filter(function (w) { return w.status === 'on'; }).map(function (w) { return w.id; }); W.claims = [];
+    if (ids.length) { var c = await sb.from('waiver_claims').select('waiver_id, team_id').in('waiver_id', ids); W.claims = c.data || []; }
+    var o = await sb.rpc('waiver_order', { sid: U.staff.season }); W.order = o.data || [];
+  }
+  function renderWaivers(el, rerender) {
+    var by = W.teams.by, lead = isLead(), open = W.rows.filter(function (w) { return w.status === 'on'; }), done = W.rows.filter(function (w) { return w.status !== 'on'; });
+    var due = open.filter(function (w) { return new Date(w.expires_at) <= Date.now(); }).length;
+    el.innerHTML = flash(W) + '<section class="ua-card"><div class="ua-status"><h2>' + open.length + ' on waivers</h2><span class="ua-fine" style="margin-left:auto">' + due + ' ready to process</span></div>' +
+      '<p class="ua-sub" style="margin:0">Releases approved from roster requests go here for 24 hours (turn it off in League settings). Processing gives each player to the claiming team highest in priority with roster room; unclaimed players become free agents.</p>' +
+      '<div class="ua-actions"><button class="ua-btn" type="button" id="wv-proc"' + (due ? '' : ' disabled') + '>Process ' + due + ' ready</button><button class="ua-btn ghost" type="button" id="wv-all"' + (open.length ? '' : ' disabled') + '>Process all now</button></div>' +
+      (open.length ? open.map(function (w) { var cl = W.claims.filter(function (c) { return c.waiver_id === w.id; }).map(function (c) { return (by[c.team_id] || {}).abbr; });
+        return '<div class="ua-hrow">' + person(w.profiles) + '<span class="ds-what"><strong>From ' + esc((by[w.from_team] || {}).abbr || '?') + (w.contract_amount != null ? ' · ' + short(w.contract_amount) : '') + '</strong><small>' + (cl.length ? 'Claims: ' + esc(cl.join(', ')) : 'No claims yet') + ' · window ' + (new Date(w.expires_at) > Date.now() ? 'closes ' + when(w.expires_at) : 'closed') + '</small></span>' + (lead ? '<button class="ua-btn ghost small" type="button" data-wcan="' + w.id + '">Cancel, return to team</button>' : '') + '</div>'; }).join('') : '') + '</section>' +
+      '<section class="ua-card"><h2>Waiver priority</h2><p class="ua-sub" style="margin-top:-10px">Top claims first. A team that wins a claim drops to the bottom.</p><ol class="dc-order">' + W.order.map(function (id, i) { var t = by[id] || {}; return '<li>' + logo(t.name, 22) + '<span>' + esc(t.name || '') + '</span>' + (lead ? '<button type="button" class="ua-btn ghost small" data-wup="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">↑</button><button type="button" class="ua-btn ghost small" data-wdn="' + i + '"' + (i === W.order.length - 1 ? ' disabled' : '') + ' aria-label="Move down">↓</button>' : '') + '</li>'; }).join('') + '</ol>' + (lead ? '<div class="ua-actions"><button class="ua-btn" type="button" id="wv-order">Save priority</button></div>' : '') + '</section>' +
+      (done.length ? '<section class="ua-card"><h2>Processed</h2>' + done.slice(0, 30).map(function (w) { return '<div class="ss-log"><span>' + esc((w.profiles || {}).gamertag || '') + ' · ' + (w.status === 'claimed' ? 'claimed by ' + esc((by[w.claimed_by] || {}).abbr || '') : w.status) + '</span><small>' + when(w.processed_at || w.placed_at) + '</small></div>'; }).join('') + '</section>' : '');
+    var pr = $('wv-proc'); if (pr) pr.onclick = async function () { await run(W, 'process_waivers', { sid: U.staff.season, all_now: false }, function (n) { return n + ' processed.'; }); await loadWaivers(); rerender(); };
+    var pa = $('wv-all'); if (pa) pa.onclick = async function () { if (!sure(pa, 'Tap again: process even if the 24 hours aren\'t up')) return; await run(W, 'process_waivers', { sid: U.staff.season, all_now: true }, function (n) { return n + ' processed.'; }); await loadWaivers(); rerender(); };
+    el.querySelectorAll('[data-wcan]').forEach(function (b) { b.onclick = async function () { if (!sure(b)) return; await run(W, 'cancel_waiver', { wid: Number(b.getAttribute('data-wcan')) }, 'Cancelled. They\'re back on their team.'); await loadWaivers(); rerender(); }; });
+    el.querySelectorAll('[data-wup]').forEach(function (b) { b.onclick = function () { var i = Number(b.getAttribute('data-wup')); W.order.splice(i - 1, 0, W.order.splice(i, 1)[0]); rerender(); }; });
+    el.querySelectorAll('[data-wdn]').forEach(function (b) { b.onclick = function () { var i = Number(b.getAttribute('data-wdn')); W.order.splice(i + 1, 0, W.order.splice(i, 1)[0]); rerender(); }; });
+    var so = $('wv-order'); if (so) so.onclick = async function () { await run(W, 'set_waiver_order', { sid: U.staff.season, team_order: W.order }, 'Waiver priority saved.'); await loadWaivers(); rerender(); };
+  }
+
   // ---------------- Transactions log (staff see everything, published or not) ----------------
   var X = { rows: [], kind: '', q: '' };
   async function loadTx() { var r = await sb.from('league_log').select('*').eq('season_id', U.staff.season).order('created_at', { ascending: false }).limit(500); X.rows = r.data || []; }
   function renderTx(el, rerender) {
-    var kinds = ['roster', 'contract', 'management', 'draft', 'bid', 'trade', 'discipline', 'offer'];
+    var kinds = ['roster', 'contract', 'management', 'draft', 'bid', 'trade', 'waiver', 'discipline', 'offer'];
     var list = X.rows.filter(function (r) { return (!X.kind || r.kind === X.kind) && (!X.q || r.detail.toLowerCase().indexOf(X.q.toLowerCase()) >= 0); });
     el.innerHTML = '<section class="ua-card"><div class="ua-filters"><input type="text" id="tx-q" placeholder="Search player or team" value="' + esc(X.q) + '" aria-label="Search"><select id="tx-k" aria-label="Type"><option value="">Everything</option>' + kinds.map(function (k) { return '<option value="' + k + '"' + (X.kind === k ? ' selected' : '') + '>' + k.charAt(0).toUpperCase() + k.slice(1) + '</option>'; }).join('') + '</select></div>' +
       '<p class="ua-fine" style="margin:0">' + list.length + ' entries in ' + esc(seasonName()) + '. The public Transactions page shows roster, contract, management, draft, bid and trade moves once the season is published.</p>' +
@@ -196,6 +224,7 @@
     { id: 'bidc', label: 'Bidding control', roles: SUPPORT, load: loadBidding, render: renderBidding },
     { id: 'tradesc', label: 'Trade review', roles: SUPPORT, load: async function () { await loadTrades(); C.trades = T.trades.filter(function (t) { return t.status === 'accepted'; }).length; }, render: renderTrades },
     { id: 'rreqc', label: 'Roster requests', roles: SUPPORT, load: async function () { await loadReqs(); C.rreq = R.rows.filter(function (r) { return r.status === 'pending'; }).length; }, render: renderReqs },
+    { id: 'waiverc', label: 'Waivers', roles: SUPPORT, load: loadWaivers, render: renderWaivers },
     { id: 'txc', label: 'Transactions', roles: SUPPORT, load: loadTx, render: renderTx }
   ]);
 })();

@@ -15,6 +15,7 @@
     'TRADE': ['TRADED', '#E8A33D'],
     'DRAFT': ['DRAFTED', '#5DD39E'],
     'BID': ['BIDDING', '#E2B33C'],
+    'WAIVER': ['WAIVERS', '#93A9C4'],
     'DISCIPLINE': ['DISCIPLINE', '#E5484D']
   };
   var STATUS = { pending: 'Signed up, waiting on staff review', draft_eligible: 'Draft eligible', bidding_eligible: 'Free agent (bidding eligible)', signed: 'On a roster', declined: 'Not playing', withdrawn: 'Withdrew' };
