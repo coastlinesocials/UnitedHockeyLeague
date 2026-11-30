@@ -516,6 +516,20 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 .ua-trow .ua-pos{flex:0 0 auto}
 </style>
 <style>.ss-thead>span.ua-badge{flex:0 0 auto;display:inline-block}</style>
+<style>
+.acc-career{height:48px;padding:0 20px;border-radius:12px;background:#5BB4F0;color:#06111F;text-decoration:none;display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.acc-career:hover{background:#8EC9F2}
+.acc-careercard{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 24px;border-radius:18px;background:linear-gradient(120deg,#0B1F3A,#1D4E89);color:#fff;text-decoration:none;box-shadow:var(--uhl-shadow)}
+.acc-careercard>span{display:flex;flex-direction:column;gap:2px}
+.acc-careercard strong{font:800 30px/1 'Barlow Condensed',sans-serif;letter-spacing:.01em}
+.acc-careercard small{font-size:13.5px;color:#B9CCE2}
+.acc-careercard em{font-style:normal;font-weight:800;color:#8EC9F2}
+.acc-careercard:hover em{color:#fff}
+.ds-kinds{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.ds-what{display:flex;flex-direction:column;flex:1 1 260px;min-width:0}
+.ds-what small{font-size:12.5px;color:var(--uhl-muted)}
+</style>
+<style>.ua .ua-hrow:has(.ds-what)>span.ua-who{flex:0 0 230px}@media (max-width:640px){.ua .ua-hrow:has(.ds-what)>span.ua-who{flex:1 1 100%}}</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
@@ -594,6 +608,7 @@ class Component extends DCLogic {
 <script src="live-more.js"></script>
 <script src="staff-season.js"></script>
 <script src="staff-rosters.js"></script>
+<script src="staff-discipline.js"></script>
 <script src="staff-panel.js"></script>
 </body>
 </html>

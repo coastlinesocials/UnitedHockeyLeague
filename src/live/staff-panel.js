@@ -31,7 +31,7 @@
     ['PLAYERS AND SAFETY', [
       ['accounts', 'All accounts', LEAD, 'accounts', 'Everyone who has logged in with Discord: numbers, signup status, last seen, and bans.'],
       ['support', 'Support tickets', SUPPORT, 'tickets', 'Questions, complaints, disputes and reports from players and managers.'],
-      ['discipline', 'Discipline', SUPPORT, null, 'Suspensions and warnings. A suspended player is blocked from lineups until served.'],
+      ['discipline', 'Discipline', SUPPORT, 'disciplinec', 'Suspensions and warnings. A suspended player is blocked from lineups until served.'],
       ['security', 'Account security', LEAD, 'security', 'Catch duplicate and alt accounts: shared connections and brand new Discord accounts.']]],
     ['LEAGUE OFFICE', [
       ['apps', 'Applications', LEAD, 'apps', 'Review applications, and open or close each application form.'],

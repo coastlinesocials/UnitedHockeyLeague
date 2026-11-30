@@ -505,12 +505,26 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 .ua-trow .ua-pos{flex:0 0 auto}
 </style>
 <style>.ss-thead>span.ua-badge{flex:0 0 auto;display:inline-block}</style>
+<style>
+.acc-career{height:48px;padding:0 20px;border-radius:12px;background:#5BB4F0;color:#06111F;text-decoration:none;display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.acc-career:hover{background:#8EC9F2}
+.acc-careercard{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 24px;border-radius:18px;background:linear-gradient(120deg,#0B1F3A,#1D4E89);color:#fff;text-decoration:none;box-shadow:var(--uhl-shadow)}
+.acc-careercard>span{display:flex;flex-direction:column;gap:2px}
+.acc-careercard strong{font:800 30px/1 'Barlow Condensed',sans-serif;letter-spacing:.01em}
+.acc-careercard small{font-size:13.5px;color:#B9CCE2}
+.acc-careercard em{font-style:normal;font-weight:800;color:#8EC9F2}
+.acc-careercard:hover em{color:#fff}
+.ds-kinds{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.ds-what{display:flex;flex-direction:column;flex:1 1 260px;min-width:0}
+.ds-what small{font-size:12.5px;color:var(--uhl-muted)}
+</style>
+<style>.ua .ua-hrow:has(.ds-what)>span.ua-who{flex:0 0 230px}@media (max-width:640px){.ua .ua-hrow:has(.ds-what)>span.ua-who{flex:1 1 100%}}</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
 <body>
 <div id="dc-root"></div>
-<script type="text/x-dc-template" id="dc-template"><div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif"><section style="background: var(--navy); color: #E8F1FB"><div class="wrap" style="padding-top: 34px; padding-bottom: 30px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 800; letter-spacing: .16em; color: #8EC9F2">RULES</span><h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 7vw, 56px); line-height: 1; text-transform: uppercase">Discipline log</h1><span style="font-size: 15px; color: #B9CCE2; max-width: 62ch">Suspensions, warnings and fines.</span></div></section><div class="wrap" style="padding-top: 24px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 20px"><section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 16px"><span style="align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .12em; padding: 6px 10px; border-radius: 8px; background: var(--surface2); color: var(--accent)">COMING WITH SEASON 9</span><h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 26px; text-transform: uppercase; letter-spacing: .02em">What will be here</h2><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5"><li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="color: var(--accent); font-weight: 800">·</span><span>Nothing to report. Keep it that way</span></li></ul><div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px"><a href="account.html" style="height: 44px; padding: 0 16px; border-radius: 11px; background: var(--accent); color: var(--accentInk); display: inline-flex; align-items: center; font-weight: 700">Sign up for Season 9</a><a href="records.html" style="height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); color: var(--text); display: inline-flex; align-items: center; font-weight: 700">Browse UHL history</a></div></section></div></div></script>
+<script type="text/x-dc-template" id="dc-template"><div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif"><section style="background: var(--navy); color: #E8F1FB"><div class="wrap" style="padding-top: 34px; padding-bottom: 30px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 800; letter-spacing: .16em; color: #8EC9F2">RULES</span><h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 7vw, 56px); line-height: 1; text-transform: uppercase">Discipline log</h1><span style="font-size: 15px; color: #B9CCE2; max-width: 62ch">Suspensions, warnings and fines handed out by league staff.</span></div></section><div class="wrap" style="padding-top: 24px; padding-bottom: 20px; display: flex; flex-direction: column; gap: 20px"></div></div></script>
 <script src="dc-lite.js"></script>
 <script id="dc-logic-src">class Component extends DCLogic {
   renderVals() {
@@ -526,6 +540,7 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 <script src="live-more.js"></script>
 <script src="staff-season.js"></script>
 <script src="staff-rosters.js"></script>
+<script src="staff-discipline.js"></script>
 <script src="staff-panel.js"></script>
 </body>
 </html>

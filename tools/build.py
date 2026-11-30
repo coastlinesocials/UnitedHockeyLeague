@@ -22,13 +22,13 @@ COMING = {
   'Game': ('LEAGUE', 'Game center', 'Previews, lineups and box scores for every game.', ['Past seasons\' box scores are already up in the Season archive']),
   'Manager': ('MY UHL', 'Manager hub', 'Trades, bids, the draft and lineups for team management.', ['Opens for owners and GMs once teams are set']),
   'Rules': ('RULES', 'Rulebook', 'The Season 9 rulebook is being rewritten and will be posted here before the season.', []),
-  'Discipline': ('RULES', 'Discipline log', 'Suspensions, warnings and fines.', ['Nothing to report. Keep it that way']),
   'Notifications': ('MY UHL', 'Notifications', 'Game times, offers, trades and replies.', ['Arrives with the season, along with Discord DMs from the UHL bot']),
 }
 LIVE_EXTRA = {'Main': 'live/Home.dc.html'}
 HERO = {
         'News': ('NEWS', 'News', 'League announcements, recaps and updates.'), 'Media': ('NEWS', 'Media', 'Highlights, streams, graphics and podcasts.'),
         'Apply': ('UHL · LEAGUE OFFICE', 'Apply to help run the UHL', 'Own or manage a team, or join the staff. Applications go straight to the league office, and you can follow yours below.'),
+        'Discipline': ('RULES', 'Discipline log', 'Suspensions, warnings and fines handed out by league staff.'),
         'Support': ('MY UHL · SUPPORT', 'Help and tickets', 'Questions, complaints, game disputes or reports. Staff answer every ticket here, and you can follow the conversation below.')}
 
 THEME = """<style>
@@ -87,7 +87,7 @@ def emit(src_text, out_path, title, live):
         xdc = xdc[:fm[-1].start()] + '\n' + xdc[fm[-1].end():]
     assert '</script' not in xdc
     pre = '<script>window.UHL_LIVE = true;</script>\n' if live else ''
-    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-season.js"></script>\n<script src="staff-rosters.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
+    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-season.js"></script>\n<script src="staff-rosters.js"></script>\n<script src="staff-discipline.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
     desc = '<meta name="description" content="The United Hockey League: EA NHL 6v6 on Xbox and PlayStation. Season 9 signups are open.">\n<link rel="icon" href="logo.jpg">\n' if live else ''
     doc = f'''<!doctype html>
 <html lang="en">
@@ -137,6 +137,7 @@ def build_live():
     shutil.copy(os.path.join(ROOT, 'src/live/staff-panel.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-season.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-rosters.js'), out)
+    shutil.copy(os.path.join(ROOT, 'src/live/staff-discipline.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/ea-test.html'), out)  # hidden EA connection test
     for key, fn in PAGES.items():
         if key in REAL:
