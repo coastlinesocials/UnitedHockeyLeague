@@ -10,20 +10,56 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--good:#5DD39E}
-.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--good:#17824F}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--good:#5DD39E;--red:#E5484D}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--good:#17824F;--red:#C8343A}
 .uhl a{color:inherit;text-decoration:none}
-.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:26px;letter-spacing:.03em;text-transform:uppercase;line-height:1}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:28px;letter-spacing:.03em;text-transform:uppercase;line-height:1}
 .uhl .wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.uhl .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0}
-.uhl .btn{height:48px;padding:0 20px;border-radius:12px;display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
-.uhl .step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
-.uhl .step:first-of-type{border-top:none}
-.uhl .num{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:26px;line-height:1;color:var(--accent)}
-.uhl .tile{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);transition:border-color .15s}
-.uhl .tile:hover{border-color:var(--accent)}
-.uhl .tile b{font-family:'Barlow Condensed',sans-serif;font-size:22px;text-transform:uppercase;letter-spacing:.02em}
-.uhl .slot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 10px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);min-width:0}
+.uhl .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.uhl .btn{height:52px;padding:0 22px;border-radius:13px;display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:15.5px;transition:transform .12s, box-shadow .12s}
+.uhl .btn:hover{transform:translateY(-1px)}
+.uhl .btn.pri{background:#5BB4F0;color:#06111F;box-shadow:0 10px 30px rgba(91,180,240,.35)}
+.uhl .btn.sec{border:1px solid rgba(142,201,242,.35);color:#FFFFFF;background:rgba(255,255,255,.04)}
+.uhl .kick{font-size:12px;font-weight:800;letter-spacing:.2em;color:#8EC9F2}
+.uhl .hero{background:radial-gradient(120% 140% at 85% 0%,#163A66 0%,#0B1F3A 45%,#06101F 100%);color:#E8F1FB;position:relative;overflow:hidden}
+.uhl .hgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:center}
+.uhl .clock{background:rgba(255,255,255,.06);border:1px solid rgba(142,201,242,.22);border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:16px;backdrop-filter:blur(6px)}
+.uhl .clock .big{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:96px;line-height:.85;color:#FFFFFF}
+.uhl .clock .unit{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:28px;color:#5BB4F0;letter-spacing:.04em}
+.uhl .clock .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:14px;border-top:1px solid rgba(142,201,242,.18)}
+.uhl .clock .row b{font-family:'Barlow Condensed',sans-serif;font-size:34px;line-height:1;color:#FFFFFF}
+.uhl .clock .row span{font-size:13px;color:#B9CCE2}
+.uhl .live{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.16em;color:#5DD39E}
+.uhl .live i{width:8px;height:8px;border-radius:50%;background:#5DD39E;box-shadow:0 0 0 0 rgba(93,211,158,.7);animation:uhlpulse 1.8s infinite}
+@keyframes uhlpulse{0%{box-shadow:0 0 0 0 rgba(93,211,158,.6)}70%{box-shadow:0 0 0 10px rgba(93,211,158,0)}100%{box-shadow:0 0 0 0 rgba(93,211,158,0)}}
+@media (prefers-reduced-motion:reduce){.uhl .live i{animation:none}}
+.uhl .strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:-34px;position:relative;box-shadow:0 18px 40px rgba(6,16,31,.18)}
+.uhl .strip>div{padding:18px 20px;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line)}
+.uhl .strip>div:first-child{border-left:none}
+.uhl .strip b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:34px;line-height:1}
+.uhl .strip span{font-size:12.5px;color:var(--muted)}
+.uhl .road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;position:relative}
+.uhl .stop{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);position:relative}
+.uhl .stop .n{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:30px;line-height:1;color:var(--muted)}
+.uhl .stop.done .n{color:var(--good)}
+.uhl .stop.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.uhl .stop.now .n{color:var(--accent)}
+.uhl .stop strong{font-size:15px}
+.uhl .stop small{font-size:13px;color:var(--muted);line-height:1.4}
+.uhl .tag{align-self:flex-start;font-size:10px;font-weight:800;letter-spacing:.12em;padding:3px 7px;border-radius:6px}
+.uhl .nights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.uhl .night{border-radius:16px;padding:18px;background:linear-gradient(160deg,#0B1F3A,#123058);color:#E8F1FB;display:flex;flex-direction:column;gap:6px;min-width:0}
+.uhl .night b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:34px;line-height:1;text-transform:uppercase}
+.uhl .night span{font-weight:700}
+.uhl .night small{font-size:12px;color:#B9CCE2}
+.uhl .tile{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:16px;background:var(--surface2);border:1px solid var(--line);transition:border-color .15s, transform .15s}
+.uhl .tile:hover{border-color:var(--accent);transform:translateY(-2px)}
+.uhl .tile b{font-family:'Barlow Condensed',sans-serif;font-size:23px;text-transform:uppercase;letter-spacing:.02em}
+.uhl .tile em{font-style:normal;font-size:13px;font-weight:700;color:var(--accent);margin-top:auto}
+.uhl .ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(91,180,240,.14);color:var(--accent)}
+@media (max-width:900px){.uhl .hero svg{opacity:.5}.uhl .hero svg circle[r="8"]{display:none}.uhl .hgrid{grid-template-columns:1fr;gap:28px}.uhl .road{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.uhl .strip{grid-template-columns:repeat(2,minmax(0,1fr))}.uhl .strip>div:nth-child(3){border-left:none}.uhl .strip>div:nth-child(n+3){border-top:1px solid var(--line)}.uhl .nights{grid-template-columns:1fr}.uhl .clock .big{font-size:76px}}
+@media (max-width:420px){.uhl .road{grid-template-columns:1fr}}
 </style>
 <style>
 :root{--uhl-page:#F2F6FB;--uhl-ink:#0B1A30;--uhl-muted:#4A6280;--uhl-menu:#FFFFFF;--uhl-glass:rgba(255,255,255,.82);--uhl-line:#D3E0EE;--uhl-soft:#EAF1F8;--uhl-accent:#1D6CB5;--uhl-accent-ink:#FFFFFF;--uhl-shadow:0 1px 2px rgba(11,31,58,.06),0 8px 24px rgba(11,31,58,.06);--uhl-pop:0 18px 48px rgba(11,31,58,.18)}
@@ -823,6 +859,7 @@ body:not(.uhl-is-staff) .uhl-fc a[href="admin.html"],body:not(.uhl-is-staff) .uh
 </style>
 <style>.mg-staffrow{align-items:center}.mg-rl{flex:0 0 140px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--uhl-muted)}.mg-who{display:inline-flex;align-items:center;gap:10px}@media (max-width:520px){.mg-rl{flex-basis:100%}}</style>
 <style>.ss-add{flex-wrap:wrap}.ss-add input{min-width:0;flex:1 1 180px}.ss-add select{flex:0 0 auto}</style>
+<style>#uhl-app.home-wide{max-width:1180px;padding-top:0;margin-top:-20px}</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
@@ -831,53 +868,74 @@ body:not(.uhl-is-staff) .uhl-fc a[href="admin.html"],body:not(.uhl-is-staff) .uh
 <script type="text/x-dc-template" id="dc-template">
 
 <div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
-  <section style="background: var(--navy); color: #E8F1FB; position: relative; overflow: hidden">
-    <svg aria-hidden="true" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none">
-      <circle cx="1020" cy="120" r="260" fill="none" stroke="#5BB4F0" stroke-opacity=".08" stroke-width="2"></circle>
-      <circle cx="1020" cy="120" r="160" fill="none" stroke="#5BB4F0" stroke-opacity=".07" stroke-width="2"></circle>
-      <line x1="0" y1="380" x2="1200" y2="380" stroke="#D64545" stroke-opacity=".12" stroke-width="5"></line>
+  <section class="hero">
+    <svg aria-hidden="true" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none">
+      <line x1="380" y1="0" x2="380" y2="520" stroke="#5BB4F0" stroke-opacity=".10" stroke-width="10"></line>
+      <line x1="820" y1="0" x2="820" y2="520" stroke="#5BB4F0" stroke-opacity=".10" stroke-width="10"></line>
+      <line x1="600" y1="0" x2="600" y2="520" stroke="#E5484D" stroke-opacity=".16" stroke-width="8" stroke-dasharray="26 14"></line>
+      <circle cx="600" cy="260" r="150" fill="none" stroke="#5BB4F0" stroke-opacity=".12" stroke-width="3"></circle>
+      <circle cx="600" cy="260" r="8" fill="#5BB4F0" fill-opacity=".25"></circle>
+      <circle cx="1060" cy="120" r="70" fill="none" stroke="#E5484D" stroke-opacity=".12" stroke-width="3"></circle>
+      <circle cx="1060" cy="400" r="70" fill="none" stroke="#E5484D" stroke-opacity=".12" stroke-width="3"></circle>
     </svg>
-    <div class="wrap" style="position: relative; padding-top: 56px; padding-bottom: 52px; display: flex; flex-direction: column; gap: 18px">
-      <span style="font-size: 12px; font-weight: 800; letter-spacing: .2em; color: #8EC9F2">EA NHL · 6V6 · XBOX AND PLAYSTATION</span>
-      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(64px, 11vw, 132px); line-height: .86; text-transform: uppercase; color: #FFFFFF">We're back. <em style="color: #5BB4F0">Finally.</em></h1>
-      <p style="margin: 0; max-width: 60ch; font-size: 18px; line-height: 1.5; color: #B9CCE2">The United Hockey League is returning with a brand new home, built on eight seasons of league history. Season 9 signups are open now, and we're targeting a late January 2027 start.</p>
-      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px">
-        <a class="btn" href="account.html" style="background: #5BB4F0; color: #06111F">Sign up for Season 9</a>
-        <a class="btn" href="https://discord.gg/fSBU8FTW59" target="_blank" rel="noopener" style="border: 1px solid #2E4A73; color: #FFFFFF">Join the Discord</a>
+    <div class="wrap" style="position: relative; padding-top: 60px; padding-bottom: 80px">
+      <div class="hgrid">
+        <div style="display: flex; flex-direction: column; gap: 18px; min-width: 0">
+          <span class="kick">EA NHL · 6V6 · XBOX AND PLAYSTATION · SINCE MAY 2021</span>
+          <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(66px, 11vw, 140px); line-height: .84; text-transform: uppercase; color: #FFFFFF; letter-spacing: -.01em">We're back.<br><em style="color: #5BB4F0">Finally.</em></h1>
+          <p style="margin: 0; max-width: 54ch; font-size: 18px; line-height: 1.55; color: #C6D6EA">Eight seasons of history, a brand new home, and late night hockey the way it used to be. Season 9 signups are open now.</p>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px">
+            <a class="btn pri" href="account.html">Sign up for Season 9 <span aria-hidden="true">→</span></a>
+            <a class="btn sec" href="https://discord.gg/fSBU8FTW59" target="_blank" rel="noopener">Join the Discord</a>
+            <a class="btn sec" href="apply.html">Apply to run a team</a>
+          </div>
+        </div>
+        <aside class="clock" aria-label="Season 9 countdown">
+          <span class="live"><i></i>SEASON 9 SIGNUPS ARE OPEN</span>
+          <div style="display: flex; align-items: flex-end; gap: 12px"><span class="big">{{days}}</span><span class="unit">DAYS TO<br>PUCK DROP</span></div>
+          <span style="font-size: 14px; color: #B9CCE2">Targeting a {{startLabel}} start. Exact dates in the Discord.</span>
+          <div class="row"><b>{{signups}}</b><span>players signed up so far</span></div>
+          <div class="row"><b>{{managers}}</b><span>want to own or manage a team</span></div>
+        </aside>
       </div>
     </div>
   </section>
 
-  <div class="wrap" style="padding-top: 28px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 20px">
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px">
-      <section class="card">
-        <h2>The road to puck drop</h2>
-        <div>
-          <div class="step"><span class="num">01</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>New site goes live</strong><span style="font-size: 13.5px; color: var(--muted)">You're looking at it. Log in with Discord; your Discord account is your UHL account.</span></span></div>
-          <div class="step"><span class="num">02</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>Signups and interest check <span style="font-size: 10px; font-weight: 800; letter-spacing: .1em; color: var(--good); margin-left: 6px">NOW</span></strong><span style="font-size: 13.5px; color: var(--muted)">Tell us your position, platform and which game nights you can make.</span></span></div>
-          <div class="step"><span class="num">03</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>Owners and GMs announced</strong><span style="font-size: 13.5px; color: var(--muted)">Want to run a team? <a href="apply.html" style="color: var(--accent); font-weight: 600">Apply to own or GM</a>.</span></span></div>
-          <div class="step"><span class="num">04</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>Draft night, then puck drop</strong><span style="font-size: 13.5px; color: var(--muted)">Targeting late January 2027. Exact dates announced in the Discord.</span></span></div>
-        </div>
-      </section>
-      <section class="card">
-        <h2>Game nights</h2>
-        <p style="margin: 0; font-size: 14px; color: var(--muted)">Three nights a week, two games a night. Every game is its own matchup.</p>
-        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
-          <sc-for list="{{nights}}" as="n" hint-placeholder-count="3">
-            <div class="slot"><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 22px; text-transform: uppercase">{{n.day}}</span><span style="font-size: 13px; font-weight: 600">10:30 PM</span><span style="font-size: 13px; font-weight: 600">11:00 PM</span></div>
-          </sc-for>
-        </div>
-        <span style="font-size: 12.5px; color: var(--muted)">Eastern time. That's 7:30 and 8:00 PM Pacific.</span>
-        <a href="account.html" style="font-weight: 700; color: var(--accent)">Sign up and pick your nights →</a>
-      </section>
+  <div class="wrap" style="padding-bottom: 56px; display: flex; flex-direction: column; gap: 22px">
+    <div class="strip">
+      <div><b>8</b><span>seasons since May 2021</span></div>
+      <div><b>2,210</b><span>players in the archive</span></div>
+      <div><b>3</b><span>game nights a week</span></div>
+      <div><b>6v6</b><span>Xbox and PlayStation</span></div>
     </div>
+
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap"><h2>The road to puck drop</h2><span style="font-size: 13px; color: var(--muted)">Where Season 9 stands right now</span></div>
+      <div class="road">
+        <div class="stop done"><span class="n">01</span><strong>New site goes live</strong><small>You're looking at it. Your Discord account is your UHL account.</small><span class="tag" style="background: rgba(93,211,158,.15); color: var(--good)">DONE</span></div>
+        <div class="stop now"><span class="n">02</span><strong>Signups open</strong><small>Tell us your positions, platform and the nights you can make.</small><span class="tag" style="background: rgba(91,180,240,.16); color: var(--accent)">NOW</span></div>
+        <div class="stop"><span class="n">03</span><strong>Owners and GMs named</strong><small>Want to run a team? <a href="apply.html" style="color: var(--accent); font-weight: 600">Apply to own or GM</a>.</small></div>
+        <div class="stop"><span class="n">04</span><strong>Draft night, then puck drop</strong><small>Targeting late January 2027. Watch the draft live on the site.</small></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap"><h2>Back to our roots: late night hockey</h2><span style="font-size: 13px; color: var(--muted)">Two games a night, every game its own matchup</span></div>
+      <div class="nights">
+        <sc-for list="{{nights}}" as="n" hint-placeholder-count="3">
+          <div class="night"><b>{{n.day}}</b><span>10:30 PM and 11:00 PM ET</span><small>{{n.local}}</small></div>
+        </sc-for>
+      </div>
+      <a href="account.html" style="font-weight: 700; color: var(--accent)">Sign up and pick your nights →</a>
+    </section>
 
     <section class="card">
       <h2>Get involved</h2>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px">
-        <a class="tile" href="apply.html"><b>Apply to help run the UHL</b><span style="font-size: 13px; color: var(--muted)">Own or GM a team, or join the league staff. Track your application here too.</span></a>
-        <a class="tile" href="support.html"><b>Help and tickets</b><span style="font-size: 13px; color: var(--muted)">Questions, account problems, disputes, reports and site bugs. Staff reply right in the ticket.</span></a>
-        <a class="tile" href="account.html?claim=1"><b>Link your UHL history</b><span style="font-size: 13px; color: var(--muted)">Played in Seasons 1 to 8? Connect your old career to your account.</span></a>
+        <a class="tile" href="account.html"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg></span><b>Sign up to play</b><span style="font-size: 13px; color: var(--muted)">One minute with your Discord account. Pick positions and nights.</span><em>Sign up →</em></a>
+        <a class="tile" href="apply.html"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h16M6 16l4-10 4 6 4-4"/></svg></span><b>Help run the UHL</b><span style="font-size: 13px; color: var(--muted)">Own or GM a team, or join the league staff.</span><em>Apply →</em></a>
+        <a class="tile" href="account.html?claim=1"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><b>Link your UHL history</b><span style="font-size: 13px; color: var(--muted)">Played in Seasons 1 to 8? Get your stats, records and awards back.</span><em>Link it →</em></a>
+        <a class="tile" href="support.html"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg></span><b>Help and tickets</b><span style="font-size: 13px; color: var(--muted)">Questions, disputes, reports and site bugs, answered by staff.</span><em>Open a ticket →</em></a>
       </div>
     </section>
 
@@ -899,7 +957,27 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state || {};
     const dark = s.dark !== undefined ? s.dark : !!this.props.dark;
-    return { mode: dark ? '' : 'light', nights: [{ day: 'Monday' }, { day: 'Tuesday' }, { day: 'Wednesday' }] };
+    const st = window.UHLHomeStats || {};
+    const start = new Date((st.start_date || '2027-01-25') + 'T23:00:00-05:00');
+    const days = Math.max(0, Math.ceil((start - Date.now()) / 86400000));
+    const startLabel = start.getDate() <= 10 ? 'early ' : start.getDate() <= 20 ? 'mid ' : 'late ';
+    const month = start.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    // Show each game night in the viewer's own time zone
+    const localFor = (dow) => {
+      try {
+        const base = new Date(Date.UTC(2027, 0, 25 + dow, 3, 30));
+        const fmt = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+        const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(base).filter(p => p.type === 'timeZoneName').map(p => p.value)[0] || '';
+        if (/^E[SD]T$/.test(zone)) return 'Your time zone';
+        return 'Your time: ' + fmt(base) + ' and ' + fmt(new Date(base.getTime() + 1800000)) + ' ' + zone + (base.getDay() !== dow ? ' (next day)' : '');
+      } catch (e) { return ''; }
+    };
+    return {
+      mode: dark ? '' : 'light',
+      days: String(days), startLabel: startLabel + month,
+      signups: st.signups != null ? String(st.signups) : '…', managers: st.managers_wanted != null ? String(st.managers_wanted) : '…',
+      nights: [{ day: 'Monday', local: localFor(1) }, { day: 'Tuesday', local: localFor(2) }, { day: 'Wednesday', local: localFor(3) }]
+    };
   }
 }
 

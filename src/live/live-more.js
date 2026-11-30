@@ -191,8 +191,10 @@
     if (location.hash) { var el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView({ block: 'start' }); }
   }
   async function renderHomeNews() {
+    try { var st = await sb.rpc('public_stats'); if (st.data && st.data[0]) { window.UHLHomeStats = st.data[0]; if (window.__uhlComp) window.__uhlComp.forceUpdate(); } } catch (e) {}
     var posts = await loadPosts('news', 3);
     if (!posts.length) return;
+    host().classList.add('home-wide');
     host().innerHTML = '<div class="ua-status"><h2>Latest news</h2><a class="ua-link" href="news.html" style="margin-left:auto">All news →</a></div><div class="ua-postgrid">' + posts.map(function (p) { return postCard(p, false); }).join('') + '</div>';
   }
 
