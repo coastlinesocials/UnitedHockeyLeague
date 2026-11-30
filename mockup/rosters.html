@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UHL Rosters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08)}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06)}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl input::placeholder{color:var(--muted)}
+</style>
+<style>
+:root{--uhl-page:#F2F6FB;--uhl-ink:#0B1A30;--uhl-muted:#4A6280;--uhl-menu:#FFFFFF;--uhl-glass:rgba(255,255,255,.82);--uhl-line:#D3E0EE;--uhl-soft:#EAF1F8;--uhl-accent:#1D6CB5;--uhl-accent-ink:#FFFFFF;--uhl-shadow:0 1px 2px rgba(11,31,58,.06),0 8px 24px rgba(11,31,58,.06);--uhl-pop:0 18px 48px rgba(11,31,58,.18)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{background:var(--uhl-page);color:var(--uhl-ink);margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+::selection{background:rgba(91,180,240,.3)}
+/* shared header */
+#uhl-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:80;background:var(--uhl-glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--uhl-line);font-family:Inter,system-ui,sans-serif;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:81;background:var(--uhl-menu)}
+.uhl-top-in{max-width:1240px;margin:0 auto;height:64px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:24px}
+.uhl-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--uhl-ink);flex-shrink:0}
+.uhl-mark{width:38px;height:38px;border-radius:50%;background:#E8F1FB;border:1px solid var(--uhl-line);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.uhl-mark img{width:46px;height:46px;object-fit:cover}
+.uhl-mark.sm{width:44px;height:44px}
+.uhl-word{display:flex;flex-direction:column;line-height:1}
+.uhl-word b{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:23px;letter-spacing:.05em}
+.uhl-word small{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--uhl-muted);margin-top:2px}
+.uhl-nav{display:flex;align-items:center;gap:2px;flex:1 1 auto;min-width:0}
+.uhl-ni{position:relative}
+.uhl-nl{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px;border-radius:9px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:500;text-decoration:none;cursor:pointer;opacity:.82;transition:background .15s,opacity .15s,color .15s;white-space:nowrap}
+.uhl-nl:hover,.uhl-nl[aria-expanded="true"]{background:var(--uhl-soft);opacity:1}
+.uhl-nl[aria-current="page"],.uhl-nl[data-on="1"]{opacity:1;color:var(--uhl-accent);font-weight:650;box-shadow:inset 0 -2px 0 var(--uhl-accent);border-radius:9px 9px 0 0}
+.uhl-nl svg{opacity:.6;transition:transform .15s}
+.uhl-nl[aria-expanded="true"] svg{transform:rotate(180deg)}
+.uhl-dd{position:absolute;top:calc(100% + 8px);left:-8px;z-index:90;width:290px;padding:8px;border-radius:14px;background:var(--uhl-menu);border:1px solid var(--uhl-line);box-shadow:var(--uhl-pop);display:flex;flex-direction:column;gap:2px;animation:uhlIn .14s ease-out}
+.uhl-dd.right{left:auto;right:0}
+.uhl-dd[hidden]{display:none}
+.uhl-dd::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.uhl-dd a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;color:var(--uhl-ink);text-decoration:none}
+.uhl-dd a strong{font-size:14px;font-weight:650}
+.uhl-dd a span{font-size:12px;color:var(--uhl-muted)}
+.uhl-dd a:hover{background:var(--uhl-soft)}
+.uhl-dd a[aria-current="page"] strong{color:var(--uhl-accent)}
+@keyframes uhlIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.uhl-act{display:flex;align-items:center;gap:8px;margin-left:auto}
+.uhl-ib{width:38px;height:38px;border-radius:10px;border:1px solid var(--uhl-line);background:transparent;color:var(--uhl-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,border-color .15s}
+.uhl-ib:hover{background:var(--uhl-soft);border-color:var(--uhl-accent)}
+.uhl-me{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;border:none;background:var(--uhl-accent);color:var(--uhl-accent-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:filter .15s}
+.uhl-me:hover{filter:brightness(1.08)}
+.uhl-burger{display:none}
+.uhl-drawer{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);padding:12px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;max-height:calc(100vh - 64px);overflow:auto}
+.uhl-drawer[hidden]{display:none}
+.uhl-dg{display:flex;flex-direction:column;gap:2px}
+.uhl-dg span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:4px 10px}
+.uhl-dg a{padding:9px 10px;border-radius:8px;color:var(--uhl-ink);text-decoration:none;font-size:14px;font-weight:600}
+.uhl-dg a:hover{background:var(--uhl-soft)}
+.uhl-dg a[aria-current="page"]{color:var(--uhl-accent)}
+#uhl-top :focus-visible,#uhl-foot :focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+@media (max-width:1060px){.uhl-nav{display:none}.uhl-burger{display:inline-flex}.uhl-me span{display:none}.uhl-me{padding:0 11px}}
+@media (max-width:480px){.uhl-top-in{gap:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.uhl-word small{display:none}}
+/* shared footer */
+#uhl-foot{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);font-family:Inter,system-ui,sans-serif;color:var(--uhl-ink)}
+.uhl-foot-in{max-width:1240px;margin:0 auto;padding:36px max(24px,env(safe-area-inset-right,0px)) 24px max(24px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(auto-fit,minmax(140px,1fr));gap:28px}
+.uhl-fb{display:flex;gap:12px;align-items:flex-start}
+.uhl-fb b{display:block;font-size:14px;margin-bottom:4px}
+.uhl-fb small{font-size:12px;color:var(--uhl-muted);line-height:1.5}
+.uhl-fc{display:flex;flex-direction:column;gap:8px}
+.uhl-fc span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted)}
+.uhl-fc a{font-size:13px;color:var(--uhl-ink);text-decoration:none;opacity:.85}
+.uhl-fc a:hover{color:var(--uhl-accent);opacity:1}
+.uhl-foot-base{max-width:1240px;margin:0 auto;padding:16px max(24px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));border-top:1px solid var(--uhl-line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--uhl-muted)}
+/* page tool bar (mock toggles that used to live in each page's header) */
+.uhl-pagebar{max-width:1240px;margin:0 auto;padding:10px 24px 0;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+/* page polish: cards, tables, controls */
+.uhl{min-height:auto!important}
+.uhl section[style*="border-radius: 16px"],.uhl section[style*="border-radius: 18px"],.uhl section[style*="border-radius: 14px"],.uhl aside[style*="border-radius: 18px"]{box-shadow:var(--uhl-shadow)}
+.uhl a[href]{transition:color .15s}
+.uhl button{transition:background .15s,border-color .15s,color .15s,filter .15s,transform .1s}
+.uhl button:active{transform:translateY(1px)}
+.uhl button:focus-visible,.uhl a:focus-visible,.uhl select:focus-visible,.uhl input:focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+.uhl tbody tr{transition:background .12s}
+.uhl tbody tr:hover{background:var(--uhl-soft)!important}
+.uhl h1{letter-spacing:-.005em}
+.uhl select,.uhl input{transition:border-color .15s}
+.uhl select:hover,.uhl input:hover{border-color:var(--uhl-accent)!important}
+.uhl a[href^="player.html#"]:hover,.uhl a[href^="team.html#"]:hover,.uhl a[href^="franchises.html#"]:hover{text-decoration:underline;text-underline-offset:3px}
+*::-webkit-scrollbar{width:10px;height:10px}*::-webkit-scrollbar-thumb{background:var(--uhl-line);border-radius:10px;border:2px solid transparent;background-clip:padding-box}*::-webkit-scrollbar-track{background:transparent}
+@media (max-width:760px){.uhl-foot-in{grid-template-columns:repeat(2,minmax(0,1fr))}.uhl-fb{grid-column:1/-1}}
+.uhl section,.uhl aside{min-width:0}
+@media (max-width:560px){.uhl h1{font-size:clamp(32px,10vw,44px)!important;line-height:1!important}.uhl [aria-hidden="true"][style*="font-size: 3"]{display:none}.uhl [style*="grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)"]{grid-template-columns:1fr!important;text-align:center}.uhl [style*="flex: 1 1"],.uhl [style*="flex: 999 1"],.uhl [style*="flex: 2 1"],.uhl [style*="flex: 3 1"]{flex-basis:100%!important}.uhl-pagebar{padding:10px 16px 0;justify-content:flex-start}}
+#dc-root{flex:1 0 auto}
+#uhl-tick{flex:0 0 auto;display:flex;align-items:stretch;height:44px;background:#06101F;color:#E8F1FB;font-family:Inter,system-ui,sans-serif;border-bottom:1px solid #16263F;padding-top:env(safe-area-inset-top,0px)}
+.uhl-tbadge{display:flex;align-items:center;gap:8px;padding:0 14px 0 max(14px,env(safe-area-inset-left,0px));background:#0B1F3A;color:#E8F1FB;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;flex-shrink:0;box-shadow:8px 0 16px rgba(6,16,31,.9);z-index:1}
+.uhl-tv{flex:1;overflow:hidden;min-width:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.uhl-tt{display:flex;width:max-content;height:100%;animation:uhlTick 50s linear infinite}
+.uhl-tdup{display:flex}
+#uhl-tick:hover .uhl-tt,#uhl-tick.paused .uhl-tt,#uhl-tick:focus-within .uhl-tt{animation-play-state:paused}
+@keyframes uhlTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.uhl-tt{animation:none}.uhl-tv{overflow-x:auto}.uhl-tdup{display:none}}
+.uhl-tl{display:flex;align-items:center;padding:0 14px;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8EC9F2;white-space:nowrap}
+.uhl-tg{display:grid;grid-template-columns:auto auto;grid-template-rows:1fr 1fr;column-gap:12px;align-content:center;padding:0 16px;border-left:1px solid #16263F;color:#E8F1FB;text-decoration:none;font-size:12px;line-height:1.25;white-space:nowrap}
+.uhl-tg:hover{background:#0E1C33}
+.uhl-tr{display:flex;justify-content:space-between;gap:10px;min-width:74px;color:#93A9C4}
+.uhl-tr b{font-weight:650;margin-right:auto}
+.uhl-tr .uhl-crest{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-tr em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
+.uhl-tr.w{color:#FFFFFF}
+.uhl-tg.up .uhl-tr em{font-weight:500;font-size:11px;color:#93A9C4}
+.uhl-ts{grid-column:2;grid-row:1/3;align-self:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#5BB4F0}
+.uhl-tg.up .uhl-ts{color:#E8B84A}
+.uhl-tp{flex-shrink:0;width:40px;border:none;border-left:1px solid #16263F;background:#0B1F3A;color:#93A9C4;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.uhl-tp:hover{color:#fff}
+#uhl-tick :focus-visible{outline:2px solid #5BB4F0;outline-offset:-2px}
+@media (max-width:640px){.uhl-tbadge span{display:none}}
+.uhl-lgb{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:22px;padding:0 6px;border-radius:6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#fff;background:#1D6CB5}
+.uhl-lgb.ahl{background:#0E8A7A}.uhl-lgb.evt{background:#C9622B}
+.uhl-lgbtn{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 12px 0 6px;border-radius:11px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer;margin-right:10px;transition:border-color .15s,box-shadow .15s}
+.uhl-lgbtn:hover,.uhl-lgbtn[aria-expanded="true"],.uhl-lgbtn.on{border-color:var(--uhl-accent)}
+.uhl-lgbtn.on{box-shadow:0 0 0 3px rgba(91,180,240,.15)}
+.uhl-lgbtn svg{opacity:.6}
+.uhl-dd.lg{width:330px;left:0}
+.uhl-ddh{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:6px 12px 4px}
+.uhl-lgo{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;text-align:left;cursor:pointer}
+.uhl-lgo:hover{background:var(--uhl-soft)}
+.uhl-lgo[aria-current="true"]{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-lgo>span{display:flex;flex-direction:column;gap:2px}
+.uhl-lgo strong{font-size:14px;font-weight:650}
+.uhl-lgo>span>span{font-size:12px;color:var(--uhl-muted)}
+.uhl-sub{border-top:1px solid var(--uhl-line)}
+.uhl-sub-in{max-width:1240px;margin:0 auto;height:46px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:18px}
+.uhl-sub-t{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:750;white-space:nowrap;padding-right:18px;border-right:1px solid var(--uhl-line)}
+.uhl-sub nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.uhl-sub nav::-webkit-scrollbar{display:none}
+.uhl-sub nav a{position:relative;display:inline-flex;align-items:center;height:46px;padding:0 12px;font-size:13.5px;font-weight:550;color:var(--uhl-ink);opacity:.75;text-decoration:none;white-space:nowrap;transition:opacity .15s,color .15s}
+.uhl-sub nav a:hover{opacity:1}
+.uhl-sub nav a[aria-current="page"]{opacity:1;color:var(--uhl-accent);font-weight:700}
+.uhl-sub nav a[aria-current="page"]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--uhl-accent)}
+html{scroll-padding-top:120px}
+@media (max-width:1060px){.uhl-nav{display:flex!important}.uhl-nav .uhl-ni:not(:first-child),.uhl-nav>a.uhl-nl{display:none}.uhl-lgbtn span{display:none}.uhl-lgbtn{padding:0 8px 0 6px;margin-right:0}}
+@media (max-width:640px){.uhl-sub-t{display:none}.uhl-sub-in{padding-left:8px;padding-right:8px;gap:0}}
+#uhl-top,#uhl-foot{flex:0 0 auto}
+
+[data-logo]{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:transparent!important;font-size:0!important;border:none!important;flex-shrink:0}
+[data-logo] svg,[data-logo] img{display:block;filter:drop-shadow(0 1px 1.5px rgba(6,17,31,.25))}
+.uhl-il{display:inline-flex;vertical-align:-4px;margin-right:7px}
+.uhl-il svg,.uhl-il img{display:block}
+.uhl-logo-img{object-fit:contain}
+.uhl-tr .uhl-logo-img{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-bell{position:relative}
+.uhl-bell i{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#D64545;color:#FFFFFF;font-style:normal;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--uhl-menu)}
+.uhl-nd{width:340px}
+.uhl-ndh{display:flex;justify-content:space-between;align-items:center;padding:6px 10px 8px}
+.uhl-ndh b{font-size:13px}
+.uhl-dd .uhl-mark{width:auto!important;display:inline-block!important;white-space:nowrap;padding:4px 6px!important;height:auto!important;border:none;background:transparent;color:var(--uhl-accent);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.uhl-nd a.new{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-nd a strong{font-size:13px}
+.uhl-ndall{align-items:center;border-top:1px solid var(--uhl-line);border-radius:0 0 10px 10px!important;margin-top:4px}
+.uhl-ndall strong{color:var(--uhl-accent)!important}
+@media (max-width:560px){.uhl-nd{width:min(340px,calc(100vw - 24px));right:-90px}}
+@media (max-width:560px){#uhl-theme{display:none}}
+#uhl-back{font-family:Inter,system-ui,sans-serif;background:var(--uhl-page);border-bottom:1px solid var(--uhl-line)}
+.uhl-back-in{max-width:1240px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.uhl-back-in a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--uhl-accent);text-decoration:none;padding:4px 10px 4px 6px;border-radius:8px}
+.uhl-back-in a:hover{background:var(--uhl-soft)}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+  <div class="uhl-pagebar"><div role="group" aria-label="League" style="display: flex; padding: 4px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--line); gap: 2px">
+        <sc-for list="{{leagues}}" as="lg" hint-placeholder-count="3">
+          <button type="button" onClick="{{lg.pick}}" aria-pressed="{{lg.pressed}}" style="height: 36px; min-width: 56px; padding: 0 12px; border: none; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em; cursor: pointer; background: {{lg.bg}}; color: {{lg.fg}}">{{lg.label}}</button>
+        </sc-for>
+      </div></div>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 32px 24px 56px; display: flex; flex-direction: column; gap: 24px">
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--accent)">{{leagueTag}}</span>
+        <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 52px; line-height: .95">League rosters</h1>
+        <p style="margin: 0; color: var(--muted); font-size: 15px">Every team's full roster and training camp, side by side.</p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+        <label style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); min-width: 240px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--muted)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search players</span>
+          <input type="text" placeholder="Search players or teams" style="border: none; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; flex: 1; min-width: 0">
+        </label>
+        <div role="group" aria-label="Position" style="display: flex; gap: 6px">
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--accent); background: var(--ice); color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">All</button>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">F</button>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">D</button>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">G</button>
+        </div>
+      </div>
+    </div>
+
+    <sc-if value="{{isCustom}}" hint-placeholder-val="{{ false }}">
+      <section style="background: var(--navy); color: #E8F1FB; border-radius: 18px; padding: 24px 28px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between">
+        <div style="display: flex; flex-direction: column; gap: 6px; max-width: 640px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">CUSTOM LEAGUE · STAFF EVENT</span>
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px; line-height: 1">Lower Mainland Showdown</span>
+          <span style="font-size: 14px; color: #B9CCE2; line-height: 1.5">A staff run tournament with its own team names and colors. Same rosters, stats and standings as the main leagues, kept separate from main league records.</span>
+        </div>
+        <a href="#" style="height: 46px; padding: 0 20px; border-radius: 10px; background: #5BB4F0; color: #06111F; display: flex; align-items: center; font-weight: 700">Event rules and schedule</a>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isFull}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <sc-for list="{{summary}}" as="s" hint-placeholder-count="4">
+            <div style="flex: 1 1 160px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: baseline; gap: 10px">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px; line-height: 1">{{s.val}}</span>
+              <span style="font-size: 12px; color: var(--muted); letter-spacing: .04em">{{s.label}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); align-items: center">
+          <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 2px 5px; border-radius: 4px; background: var(--accent); color: var(--accentInk); border: 1px solid var(--accent)">OWN</span>Owner</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--accent); color: var(--accent)">GM</span>General manager</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted)">AGM</span>Assistant GM</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 2px 5px; border-radius: 4px; border: 1px dashed var(--muted); color: var(--muted)">TC</span>Training camp invite</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #E8A33D"></span>Open roster spot</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 14px; align-items: start">
+          <sc-for list="{{full}}" as="t" hint-placeholder-count="8">
+            <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden">
+              <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); border-top: 3px solid {{t.color}}">
+                <span data-logo="{{t.abbr}}" data-px="34" style="width: 34px; height: 34px; border-radius: 9px; background: {{t.color}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 14px"></span>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                  <a href="team.html" style="font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.name}}</a>
+                  <span style="font-size: 11px; color: var(--muted)">{{t.record}} · Cap {{t.capUsed}} / {{t.capMax}}</span>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px">
+                  <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; line-height: 1">{{t.size}}<span style="color: var(--muted); font-size: 13px">/17</span></span>
+                  <span style="font-size: 10px; color: var(--muted)">{{t.openLabel}}</span>
+                </div>
+              </div>
+              <sc-for list="{{t.groups}}" as="g" hint-placeholder-count="3">
+                <div>
+                  <div style="display: flex; justify-content: space-between; padding: 6px 14px; background: var(--surface2); font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--muted)"><span>{{g.name}}</span><span>{{g.count}}</span></div>
+                  <sc-for list="{{g.players}}" as="p" hint-placeholder-count="5">
+                    <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) 28px 52px; gap: 8px; align-items: center; padding: 5px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px">
+                      <span style="color: var(--muted); font-variant-numeric: tabular-nums; text-align: right">{{p.num}}</span>
+                      <span style="display: flex; align-items: center; gap: 6px; min-width: 0"><a href="player.html" style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</a><sc-if value="{{p.hasTag}}" hint-placeholder-val="{{ false }}"><span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 1px 4px; border-radius: 4px; flex-shrink: 0; background: {{p.tagBg}}; color: {{p.tagFg}}; border: 1px solid {{p.tagLine}}">{{p.tag}}</span></sc-if></span>
+                      <span style="font-size: 11px; font-weight: 700; color: var(--accent)">{{p.pos}}</span>
+                      <span style="font-size: 12px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums">{{p.cap}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-for>
+              <sc-if value="{{t.hasCamp}}" hint-placeholder-val="{{ true }}">
+                <div style="background: var(--ice)">
+                  <div style="display: flex; justify-content: space-between; padding: 6px 14px; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--accent)"><span>TRAINING CAMP</span><span>{{t.campCount}}</span></div>
+                  <sc-for list="{{t.camp}}" as="p" hint-placeholder-count="3">
+                    <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) 28px 52px; gap: 8px; align-items: center; padding: 5px 14px; border-bottom: 1px dashed var(--line); font-size: 12.5px; color: var(--muted)">
+                      <span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 1px 0; border-radius: 4px; border: 1px dashed var(--muted); text-align: center">TC</span>
+                      <a href="player.html" style="font-weight: 500; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted)">{{p.name}}</a>
+                      <span style="font-size: 11px; font-weight: 700">{{p.pos}}</span>
+                      <span style="font-size: 12px; text-align: right; font-variant-numeric: tabular-nums">{{p.cap}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </section>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isCustom}}" hint-placeholder-val="{{ false }}">
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px">
+      <sc-for list="{{teams}}" as="t" hint-placeholder-count="8">
+        <article style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column">
+          <div style="height: 4px; background: {{t.color}}"></div>
+          <div style="padding: 18px 20px 14px; display: flex; align-items: center; gap: 14px">
+            <div data-logo="{{t.abbr}}" data-px="48" style="width: 48px; height: 48px; border-radius: 12px; background: {{t.color}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: .04em"></div>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <a href="team.html" style="font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.name}}</a>
+              <span style="font-size: 12px; color: var(--muted)">GM {{t.gm}} · {{t.record}}</span>
+            </div>
+            <span style="font-size: 12px; font-weight: 700; color: var(--muted)">{{t.size}}/9</span>
+          </div>
+
+          <div style="margin: 0 16px; padding: 14px; border-radius: 14px; background: var(--ice); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--muted)">STARTING SIX</span>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{t.fwd}}" as="p" hint-placeholder-count="3">
+                <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                  <span style="font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: .08em">{{p.pos}} · #{{p.num}}</span>
+                  <span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 16%">
+              <sc-for list="{{t.def}}" as="p" hint-placeholder-count="2">
+                <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                  <span style="font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: .08em">{{p.pos}} · #{{p.num}}</span>
+                  <span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display: flex; justify-content: center">
+              <div style="width: 34%; background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <span style="font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: .08em">G · #{{t.goalie.num}}</span>
+                <span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.goalie.name}}</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding: 14px 20px 6px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--muted)">RESERVES</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{t.res}}" as="p" hint-placeholder-count="3">
+                <span style="font-size: 12px; padding: 5px 9px; border-radius: 8px; background: var(--surface2)"><strong style="color: var(--accent); font-weight: 700">{{p.pos}}</strong> {{p.name}}</span>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="padding: 12px 20px 18px; margin-top: auto; display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--muted)"><span>Cap used</span><span>{{t.capText}}</span></div>
+            <div style="height: 6px; border-radius: 99px; background: var(--surface2); overflow: hidden"><div style="height: 6px; width: {{t.cap}}%; background: var(--accent); border-radius: 99px"></div></div>
+            <a href="team.html" style="margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--accent)">View team page</a>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+    </sc-if>
+  </main>
+</div>
+</script>
+<script src="dc-lite.js"></script>
+<script id="dc-logic-src">
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const league = s.league || 'nhl';
+    const sets = {
+      nhl: [
+        ['Vancouver Canucks', 'VAN', '#00843D'], ['Edmonton Oilers', 'EDM', '#D2541B'], ['Calgary Flames', 'CGY', '#C8102E'], ['Seattle Kraken', 'SEA', '#0E7C86'],
+        ['Toronto Maple Leafs', 'TOR', '#00205B'], ['Montreal Canadiens', 'MTL', '#AF1E2D'], ['Boston Bruins', 'BOS', '#8A6D1F'], ['Colorado Avalanche', 'COL', '#6F263D']
+      ],
+      ahl: [
+        ['Abbotsford Canucks', 'ABB', '#00843D'], ['Bakersfield Condors', 'BAK', '#C4511B'], ['Calgary Wranglers', 'CGY', '#B01E2E'], ['Coachella Valley', 'CV', '#0E7C86'],
+        ['Toronto Marlies', 'TOR', '#00205B'], ['Laval Rocket', 'LAV', '#9E1B32'], ['Hershey Bears', 'HER', '#6B4A2B'], ['Hartford Wolf Pack', 'HFD', '#2D5D8A']
+      ],
+      custom: [
+        ['Richmond Riptide', 'RIC', '#0F6E9E'], ['Burnaby Blizzard', 'BBY', '#3D5A80'], ['North Shore Nighthawks', 'NSN', '#2B2D42'], ['Surrey Sentinels', 'SUR', '#8C2F39'],
+        ['Delta Dragons', 'DEL', '#2E7D4F'], ['Langley Lumberjacks', 'LAN', '#7A4E2D'], ['Coquitlam Cobras', 'COQ', '#5B3E96'], ['Lions Gate Lynx', 'LGL', '#B8641A']
+      ]
+    };
+    const tags = ['SnipeCity_19','WristerWes','DangleDan88','BlueLineBen','HipCheckHank','BrickWall_31','GrinderGabe','PointShotPat','GlovesideGus',
+      'TopShelfTony','DishMaster22','Saucer_Pass','OneTimerOli','ForecheckFinn','SlotMachine7','CrossbarCal','BackhandBo','IcedOutIvan',
+      'FiveHoleFred','PokeCheckPete','BreakawayBree','TapeToTape','DeflectDev','HatTrickHal','ZoneEntryZed','RinkRat_44','GoalLightGio',
+      'LowSlotLuca','CycleKingKai','BoardBattleBo','StickhandleSam','PowerPlayPax','FaceoffFitz','LeftWingLeo','ShotBlockerShay','MitsMarty'];
+    const nums = [19,9,88,4,44,31,14,2,35,91,22,17,11,27,7,8,12,30,3,77,23,10,55,1];
+    const records = ['9-2-1','8-3-1','7-3-2','7-4-1','6-5-1','5-6-1','4-7-1','2-9-1'];
+    const caps = [92,88,81,95,74,69,86,78];
+    const sizes = [9,9,8,9,9,7,9,8];
+    const at = (i, k) => ({ name: tags[(i * 7 + k) % tags.length], num: nums[(i * 5 + k) % nums.length] });
+    const teams = sets[league].map((t, i) => ({
+      name: t[0], abbr: t[1], color: t[2], gm: ['WristerWes', 'Hxrlan', 'TopShelfTony', 'IcedOutIvan', 'BlueLineBen', 'DekeDaddy', 'PokeCheckPete', 'SlotMachine7'][i % 8], record: records[i], cap: caps[i], capText: '$' + (caps[i] * 0.7).toFixed(1) + 'M of $70M', size: sizes[i],
+      fwd: [{ pos: 'LW', ...at(i, 0) }, { pos: 'C', ...at(i, 1) }, { pos: 'RW', ...at(i, 2) }],
+      def: [{ pos: 'LD', ...at(i, 3) }, { pos: 'RD', ...at(i, 4) }],
+      goalie: at(i, 5),
+      res: [{ pos: 'F', ...at(i, 6) }, { pos: 'D', ...at(i, 7) }, { pos: 'G', ...at(i, 8) }].slice(0, sizes[i] - 6)
+    }));
+    const fullSizes = [17, 16, 15, 17, 14, 16, 13, 12];
+    const campSizes = [4, 2, 5, 3, 6, 0, 3, 4];
+    const terms = ['3 SZN', '2 SZN', '1 SZN', '2 SZN', 'ELC', '1 SZN', '3 SZN', 'ELC'];
+    const fpos = ['C', 'LW', 'RW'];
+    const dpos = ['LD', 'RD'];
+    const capVals = [8.5, 6.2, 5.0, 4.4, 3.8, 3.1, 2.6, 2.0, 1.5, 1.1, 0.9, 0.8, 4.0, 2.3];
+    const campVals = [0.9, 0.8, 1.2, 0.75, 1.0, 0.85];
+    const money = (v) => '$' + v.toFixed(1) + 'M';
+    const roleStyle = {
+      OWN: { tagBg: 'var(--accent)', tagFg: 'var(--accentInk)', tagLine: 'var(--accent)' },
+      GM: { tagBg: 'transparent', tagFg: 'var(--accent)', tagLine: 'var(--accent)' },
+      AGM: { tagBg: 'transparent', tagFg: 'var(--muted)', tagLine: 'var(--line)' }
+    };
+    const role = (tag) => tag ? { hasTag: true, tag, ...roleStyle[tag] } : { hasTag: false, tag: '', tagBg: '', tagFg: '', tagLine: '' };
+    const pl = (i, k) => {
+      const v = capVals[(i * 5 + k) % capVals.length];
+      return { name: tags[(i * 11 + k) % tags.length], num: nums[(i * 3 + k) % nums.length], capNum: v, cap: money(v) };
+    };
+    const full = sets[league].map((t, i) => {
+      const size = fullSizes[i];
+      const g = 2;
+      const d = Math.round(size * 0.33);
+      const f = size - d - g;
+      let k = 0;
+      const fw = Array.from({ length: f }, (_, j) => ({ ...pl(i, k++), pos: fpos[j % 3], ...role(j === 0 ? 'OWN' : j === 2 ? 'AGM' : '') }));
+      const df = Array.from({ length: d }, (_, j) => ({ ...pl(i, k++), pos: dpos[j % 2], ...role(j === 0 ? 'GM' : '') }));
+      const gl = Array.from({ length: g }, () => ({ ...pl(i, k++), pos: 'G', ...role('') }));
+      const camp = Array.from({ length: campSizes[i] }, (_, j) => ({ name: tags[(i * 11 + k++ + 3) % tags.length], pos: ['C', 'LD', 'RW', 'G', 'RD', 'LW'][j % 6], cap: money(campVals[(i + j) % campVals.length]) }));
+      const open = 17 - size;
+      const used = [...fw, ...df, ...gl].reduce((a, p) => a + p.capNum, 0);
+      return {
+        name: t[0], abbr: t[1], color: t[2], record: records[i], size,
+        capUsed: money(used), capMax: '$70.0M',
+        openLabel: open > 0 ? open + ' open' : 'Full',
+        groups: [
+          { name: 'FORWARDS', count: f, players: fw },
+          { name: 'DEFENSE', count: d, players: df },
+          { name: 'GOALIES', count: g, players: gl }
+        ],
+        hasCamp: camp.length > 0, campCount: camp.length + ' invited', camp
+      };
+    });
+    const rostered = fullSizes.reduce((a, b) => a + b, 0);
+    const inCamp = campSizes.reduce((a, b) => a + b, 0);
+    const labels = { nhl: 'UHL · NHL · SEASON 1', ahl: 'UHL · AHL · SEASON 1', custom: 'UHL · CUSTOM LEAGUE' };
+    return {
+      mode: dark ? 'dark' : 'light',
+      modeLabel: dark ? 'Light mode' : 'Dark mode',
+      toggle: () => this.setState({ dark: !dark }),
+      leagueTag: labels[league],
+      isCustom: league === 'custom',
+      isFull: league !== 'custom',
+      full,
+      summary: [
+        { val: 8, label: 'TEAMS' },
+        { val: rostered, label: 'ROSTERED' },
+        { val: inCamp, label: 'IN TRAINING CAMP' },
+        { val: 8 * 17 - rostered, label: 'OPEN SPOTS' }
+      ],
+      leagues: [['nhl', 'NHL'], ['ahl', 'AHL'], ['custom', 'Custom']].map(([id, label]) => ({
+        label, pressed: league === id ? 'true' : 'false',
+        bg: league === id ? 'var(--accent)' : 'transparent',
+        fg: league === id ? 'var(--accentInk)' : 'var(--muted)',
+        pick: () => this.setState({ league: id })
+      })),
+      teams
+    };
+  }
+}
+
+;window.__DCComponent = Component;</script>
+<script type="application/json" id="dc-logic" data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":2280}}'></script>
+</body>
+</html>

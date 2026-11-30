@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UHL Manager Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.uhl input,.uhl select,.uhl textarea{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:14px;font-weight:500}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13.5px;white-space:nowrap}
+.uhl .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.uhl .btn{height:42px;padding:0 18px;border-radius:10px;border:none;background:var(--accent);color:var(--accentInk);font:inherit;font-weight:700;cursor:pointer}
+.uhl .ghost{height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+</style>
+<style>
+:root{--uhl-page:#F2F6FB;--uhl-ink:#0B1A30;--uhl-muted:#4A6280;--uhl-menu:#FFFFFF;--uhl-glass:rgba(255,255,255,.82);--uhl-line:#D3E0EE;--uhl-soft:#EAF1F8;--uhl-accent:#1D6CB5;--uhl-accent-ink:#FFFFFF;--uhl-shadow:0 1px 2px rgba(11,31,58,.06),0 8px 24px rgba(11,31,58,.06);--uhl-pop:0 18px 48px rgba(11,31,58,.18)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{background:var(--uhl-page);color:var(--uhl-ink);margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+::selection{background:rgba(91,180,240,.3)}
+/* shared header */
+#uhl-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:80;background:var(--uhl-glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--uhl-line);font-family:Inter,system-ui,sans-serif;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:81;background:var(--uhl-menu)}
+.uhl-top-in{max-width:1240px;margin:0 auto;height:64px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:24px}
+.uhl-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--uhl-ink);flex-shrink:0}
+.uhl-mark{width:38px;height:38px;border-radius:50%;background:#E8F1FB;border:1px solid var(--uhl-line);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.uhl-mark img{width:46px;height:46px;object-fit:cover}
+.uhl-mark.sm{width:44px;height:44px}
+.uhl-word{display:flex;flex-direction:column;line-height:1}
+.uhl-word b{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:23px;letter-spacing:.05em}
+.uhl-word small{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--uhl-muted);margin-top:2px}
+.uhl-nav{display:flex;align-items:center;gap:2px;flex:1 1 auto;min-width:0}
+.uhl-ni{position:relative}
+.uhl-nl{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px;border-radius:9px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:500;text-decoration:none;cursor:pointer;opacity:.82;transition:background .15s,opacity .15s,color .15s;white-space:nowrap}
+.uhl-nl:hover,.uhl-nl[aria-expanded="true"]{background:var(--uhl-soft);opacity:1}
+.uhl-nl[aria-current="page"],.uhl-nl[data-on="1"]{opacity:1;color:var(--uhl-accent);font-weight:650;box-shadow:inset 0 -2px 0 var(--uhl-accent);border-radius:9px 9px 0 0}
+.uhl-nl svg{opacity:.6;transition:transform .15s}
+.uhl-nl[aria-expanded="true"] svg{transform:rotate(180deg)}
+.uhl-dd{position:absolute;top:calc(100% + 8px);left:-8px;z-index:90;width:290px;padding:8px;border-radius:14px;background:var(--uhl-menu);border:1px solid var(--uhl-line);box-shadow:var(--uhl-pop);display:flex;flex-direction:column;gap:2px;animation:uhlIn .14s ease-out}
+.uhl-dd.right{left:auto;right:0}
+.uhl-dd[hidden]{display:none}
+.uhl-dd::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.uhl-dd a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;color:var(--uhl-ink);text-decoration:none}
+.uhl-dd a strong{font-size:14px;font-weight:650}
+.uhl-dd a span{font-size:12px;color:var(--uhl-muted)}
+.uhl-dd a:hover{background:var(--uhl-soft)}
+.uhl-dd a[aria-current="page"] strong{color:var(--uhl-accent)}
+@keyframes uhlIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.uhl-act{display:flex;align-items:center;gap:8px;margin-left:auto}
+.uhl-ib{width:38px;height:38px;border-radius:10px;border:1px solid var(--uhl-line);background:transparent;color:var(--uhl-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,border-color .15s}
+.uhl-ib:hover{background:var(--uhl-soft);border-color:var(--uhl-accent)}
+.uhl-me{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;border:none;background:var(--uhl-accent);color:var(--uhl-accent-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:filter .15s}
+.uhl-me:hover{filter:brightness(1.08)}
+.uhl-burger{display:none}
+.uhl-drawer{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);padding:12px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;max-height:calc(100vh - 64px);overflow:auto}
+.uhl-drawer[hidden]{display:none}
+.uhl-dg{display:flex;flex-direction:column;gap:2px}
+.uhl-dg span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:4px 10px}
+.uhl-dg a{padding:9px 10px;border-radius:8px;color:var(--uhl-ink);text-decoration:none;font-size:14px;font-weight:600}
+.uhl-dg a:hover{background:var(--uhl-soft)}
+.uhl-dg a[aria-current="page"]{color:var(--uhl-accent)}
+#uhl-top :focus-visible,#uhl-foot :focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+@media (max-width:1060px){.uhl-nav{display:none}.uhl-burger{display:inline-flex}.uhl-me span{display:none}.uhl-me{padding:0 11px}}
+@media (max-width:480px){.uhl-top-in{gap:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.uhl-word small{display:none}}
+/* shared footer */
+#uhl-foot{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);font-family:Inter,system-ui,sans-serif;color:var(--uhl-ink)}
+.uhl-foot-in{max-width:1240px;margin:0 auto;padding:36px max(24px,env(safe-area-inset-right,0px)) 24px max(24px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(auto-fit,minmax(140px,1fr));gap:28px}
+.uhl-fb{display:flex;gap:12px;align-items:flex-start}
+.uhl-fb b{display:block;font-size:14px;margin-bottom:4px}
+.uhl-fb small{font-size:12px;color:var(--uhl-muted);line-height:1.5}
+.uhl-fc{display:flex;flex-direction:column;gap:8px}
+.uhl-fc span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted)}
+.uhl-fc a{font-size:13px;color:var(--uhl-ink);text-decoration:none;opacity:.85}
+.uhl-fc a:hover{color:var(--uhl-accent);opacity:1}
+.uhl-foot-base{max-width:1240px;margin:0 auto;padding:16px max(24px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));border-top:1px solid var(--uhl-line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--uhl-muted)}
+/* page tool bar (mock toggles that used to live in each page's header) */
+.uhl-pagebar{max-width:1240px;margin:0 auto;padding:10px 24px 0;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+/* page polish: cards, tables, controls */
+.uhl{min-height:auto!important}
+.uhl section[style*="border-radius: 16px"],.uhl section[style*="border-radius: 18px"],.uhl section[style*="border-radius: 14px"],.uhl aside[style*="border-radius: 18px"]{box-shadow:var(--uhl-shadow)}
+.uhl a[href]{transition:color .15s}
+.uhl button{transition:background .15s,border-color .15s,color .15s,filter .15s,transform .1s}
+.uhl button:active{transform:translateY(1px)}
+.uhl button:focus-visible,.uhl a:focus-visible,.uhl select:focus-visible,.uhl input:focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+.uhl tbody tr{transition:background .12s}
+.uhl tbody tr:hover{background:var(--uhl-soft)!important}
+.uhl h1{letter-spacing:-.005em}
+.uhl select,.uhl input{transition:border-color .15s}
+.uhl select:hover,.uhl input:hover{border-color:var(--uhl-accent)!important}
+.uhl a[href^="player.html#"]:hover,.uhl a[href^="team.html#"]:hover,.uhl a[href^="franchises.html#"]:hover{text-decoration:underline;text-underline-offset:3px}
+*::-webkit-scrollbar{width:10px;height:10px}*::-webkit-scrollbar-thumb{background:var(--uhl-line);border-radius:10px;border:2px solid transparent;background-clip:padding-box}*::-webkit-scrollbar-track{background:transparent}
+@media (max-width:760px){.uhl-foot-in{grid-template-columns:repeat(2,minmax(0,1fr))}.uhl-fb{grid-column:1/-1}}
+.uhl section,.uhl aside{min-width:0}
+@media (max-width:560px){.uhl h1{font-size:clamp(32px,10vw,44px)!important;line-height:1!important}.uhl [aria-hidden="true"][style*="font-size: 3"]{display:none}.uhl [style*="grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)"]{grid-template-columns:1fr!important;text-align:center}.uhl [style*="flex: 1 1"],.uhl [style*="flex: 999 1"],.uhl [style*="flex: 2 1"],.uhl [style*="flex: 3 1"]{flex-basis:100%!important}.uhl-pagebar{padding:10px 16px 0;justify-content:flex-start}}
+#dc-root{flex:1 0 auto}
+#uhl-tick{flex:0 0 auto;display:flex;align-items:stretch;height:44px;background:#06101F;color:#E8F1FB;font-family:Inter,system-ui,sans-serif;border-bottom:1px solid #16263F;padding-top:env(safe-area-inset-top,0px)}
+.uhl-tbadge{display:flex;align-items:center;gap:8px;padding:0 14px 0 max(14px,env(safe-area-inset-left,0px));background:#0B1F3A;color:#E8F1FB;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;flex-shrink:0;box-shadow:8px 0 16px rgba(6,16,31,.9);z-index:1}
+.uhl-tv{flex:1;overflow:hidden;min-width:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.uhl-tt{display:flex;width:max-content;height:100%;animation:uhlTick 50s linear infinite}
+.uhl-tdup{display:flex}
+#uhl-tick:hover .uhl-tt,#uhl-tick.paused .uhl-tt,#uhl-tick:focus-within .uhl-tt{animation-play-state:paused}
+@keyframes uhlTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.uhl-tt{animation:none}.uhl-tv{overflow-x:auto}.uhl-tdup{display:none}}
+.uhl-tl{display:flex;align-items:center;padding:0 14px;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8EC9F2;white-space:nowrap}
+.uhl-tg{display:grid;grid-template-columns:auto auto;grid-template-rows:1fr 1fr;column-gap:12px;align-content:center;padding:0 16px;border-left:1px solid #16263F;color:#E8F1FB;text-decoration:none;font-size:12px;line-height:1.25;white-space:nowrap}
+.uhl-tg:hover{background:#0E1C33}
+.uhl-tr{display:flex;justify-content:space-between;gap:10px;min-width:74px;color:#93A9C4}
+.uhl-tr b{font-weight:650;margin-right:auto}
+.uhl-tr .uhl-crest{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-tr em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
+.uhl-tr.w{color:#FFFFFF}
+.uhl-tg.up .uhl-tr em{font-weight:500;font-size:11px;color:#93A9C4}
+.uhl-ts{grid-column:2;grid-row:1/3;align-self:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#5BB4F0}
+.uhl-tg.up .uhl-ts{color:#E8B84A}
+.uhl-tp{flex-shrink:0;width:40px;border:none;border-left:1px solid #16263F;background:#0B1F3A;color:#93A9C4;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.uhl-tp:hover{color:#fff}
+#uhl-tick :focus-visible{outline:2px solid #5BB4F0;outline-offset:-2px}
+@media (max-width:640px){.uhl-tbadge span{display:none}}
+.uhl-lgb{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:22px;padding:0 6px;border-radius:6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#fff;background:#1D6CB5}
+.uhl-lgb.ahl{background:#0E8A7A}.uhl-lgb.evt{background:#C9622B}
+.uhl-lgbtn{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 12px 0 6px;border-radius:11px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer;margin-right:10px;transition:border-color .15s,box-shadow .15s}
+.uhl-lgbtn:hover,.uhl-lgbtn[aria-expanded="true"],.uhl-lgbtn.on{border-color:var(--uhl-accent)}
+.uhl-lgbtn.on{box-shadow:0 0 0 3px rgba(91,180,240,.15)}
+.uhl-lgbtn svg{opacity:.6}
+.uhl-dd.lg{width:330px;left:0}
+.uhl-ddh{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:6px 12px 4px}
+.uhl-lgo{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;text-align:left;cursor:pointer}
+.uhl-lgo:hover{background:var(--uhl-soft)}
+.uhl-lgo[aria-current="true"]{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-lgo>span{display:flex;flex-direction:column;gap:2px}
+.uhl-lgo strong{font-size:14px;font-weight:650}
+.uhl-lgo>span>span{font-size:12px;color:var(--uhl-muted)}
+.uhl-sub{border-top:1px solid var(--uhl-line)}
+.uhl-sub-in{max-width:1240px;margin:0 auto;height:46px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:18px}
+.uhl-sub-t{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:750;white-space:nowrap;padding-right:18px;border-right:1px solid var(--uhl-line)}
+.uhl-sub nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.uhl-sub nav::-webkit-scrollbar{display:none}
+.uhl-sub nav a{position:relative;display:inline-flex;align-items:center;height:46px;padding:0 12px;font-size:13.5px;font-weight:550;color:var(--uhl-ink);opacity:.75;text-decoration:none;white-space:nowrap;transition:opacity .15s,color .15s}
+.uhl-sub nav a:hover{opacity:1}
+.uhl-sub nav a[aria-current="page"]{opacity:1;color:var(--uhl-accent);font-weight:700}
+.uhl-sub nav a[aria-current="page"]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--uhl-accent)}
+html{scroll-padding-top:120px}
+@media (max-width:1060px){.uhl-nav{display:flex!important}.uhl-nav .uhl-ni:not(:first-child),.uhl-nav>a.uhl-nl{display:none}.uhl-lgbtn span{display:none}.uhl-lgbtn{padding:0 8px 0 6px;margin-right:0}}
+@media (max-width:640px){.uhl-sub-t{display:none}.uhl-sub-in{padding-left:8px;padding-right:8px;gap:0}}
+#uhl-top,#uhl-foot{flex:0 0 auto}
+
+[data-logo]{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:transparent!important;font-size:0!important;border:none!important;flex-shrink:0}
+[data-logo] svg,[data-logo] img{display:block;filter:drop-shadow(0 1px 1.5px rgba(6,17,31,.25))}
+.uhl-il{display:inline-flex;vertical-align:-4px;margin-right:7px}
+.uhl-il svg,.uhl-il img{display:block}
+.uhl-logo-img{object-fit:contain}
+.uhl-tr .uhl-logo-img{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-bell{position:relative}
+.uhl-bell i{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#D64545;color:#FFFFFF;font-style:normal;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--uhl-menu)}
+.uhl-nd{width:340px}
+.uhl-ndh{display:flex;justify-content:space-between;align-items:center;padding:6px 10px 8px}
+.uhl-ndh b{font-size:13px}
+.uhl-dd .uhl-mark{width:auto!important;display:inline-block!important;white-space:nowrap;padding:4px 6px!important;height:auto!important;border:none;background:transparent;color:var(--uhl-accent);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.uhl-nd a.new{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-nd a strong{font-size:13px}
+.uhl-ndall{align-items:center;border-top:1px solid var(--uhl-line);border-radius:0 0 10px 10px!important;margin-top:4px}
+.uhl-ndall strong{color:var(--uhl-accent)!important}
+@media (max-width:560px){.uhl-nd{width:min(340px,calc(100vw - 24px));right:-90px}}
+@media (max-width:560px){#uhl-theme{display:none}}
+#uhl-back{font-family:Inter,system-ui,sans-serif;background:var(--uhl-page);border-bottom:1px solid var(--uhl-line)}
+.uhl-back-in{max-width:1240px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.uhl-back-in a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--uhl-accent);text-decoration:none;padding:4px 10px 4px 6px;border-radius:8px}
+.uhl-back-in a:hover{background:var(--uhl-soft)}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh; display: flex; flex-wrap: wrap">
+
+  <aside style="flex: 1 1 240px; max-width: 100%; background: var(--surface); border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+    <a href="index.html" style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+      <span style="width: 40px; height: 40px; border-radius: 50%; background: var(--chip); overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line)"><img src="logo.jpg" alt="UHL logo" style="width: 50px; height: 50px; object-fit: cover"></span>
+      <span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 20px">Manager Hub</span><span style="font-size: 11px; color: var(--muted)">UHL · NHL · Season 6</span></span>
+    </a>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: var(--surface2)">
+      <span data-logo="VAN" data-px="38" style="width: 38px; height: 38px; border-radius: 10px; background: #00843D; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 15px"></span>
+      <span style="display: flex; flex-direction: column"><span style="font-weight: 700; font-size: 14px">Vancouver Canucks</span><span style="font-size: 11px; color: var(--muted)">9-2-1 · 1st in UHL</span></span>
+    </div>
+    <nav aria-label="Manager" style="display: flex; flex-direction: column; gap: 2px">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="8">
+        <button type="button" onClick="{{n.pick}}" style="height: 42px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border: none; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; background: {{n.bg}}; color: {{n.fg}}">
+          <span>{{n.label}}</span>
+          <sc-if value="{{n.locked}}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--muted); display: flex; align-items: center; gap: 4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>LOCKED</span></sc-if>
+          <sc-if value="{{n.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 10px; background: {{n.badgeBg}}; color: #06111F">{{n.badge}}</span></sc-if>
+        </button>
+      </sc-for>
+    </nav>
+    <div style="margin-top: auto; padding: 12px; border-radius: 12px; background: var(--surface2); display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--muted)">PREVIEW AS</span>
+      <div role="group" aria-label="Role" style="display: flex; gap: 4px">
+        <sc-for list="{{roles}}" as="r" hint-placeholder-count="3">
+          <button type="button" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" style="flex: 1; height: 34px; border-radius: 8px; border: 1px solid var(--line); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; background: {{r.bg}}; color: {{r.fg}}">{{r.label}}</button>
+        </sc-for>
+      </div>
+      <button type="button" onClick="{{toggle}}" class="ghost" style="height: 34px; font-size: 12px">{{modeLabel}}</button>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 22px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--accent)">VANCOUVER CANUCKS · {{roleName}}</span>
+        <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 44px; line-height: 1">{{title}}</h1>
+        <span style="color: var(--muted); font-size: 14px">{{subtitle}}</span>
+      </div>
+      <div style="display: flex; gap: 18px; font-size: 13px">
+        <span style="display: flex; flex-direction: column; align-items: flex-end"><span style="color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .1em">CAP SPACE</span><strong style="font-family: 'Barlow Condensed', sans-serif; font-size: 24px">$13.6M</strong></span>
+        <span style="display: flex; flex-direction: column; align-items: flex-end"><span style="color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .1em">ROSTER</span><strong style="font-family: 'Barlow Condensed', sans-serif; font-size: 24px">15/17</strong></span>
+      </div>
+    </div>
+
+    <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+      <section class="card" style="align-items: center; text-align: center; padding: 56px 24px; gap: 14px">
+        <span style="width: 56px; height: 56px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; color: var(--muted)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+        <h2>You don't have access to this yet</h2>
+        <span style="color: var(--muted); max-width: 440px; line-height: 1.5">Your Owner controls who can use {{lockedName}}. Ask them to turn it on for you under Access and roles.</span>
+        <button type="button" class="ghost">Request access</button>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{v.dash}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+          <sc-for list="{{deadlines}}" as="d" hint-placeholder-count="4">
+            <div style="padding: 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--muted)">{{d.label}}</span>
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 28px; line-height: 1; color: {{d.color}}">{{d.val}}</span>
+              <span style="font-size: 12px; color: var(--muted)">{{d.sub}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 20px">
+          <section class="card" style="flex: 2 1 420px">
+            <h2>Inbox</h2>
+            <sc-for list="{{inbox}}" as="m" hint-placeholder-count="4">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line)">
+                <span style="font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 4px 8px; border-radius: 6px; background: var(--surface2); color: {{m.fg}}; white-space: nowrap">{{m.tag}}</span>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 14px">{{m.title}}</span><span style="font-size: 12px; color: var(--muted)">{{m.when}}</span></div>
+                <button type="button" onClick="{{m.go}}" class="ghost" style="height: 34px; font-size: 12px">Open</button>
+              </div>
+            </sc-for>
+          </section>
+          <section class="card" style="flex: 1 1 280px">
+            <h2>Cap sheet</h2>
+            <div style="height: 12px; border-radius: 99px; background: var(--surface2); overflow: hidden; display: flex"><div style="width: 58%; background: var(--accent)"></div><div style="width: 22.5%; background: var(--warn)"></div></div>
+            <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+              <div style="display: flex; justify-content: space-between"><span style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: var(--accent)"></span>Forwards and D</span><strong>$40.6M</strong></div>
+              <div style="display: flex; justify-content: space-between"><span style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: var(--warn)"></span>Goalies</span><strong>$15.8M</strong></div>
+              <div style="display: flex; justify-content: space-between; color: var(--muted)"><span>Space under $70.0M</span><strong style="color: var(--text)">$13.6M</strong></div>
+              <div style="display: flex; justify-content: space-between; color: var(--muted)"><span>Committed next season</span><strong style="color: var(--text)">$41.2M</strong></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.trades}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="padding: 14px 18px; border-radius: 12px; background: var(--ice); border: 1px solid var(--line); font-size: 13px; line-height: 1.5">Trades built here are <strong>submitted for staff review</strong>. Nothing moves and nothing posts publicly until the league office approves it.</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px">
+          <section class="card" style="flex: 1 1 300px">
+            <div style="display: flex; justify-content: space-between; align-items: center"><h2>You send</h2><span style="font-size: 12px; color: var(--muted)">Vancouver</span></div>
+            <sc-for list="{{mine}}" as="p" hint-placeholder-count="6">
+              <button type="button" onClick="{{p.flip}}" aria-pressed="{{p.pressed}}" style="display: grid; grid-template-columns: 22px minmax(0, 1fr) 34px 56px; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; border: 1.5px solid {{p.border}}; background: {{p.bg}}; color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; text-align: left">
+                <span style="width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid {{p.border}}; background: {{p.box}}"></span>
+                <span style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</span><span style="font-size: 11px; font-weight: 700; color: var(--accent)">{{p.pos}}</span><span style="text-align: right; color: var(--muted)">{{p.capTxt}}</span>
+              </button>
+            </sc-for>
+          </section>
+          <section class="card" style="flex: 1 1 300px">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><h2>You get</h2><select aria-label="Trade partner" style="height: 36px; font-size: 13px"><option>Edmonton Oilers</option><option>Calgary Flames</option><option>Seattle Kraken</option></select></div>
+            <sc-for list="{{theirs}}" as="p" hint-placeholder-count="6">
+              <button type="button" onClick="{{p.flip}}" aria-pressed="{{p.pressed}}" style="display: grid; grid-template-columns: 22px minmax(0, 1fr) 34px 56px; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; border: 1.5px solid {{p.border}}; background: {{p.bg}}; color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; text-align: left">
+                <span style="width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid {{p.border}}; background: {{p.box}}"></span>
+                <span style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</span><span style="font-size: 11px; font-weight: 700; color: var(--accent)">{{p.pos}}</span><span style="text-align: right; color: var(--muted)">{{p.capTxt}}</span>
+              </button>
+            </sc-for>
+          </section>
+          <section class="card" style="flex: 1 1 260px">
+            <h2>Summary</h2>
+            <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13.5px">
+              <div style="display: flex; justify-content: space-between"><span style="color: var(--muted)">Sending</span><strong>{{tSend}}</strong></div>
+              <div style="display: flex; justify-content: space-between"><span style="color: var(--muted)">Receiving</span><strong>{{tGet}}</strong></div>
+              <div style="display: flex; justify-content: space-between"><span style="color: var(--muted)">Your cap after</span><strong style="color: {{tCapColor}}">{{tCapAfter}}</strong></div>
+              <div style="display: flex; justify-content: space-between"><span style="color: var(--muted)">Your roster after</span><strong>{{tRoster}}</strong></div>
+            </div>
+            <label>Message to Edmonton<input type="text" placeholder="Optional note with the offer"></label>
+            <sc-if value="{{tNotSent}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{tSubmit}}" class="btn">Send to Edmonton, then staff</button></sc-if>
+            <sc-if value="{{tSent}}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 14px; border-radius: 12px; background: var(--ice); border: 1px solid var(--accent); display: flex; flex-direction: column; gap: 6px">
+                <span style="font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--accent)">STEP 1 OF 2 · WAITING ON EDMONTON</span>
+                <span style="font-size: 13px; line-height: 1.5">Once Edmonton accepts, it goes to the league office for review. You'll get a notification either way.</span>
+              </div>
+            </sc-if>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.bidding}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 20px; border-radius: 14px; background: var(--navy); color: #E8F1FB">
+          <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 800; letter-spacing: .14em; color: #8EC9F2">MIDSEASON BIDDING · WEEK 4</span><span style="font-weight: 600">Sealed bids. Highest offer wins when the window closes; ties go to the lower team in the standings.</span></span>
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px">1d 06h 14m</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <section class="card" style="flex: 2 1 520px; min-width: 0">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px"><h2>Free agents</h2><div style="display: flex; gap: 8px"><select aria-label="Position filter" style="height: 36px; font-size: 13px"><option>All positions</option><option>Forwards</option><option>Defense</option><option>Goalies</option></select><select aria-label="Platform filter" style="height: 36px; font-size: 13px"><option>Both platforms</option><option>PlayStation</option><option>Xbox</option></select></div></div>
+            <div style="overflow-x: auto">
+              <table>
+                <thead><tr><th>Player</th><th>Pos</th><th>Platform</th><th>Last season</th><th>Min bid</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                  <sc-for list="{{fas}}" as="f" hint-placeholder-count="6">
+                    <tr style="background: {{f.rowBg}}"><td><a href="player.html" style="font-weight: 600">{{f.name}}</a></td><td style="color: var(--accent); font-weight: 700">{{f.pos}}</td><td style="color: var(--muted)">{{f.plat}}</td><td>{{f.line}}</td><td>{{f.min}}</td><td><span style="font-size: 11px; font-weight: 800; letter-spacing: .04em; color: {{f.statusFg}}">{{f.status}}</span></td><td><button type="button" onClick="{{f.pick}}" class="ghost" style="height: 32px; font-size: 12px; padding: 0 12px">{{f.cta}}</button></td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section class="card" style="flex: 1 1 280px">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--muted)">YOUR BID</span>
+            <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px; line-height: 1">{{bidPlayer.name}}</span>
+            <span style="font-size: 13px; color: var(--muted)">{{bidPlayer.pos}} · {{bidPlayer.plat}} · min {{bidPlayer.min}}</span>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <button type="button" onClick="{{bidDown}}" class="ghost" aria-label="Lower bid" style="width: 44px; padding: 0; font-size: 20px">−</button>
+              <span style="flex: 1; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 34px">{{bidAmt}}</span>
+              <button type="button" onClick="{{bidUp}}" class="ghost" aria-label="Raise bid" style="width: 44px; padding: 0; font-size: 20px">+</button>
+            </div>
+            <div role="group" aria-label="Term" style="display: flex; gap: 6px">
+              <sc-for list="{{terms}}" as="t" hint-placeholder-count="3">
+                <button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="flex: 1; height: 38px; border-radius: 9px; border: 1px solid var(--line); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: {{t.bg}}; color: {{t.fg}}">{{t.label}}</button>
+              </sc-for>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: var(--muted)">Cap space after</span><strong>{{bidCapAfter}}</strong></div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: var(--muted)">Roster after</span><strong>16/17</strong></div>
+            <button type="button" onClick="{{placeBid}}" class="btn">{{bidCta}}</button>
+            <span style="font-size: 12px; color: var(--muted); line-height: 1.5">You can raise or withdraw a bid until the window closes. Other teams never see your amount.</span>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.draft}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 18px 22px; border-radius: 14px; background: {{clockBg}}; color: #E8F1FB">
+          <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; font-weight: 800; letter-spacing: .14em; color: #8EC9F2">SEASON 6 ENTRY DRAFT · ROUND 1</span><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px; line-height: 1">{{clockText}}</span></span>
+          <span style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-size: 11px; font-weight: 700; letter-spacing: .1em; color: #8EC9F2">PICK CLOCK</span><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 34px">{{clockTime}}</span></span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <section class="card" style="flex: 1 1 260px">
+            <h2>Draft board</h2>
+            <sc-for list="{{board}}" as="b" hint-placeholder-count="8">
+              <div style="display: grid; grid-template-columns: 26px 44px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: {{b.bg}}; border: 1px solid {{b.border}}">
+                <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; color: var(--muted)">{{b.no}}</span>
+                <span style="height: 26px; border-radius: 7px; background: {{b.color}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 12px">{{b.team}}</span>
+                <span style="font-size: 13px; font-weight: 600; color: {{b.fg}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{b.pick}}</span>
+              </div>
+            </sc-for>
+          </section>
+          <section class="card" style="flex: 2 1 460px; min-width: 0">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px"><h2>Available prospects</h2><span style="font-size: 12px; color: var(--muted)">Scouting notes from your staff</span></div>
+            <sc-for list="{{prospects}}" as="p" hint-placeholder-count="6">
+              <div style="display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line)">
+                <span style="width: 38px; height: 38px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; color: var(--accent)">{{p.pos}}</span>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700">{{p.name}} <span style="font-weight: 500; color: var(--muted); font-size: 12px">· {{p.plat}} · {{p.tier}}</span></span><span style="font-size: 12px; color: var(--muted)">{{p.note}}</span></div>
+                <button type="button" onClick="{{p.queue}}" class="ghost" style="height: 34px; font-size: 12px; padding: 0 12px">{{p.queueLabel}}</button>
+                <button type="button" onClick="{{p.draft}}" disabled="{{p.disabled}}" style="height: 34px; padding: 0 14px; border-radius: 9px; border: none; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; background: {{p.draftBg}}; color: {{p.draftFg}}">Draft</button>
+              </div>
+            </sc-for>
+          </section>
+          <section class="card" style="flex: 1 1 220px">
+            <h2>My queue</h2>
+            <span style="font-size: 12px; color: var(--muted); margin-top: -4px">If the clock runs out, we pick the top available player here.</span>
+            <sc-for list="{{queue}}" as="q" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface2)"><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; color: var(--accent)">{{q.rank}}</span><span style="font-size: 13px; font-weight: 600; flex: 1">{{q.name}}</span><span style="font-size: 11px; color: var(--muted)">{{q.pos}}</span></div>
+            </sc-for>
+            <label style="flex-direction: row; align-items: center; gap: 10px; color: var(--text); font-weight: 500; font-size: 13px"><input type="checkbox" checked style="height: 18px; width: 18px"> Auto pick from queue</label>
+            <div style="font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--line)"><span>Your picks: R1 #5, R2 #12, R4 #28</span><span>R3 traded to Edmonton</span></div>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.offers}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <section class="card" style="flex: 1 1 340px">
+          <h2>New offer</h2>
+          <div role="group" aria-label="Offer type" style="display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{offerTypes}}" as="o" hint-placeholder-count="3">
+              <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid {{o.border}}; background: {{o.bg}}; color: var(--text); font: inherit; cursor: pointer; text-align: left"><span style="font-weight: 700; font-size: 14px">{{o.label}}</span><span style="font-size: 12px; color: var(--muted)">{{o.help}}</span></button>
+            </sc-for>
+          </div>
+          <label>{{offerWho}}<select><sc-for list="{{offerOptions}}" as="x" hint-placeholder-count="3"><option>{{x}}</option></sc-for></select></label>
+          <sc-if value="{{offerHasMoney}}" hint-placeholder-val="{{ true }}">
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+              <label>Cap hit<input type="text" value="$3,400,000"></label>
+              <label>Term<select><option>2 seasons</option><option>1 season</option><option>3 seasons</option></select></label>
+            </div>
+          </sc-if>
+          <sc-if value="{{offerIsRole}}" hint-placeholder-val="{{ false }}">
+            <label>Role<select><option>General manager</option><option>Assistant GM</option></select></label>
+          </sc-if>
+          <label>Message<input type="text" placeholder="Shown to the player with the offer"></label>
+          <button type="button" onClick="{{sendOffer}}" class="btn">Send offer</button>
+        </section>
+        <section class="card" style="flex: 2 1 460px; min-width: 0">
+          <h2>Offers</h2>
+          <div style="overflow-x: auto">
+            <table>
+              <thead><tr><th>Type</th><th>Player</th><th>Terms</th><th>Sent</th><th>Status</th></tr></thead>
+              <tbody>
+                <sc-for list="{{offers}}" as="o" hint-placeholder-count="5">
+                  <tr><td><span style="font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 3px 7px; border-radius: 5px; background: var(--surface2); color: var(--accent)">{{o.type}}</span></td><td style="font-weight: 600">{{o.who}}</td><td>{{o.terms}}</td><td style="color: var(--muted)">{{o.when}}</td><td><span style="font-size: 11px; font-weight: 800; color: {{o.fg}}">{{o.status}}</span></td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <span style="font-size: 12px; color: var(--muted)">Players accept or decline from their own offers inbox. Accepted contracts go to staff for a quick cap check before they're final.</span>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.games}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <section class="card" style="border-color: {{club.border}}">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--muted)">EA CONNECTION · VANCOUVER CANUCKS</span><h2>EA club name</h2></div>
+            <span style="font-size: 11px; font-weight: 800; letter-spacing: .08em; padding: 6px 10px; border-radius: 8px; background: var(--surface2); color: {{club.chipFg}}">{{club.chip}}</span>
+          </div>
+          <span style="font-size: 13px; color: var(--muted); line-height: 1.5">Results are pulled from EA by matching club names. The name saved here stays with the Canucks for every game until someone with Game center access changes it. Use the exact club name from NHL, including spaces and capitals.</span>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; align-items: end">
+            <label>EA club name<input id="club-name" type="text" value="{{club.draft}}" onInput="{{club.onName}}" placeholder="e.g. UHL Vancouver Canucks" autocomplete="off"></label>
+            <label>Platform<select id="club-plat" onChange="{{club.onPlat}}"><sc-for list="{{club.plats}}" as="p" hint-placeholder-count="2"><option value="{{p.v}}" selected="{{p.sel}}">{{p.label}}</option></sc-for></select></label>
+            <div style="display: flex; gap: 8px"><button type="button" class="ghost" onClick="{{club.find}}" style="flex: 1; white-space: nowrap">Find club</button><button type="button" class="btn" onClick="{{club.save}}" style="flex: 1; white-space: nowrap; opacity: {{club.saveOp}}">Save for team</button></div>
+          </div>
+          <sc-if value="{{club.hasResult}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid {{club.resBorder}}; background: var(--surface2)">
+              <span style="width: 40px; height: 40px; border-radius: 10px; background: {{club.resBg}}; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex-shrink: 0">{{club.resIcon}}</span>
+              <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><strong style="font-size: 14px">{{club.resTitle}}</strong><span style="font-size: 12px; color: var(--muted)">{{club.resSub}}</span></span>
+            </div>
+          </sc-if>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 10px">
+            <div style="padding: 12px 14px; border-radius: 12px; background: var(--surface2); display: flex; flex-direction: column; gap: 3px">
+              <span style="font-size: 10px; font-weight: 800; letter-spacing: .1em; color: var(--muted)">SAVED FOR VANCOUVER</span>
+              <strong style="font-size: 15px">{{club.saved}}</strong>
+              <span style="font-size: 12px; color: var(--muted)">{{club.savedSub}}</span>
+            </div>
+            <div style="padding: 12px 14px; border-radius: 12px; background: var(--surface2); display: flex; flex-direction: column; gap: 3px">
+              <span style="font-size: 10px; font-weight: 800; letter-spacing: .1em; color: var(--muted)">TONIGHT'S OPPONENT · EDMONTON</span>
+              <strong style="font-size: 15px">{{club.opp}}</strong>
+              <span style="font-size: 12px; color: var(--muted)">{{club.oppSub}}</span>
+            </div>
+          </div>
+          <sc-if value="{{club.hasHistory}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 10px; font-weight: 800; letter-spacing: .1em; color: var(--muted)">CHANGE LOG</span>
+              <sc-for list="{{club.history}}" as="h" hint-placeholder-count="2"><span style="font-size: 12.5px; padding: 6px 0; border-bottom: 1px solid var(--line)"><strong>{{h.name}}</strong> <span style="color: var(--muted)">· {{h.plat}} · set by {{h.by}} · {{h.when}}</span></span></sc-for>
+            </div>
+          </sc-if>
+        </section>
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px">
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--muted)">WED, JAN 20 · 10:30 PM · GAME 13</span><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px; line-height: 1">Edmonton 2 at Vancouver 4</span></div>
+            <span style="font-size: 11px; font-weight: 800; letter-spacing: .1em; padding: 6px 10px; border-radius: 8px; background: var(--surface2); color: {{gStatusFg}}">{{gStatus}}</span>
+          </div>
+          <sc-if value="{{gCanSubmit}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <button type="button" onClick="{{gImport}}" class="btn">Import from EA</button>
+            <button type="button" onClick="{{gScan}}" class="ghost">Scan screenshots</button>
+            <button type="button" onClick="{{gManual}}" class="ghost">Enter by hand</button>
+          </div></sc-if>
+          <sc-if value="{{gLockMsg}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 10px; background: var(--ice); border: 1px solid var(--line); font-size: 13px; line-height: 1.5"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 8px; background: {{gLockBg}}; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0">{{gLockIcon}}</span><span style="min-width: 0"><strong>{{gLockTitle}}</strong> {{gLockMsg}}</span></div></sc-if>
+          <sc-if value="{{gImportMsg}}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 12px; border-radius: 10px; border: 1px solid {{gImportBorder}}; background: var(--surface2); font-size: 13px">{{gImportMsg}}</div></sc-if>
+          <span style="font-size: 12px; color: var(--muted)">Winning team uploads by midnight ET. If EA is down, scan the post game screenshots instead; they're saved with the game for disputes.</span>
+        </section>
+        <sc-if value="{{gHasBox}}" hint-placeholder-val="{{ false }}">
+          <section class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px"><h2>Box score · both teams</h2><span style="font-size: 12px; color: var(--muted)">{{gBoxNote}}</span></div>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: var(--ice); border: 1px solid var(--line); font-size: 13px"><span>Vancouver won, so Vancouver enters stats for <strong>both teams</strong>. Edmonton gets a notice to confirm or dispute within 24 hours.</span></div>
+            <div role="tablist" aria-label="Team" style="display: flex; gap: 6px">
+              <sc-for list="{{boxTabs}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{t.color}}"></span>{{t.label}}<span style="font-size: 11px; font-weight: 600; opacity: .8">{{t.state}}</span></button></sc-for>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap">
+              <sc-if value="{{gEditable}}" hint-placeholder-val="{{ true }}"><sc-for list="{{periods}}" as="p" hint-placeholder-count="4">
+                <label style="width: 90px">{{p.label}}<input type="text" value="{{p.val}}" aria-label="{{p.label}} score"></label>
+              </sc-for></sc-if>
+              <sc-if value="{{gReadOnly}}" hint-placeholder-val="{{ false }}"><sc-for list="{{periods}}" as="p" hint-placeholder-count="4">
+                <span style="width: 90px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600">{{p.label}}<span style="height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; background: var(--surface2); font-weight: 700">{{p.val}}</span></span>
+              </sc-for></sc-if>
+            </div>
+            <div style="overflow-x: auto">
+              <table>
+                <thead><tr><th>Player</th><th>Pos</th><th>G</th><th>A</th><th>SOG</th><th>Hits</th><th>+/-</th><th></th></tr></thead>
+                <tbody>
+                  <sc-for list="{{box}}" as="b" hint-placeholder-count="6">
+                    <tr><td style="font-weight: 600">{{b.name}}</td><td style="color: var(--accent); font-weight: 700">{{b.pos}}</td><td>{{b.g}}</td><td>{{b.a}}</td><td>{{b.sog}}</td><td>{{b.hits}}</td><td>{{b.pm}}</td><td><sc-if value="{{b.check}}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; font-weight: 800; color: var(--warn)">CHECK THIS</span></sc-if></td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end">
+              <button type="button" class="ghost">Flag a dispute</button>
+              <sc-if value="{{gCanFix}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{gLockNow}}" class="ghost">Lock it now</button></sc-if>
+              <sc-if value="{{gNotFinal}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{gConfirm}}" class="btn">{{gConfirmLabel}}</button></sc-if>
+            </div>
+          </section>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.access}}" hint-placeholder-val="{{ false }}">
+      <section class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px"><h2>Access and roles</h2><span style="font-size: 12px; color: var(--muted)">Only the Owner sees this page</span></div>
+        <div style="overflow-x: auto">
+          <table>
+            <thead><tr><th>Manager</th><sc-for list="{{featCols}}" as="c" hint-placeholder-count="5"><th style="text-align: center">{{c}}</th></sc-for></tr></thead>
+            <tbody>
+              <sc-for list="{{accessRows}}" as="r" hint-placeholder-count="2">
+                <tr><td><span style="display: flex; flex-direction: column"><strong>{{r.name}}</strong><span style="font-size: 12px; color: var(--muted)">{{r.role}}</span></span></td>
+                  <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="5">
+                    <td style="text-align: center"><button type="button" onClick="{{c.flip}}" aria-pressed="{{c.pressed}}" aria-label="{{c.label}}" style="width: 44px; height: 26px; border-radius: 13px; border: none; background: {{c.track}}; position: relative; cursor: pointer"><span style="position: absolute; top: 3px; left: {{c.knob}}px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button></td>
+                  </sc-for>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <span style="font-size: 12px; color: var(--muted)">Try it: turn on Bidding for the AGM, then switch "Preview as" to AGM in the sidebar.</span>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</script>
+<script src="dc-lite.js"></script>
+<script id="dc-logic-src">
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const view = s.view || 'dash';
+    const role = s.role || 'OWNER';
+    const perms = s.perms || { GM: { trades: true, bidding: true, draft: true, offers: true, games: true }, AGM: { trades: false, bidding: false, draft: false, offers: false, games: true } };
+    const can = (f) => role === 'OWNER' || (f === 'access' ? false : !!perms[role][f]);
+    const go = (v) => () => set({ view: v });
+    const featName = { trades: 'Trades', bidding: 'Bidding', draft: 'Draft', offers: 'Contract offers', games: 'Game center', access: 'Access and roles' };
+    const needs = { trades: 'trades', bidding: 'bidding', draft: 'draft', offers: 'offers', games: 'games', access: 'access' };
+    const locked = !!needs[view] && !can(needs[view]);
+    const show = (k) => view === k && !locked;
+    const v = { dash: show('dash'), trades: show('trades'), bidding: show('bidding'), draft: show('draft'), offers: show('offers'), games: show('games'), access: show('access') };
+    const titles = {
+      dash: ['Team dashboard', 'Deadlines, offers and your cap at a glance.'],
+      trades: ['Trade builder', 'Pick what goes each way and submit it for review.'],
+      bidding: ['Free agency bidding', 'Place sealed bids on free agents while the window is open.'],
+      draft: ['Draft room', 'Live board, prospects and your auto pick queue.'],
+      offers: ['Contract offers', 'Re-sign your players, offer GM and AGM roles, or sign players in custom leagues.'],
+      games: ['Game center', 'Import, scan or enter results, then confirm the final.'],
+      access: ['Access and roles', 'Decide what your GM and AGM can do.']
+    };
+
+    const navDefs = [['dash', 'Dashboard'], ['trades', 'Trades'], ['bidding', 'Bidding', 'OPEN', 'var(--good)'], ['draft', 'Draft room', 'LIVE', 'var(--warn)'], ['offers', 'Contract offers'], ['games', 'Game center', '1', 'var(--warn)'], ['access', 'Access and roles']];
+    const nav = navDefs.map(n => {
+      const lk = n[0] !== 'dash' && !can(needs[n[0]]);
+      return { label: n[1], locked: lk, hasBadge: !lk && !!n[2], badge: n[2] || '', badgeBg: n[3] || 'transparent', bg: view === n[0] ? 'var(--accent)' : 'transparent', fg: view === n[0] ? 'var(--accentInk)' : (lk ? 'var(--muted)' : 'var(--text)'), pick: go(n[0]) };
+    });
+    const roles = ['OWNER', 'GM', 'AGM'].map(r => ({ label: r === 'OWNER' ? 'Owner' : r, pressed: role === r ? 'true' : 'false', bg: role === r ? 'var(--accent)' : 'var(--surface)', fg: role === r ? 'var(--accentInk)' : 'var(--text)', pick: () => set({ role: r }) }));
+
+    const money = (x) => '$' + x.toFixed(1) + 'M';
+    const myP = [['SnipeCity_19', 'C', 6.8], ['WristerWes', 'LW', 3.8], ['DangleDan88', 'RW', 3.1], ['BlueLineBen', 'LD', 4.4], ['HipCheckHank', 'RD', 2.6], ['GlovesideGus', 'G', 1.5]];
+    const thP = [['TopShelfTony', 'RW', 6.2], ['OneTimerOli', 'C', 2.3], ['Saucer_Pass', 'LW', 1.1], ['CrossbarCal', 'LD', 2.0], ['ForecheckFinn', 'RD', 0.9], ['EDM 2nd round pick (S7)', 'PICK', 0]];
+    const selM = s.selM || { 2: true };
+    const selT = s.selT || { 1: true };
+    const row = (p, i, sel, key) => {
+      const on = !!sel[i];
+      return { name: p[0], pos: p[1], capTxt: p[2] ? money(p[2]) : 'Pick', pressed: on ? 'true' : 'false', border: on ? 'var(--accent)' : 'var(--line)', bg: on ? 'var(--ice)' : 'transparent', box: on ? 'var(--accent)' : 'transparent', flip: () => { const n = { ...sel }; if (n[i]) delete n[i]; else n[i] = true; set({ [key]: n }); } };
+    };
+    const out = myP.filter((_, i) => selM[i]);
+    const inn = thP.filter((_, i) => selT[i]);
+    const capAfter = 56.4 - out.reduce((a, p) => a + p[2], 0) + inn.reduce((a, p) => a + p[2], 0);
+    const rosterAfter = 15 - out.length + inn.filter(p => p[1] !== 'PICK').length;
+
+    const faDefs = [
+      ['IcedOutIvan', 'D', 'Xbox', '24 GP · 4 G · 15 A', 0.9], ['ZoneEntryZed', 'LW', 'PS', '22 GP · 13 G · 9 A', 1.2], ['RinkRat_44', 'C', 'PS', '24 GP · 9 G · 17 A', 1.5],
+      ['MitsMarty', 'G', 'Xbox', '20 GP · .897 SV%', 1.0], ['CycleKingKai', 'RW', 'Xbox', '18 GP · 10 G · 6 A', 0.9], ['ShotBlockerShay', 'D', 'PS', '24 GP · 2 G · 11 A', 0.75]
+    ];
+    const myBids = s.myBids || { 1: 'Outbid', 3: 'Bid placed' };
+    const sel = s.bidSel !== undefined ? s.bidSel : 2;
+    const amt = s.amt !== undefined ? s.amt : faDefs[sel][4] + 0.5;
+    const term = s.term || 1;
+    const fas = faDefs.map((f, i) => {
+      const st = myBids[i];
+      return { name: f[0], pos: f[1], plat: f[2], line: f[3], min: money(f[4]), status: st ? st.toUpperCase() : 'NO BID', statusFg: st === 'Outbid' ? 'var(--bad)' : st ? 'var(--good)' : 'var(--muted)', rowBg: i === sel ? 'var(--ice)' : 'transparent', cta: st === 'Outbid' ? 'Raise' : st ? 'Edit' : 'Bid', pick: () => set({ bidSel: i, amt: f[4] + 0.5 }) };
+    });
+
+    const order = [['TOR', '#00205B'], ['BOS', '#8A6D1F'], ['MTL', '#AF1E2D'], ['COL', '#6F263D'], ['VAN', '#00843D'], ['SEA', '#0E7C86'], ['CGY', '#C8102E'], ['EDM', '#D2541B']];
+    const pDefs = [
+      ['BreakawayBree', 'C', 'PS', 'Tier 1', 'Elite vision, led the scouting games in assists'], ['PowerPlayPax', 'RD', 'Xbox', 'Tier 1', 'Big shot from the point, runs a power play'],
+      ['FaceoffFitz', 'C', 'PS', 'Tier 2', '62% on draws in scrims, steady two way game'], ['LowSlotLuca', 'LW', 'Xbox', 'Tier 2', 'Pure finisher, needs work defensively'],
+      ['ShotBlockerSam', 'LD', 'PS', 'Tier 2', 'Shutdown D, plays every game night'], ['GoalLightGio', 'G', 'Xbox', 'Tier 3', 'Raw but athletic, high upside']
+    ];
+    const made = s.made || [['TOR', 'StickhandleSam (C)'], ['BOS', 'HatTrickHal (RW)'], ['MTL', 'TapeToTape (LD)'], ['COL', 'LeftWingLeo (LW)']];
+    const taken = made.map(m => m[1].split(' (')[0]);
+    const onClockIdx = made.length;
+    const vanUp = onClockIdx === 4;
+    const board = order.map((o, i) => {
+      const m = made.at(i);
+      const now = i === onClockIdx;
+      return { no: i + 1, team: o[0], color: o[1], pick: m ? m[1] : now ? 'On the clock' : '', fg: now ? 'var(--accent)' : 'var(--text)', bg: now ? 'var(--ice)' : 'transparent', border: now ? 'var(--accent)' : 'var(--line)' };
+    });
+    const q = s.q || ['BreakawayBree', 'FaceoffFitz', 'ShotBlockerSam'];
+    const prospects = pDefs.filter(p => !taken.includes(p[0])).map(p => ({
+      name: p[0], pos: p[1], plat: p[2], tier: p[3], note: p[4],
+      disabled: !vanUp, draftBg: vanUp ? 'var(--accent)' : 'var(--surface2)', draftFg: vanUp ? 'var(--accentInk)' : 'var(--muted)',
+      queueLabel: q.includes(p[0]) ? 'Queued' : 'Queue',
+      queue: () => set({ q: q.includes(p[0]) ? q.filter(x => x !== p[0]) : [...q, p[0]] }),
+      draft: () => { if (vanUp) set({ made: [...made, ['VAN', p[0] + ' (' + p[1] + ')']] }); }
+    }));
+    const queue = q.filter(n => !taken.includes(n)).map((n, i) => ({ rank: i + 1, name: n, pos: (pDefs.find(p => p[0] === n) || [])[1] || '' }));
+    const nextTeam = order.at(onClockIdx);
+
+    const otype = s.otype || 'resign';
+    const otDefs = [['resign', 'Re-sign or extend', 'One of your current players'], ['role', 'GM or AGM role', 'Offer a management spot on your team'], ['player', 'Sign a player', 'Custom leagues only: offer a contract directly']];
+    const offers = s.offers || [
+      { type: 'RE-SIGN', who: 'DangleDan88', terms: '$3.4M · 2 SZN', when: 'Jan 14', status: 'ACCEPTED', fg: 'var(--good)' },
+      { type: 'ROLE', who: 'WristerWes', terms: 'Assistant GM', when: 'Jan 12', status: 'PENDING', fg: 'var(--warn)' },
+      { type: 'EXTENSION', who: 'BlueLineBen', terms: '$4.6M · 3 SZN', when: 'Jan 9', status: 'DECLINED', fg: 'var(--bad)' },
+      { type: 'RE-SIGN', who: 'GlovesideGus', terms: '$1.5M · 1 SZN', when: 'Jan 3', status: 'STAFF CHECK', fg: 'var(--accent)' }
+    ];
+
+    const g = s.g || 'none';
+    const gs = { none: ['NOT REPORTED', 'var(--warn)'], imported: ['IMPORTED · NEEDS CONFIRM', 'var(--accent)'], scanned: ['SCANNED · NEEDS CONFIRM', 'var(--accent)'], manual: ['MANUAL · NEEDS CONFIRM', 'var(--accent)'], final: ['FINAL', 'var(--good)'] };
+    const src = s.src || g;
+    const fixLeft = s.locked ? 0 : 12 * 60 - Math.floor((Date.now() - (s.finAt || Date.now())) / 60000);
+    const fixOpen = g === 'final' && src !== 'imported' && fixLeft > 0;
+    if (g === 'final') gs.final = src === 'imported' ? ['FINAL · FROM EA · LOCKED', 'var(--good)'] : fixOpen ? ['FINAL · FIX WINDOW OPEN', 'var(--good)'] : ['FINAL · LOCKED', 'var(--good)'];
+    const hm = (m) => Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
+    const boxRows = [['SnipeCity_19', 'C', 2, 1, 6, 1, '+2'], ['WristerWes', 'LW', 1, 1, 4, 2, '+2'], ['DangleDan88', 'RW', 1, 0, 3, 0, '+1'], ['BlueLineBen', 'LD', 0, 2, 2, 3, '+2'], ['HipCheckHank', 'RD', 0, 1, 1, 6, '0'], ['GlovesideGus', 'G', 0, 0, 0, 0, '27 SV']];
+
+    const feats = ['trades', 'bidding', 'draft', 'offers', 'games'];
+    const accessRows = [['WristerWes', 'GM'], ['BlueLineBen', 'AGM']].map(r => ({
+      name: r[0], role: r[1] === 'GM' ? 'General manager' : 'Assistant GM',
+      cells: feats.map(f => {
+        const on = !!perms[r[1]][f];
+        return { label: featName[f] + ' for ' + r[1], pressed: on ? 'true' : 'false', track: on ? 'var(--accent)' : 'var(--line)', knob: on ? 21 : 3, flip: () => set({ perms: { ...perms, [r[1]]: { ...perms[r[1]], [f]: !on } } }) };
+      })
+    }));
+
+    const tt = titles[view];
+    // EA club names: saved per team, kept until someone changes them
+    const KNOWN = { 'uhl vancouver canucks': ['UHL Vancouver Canucks', 121981, 'xbsx'], 'uhl edmonton oilers': ['UHL Edmonton Oilers', 130716, 'xbsx'], 'uhl columbus blue jackets': ['UHL Columbus Blue Jackets', 120109, 'xbsx'], 'uhl colorado avalanche': ['UHL Colorado Avalanche', 131489, 'xbsx'], 'uhl san jose sharks': ['UHL San Jose Sharks', 131731, 'xbsx'], 'uhl chicago blackhawks': ['UHL Chicago Blackhawks', 131995, 'xbsx'], 'uhl toronto maple leafs': ['UHL Toronto Maple Leafs', 66454, 'xbsx'], 'uhl pittsburgh penguins': ['UHL Pittsburgh Penguins', 68687, 'xbsx'], 'uhl washington capitals': ['UHL Washington Capitals', 132365, 'xbsx'], 'uhl tampa bay lightning': ['UHL Tampa Bay Lightning', 134012, 'xbsx'] };
+    if (!this.clubs) {
+      let stored = null;
+      try { stored = JSON.parse(localStorage.getItem('uhl-ea-clubs') || 'null'); } catch (e) {}
+      this.clubs = stored || { VAN: { name: 'UHL Vancouver Canucks', plat: 'xbsx', id: 121981, by: 'WristerWes (GM)', when: 'Jan 12, 7:41 PM', history: [{ name: 'UHL Vancouver Canucks', plat: 'xbsx', by: 'WristerWes (GM)', when: 'Jan 12, 7:41 PM' }, { name: 'UHL Canucks', plat: 'xbsx', by: 'SnipeCity_19 (Owner)', when: 'Dec 3, 9:02 PM' }] }, EDM: { name: 'UHL Edmonton Oilers', plat: 'xbsx', id: 130716, by: 'Edmonton GM', when: 'Jan 8, 6:15 PM', history: [] } };
+    }
+    const persist = () => { try { localStorage.setItem('uhl-ea-clubs', JSON.stringify(this.clubs)); } catch (e) {} };
+    const platName = { xbsx: 'Xbox Series X|S', ps5: 'PlayStation 5' };
+    const mine = this.clubs.VAN || null, opp = this.clubs.EDM || null;
+    const draft = s.clubDraft !== undefined ? s.clubDraft : (mine ? mine.name : '');
+    const plat = s.clubPlat || (mine ? mine.plat : 'xbsx');
+    const found = s.clubFound;
+    const sameAsSaved = mine && draft.trim() === mine.name && plat === mine.plat;
+    const who = role === 'OWNER' ? 'SnipeCity_19 (Owner)' : role === 'GM' ? 'WristerWes (GM)' : 'BlueLineBen (AGM)';
+    const stamp = () => { const d = new Date(); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+    const club = {
+      draft, onName: (e) => set({ clubDraft: e.target.value, clubFound: undefined }), onPlat: (e) => set({ clubPlat: e.target.value, clubFound: undefined }),
+      plats: [['xbsx', 'Xbox Series X|S'], ['ps5', 'PlayStation 5']].map(([v, label]) => ({ v, label, sel: plat === v })),
+      find: () => { const k = draft.trim().toLowerCase(); const hit = KNOWN[k]; set({ clubFound: hit && hit[2] === plat ? { ok: true, name: hit[0], id: hit[1] } : hit ? { ok: false, why: 'That club exists on ' + platName[hit[2]] + ', not ' + platName[plat] + '. Switch the platform and try again.' } : { ok: false, why: k ? 'No EA club called "' + draft.trim() + '" on ' + platName[plat] + '. Check spelling, spaces and capitals.' : 'Type the club name first.' } }); },
+      save: () => { if (!found || !found.ok) { set({ clubFound: found || { ok: false, why: 'Find the club first so we know EA can see it.' } }); return; } const entry = { name: found.name, plat, by: who, when: stamp() }; const prev = this.clubs.VAN || { history: [] }; this.clubs.VAN = Object.assign({}, entry, { id: found.id, history: [entry].concat(prev.history || []).slice(0, 5) }); persist(); set({ clubDraft: undefined, clubPlat: undefined, clubFound: { ok: true, saved: true, name: found.name, id: found.id } }); },
+      saveOp: found && found.ok && !found.saved && !sameAsSaved ? '1' : '.55',
+      hasResult: !!found, resBorder: found && found.ok ? 'var(--good)' : 'var(--bad)', resBg: found && found.ok ? '#17824F' : '#B4382B', resIcon: found && found.ok ? '✓' : '!',
+      resTitle: found ? (found.ok ? (found.saved ? 'Saved. Imports for Vancouver now use ' + found.name : 'Found ' + found.name) : 'Club not found') : '',
+      resSub: found ? (found.ok ? 'EA club ID ' + found.id + ' · ' + platName[plat] + (found.saved ? '' : ' · last match played 2 hours ago') : found.why) : '',
+      chip: mine ? 'LINKED · CLUB ' + mine.id : 'NOT SET', chipFg: mine ? 'var(--good)' : 'var(--warn)', border: mine ? 'var(--line)' : 'var(--warn)',
+      saved: mine ? mine.name : 'No club saved yet', savedSub: mine ? platName[mine.plat] + ' · set by ' + mine.by + ' · ' + mine.when : 'Imports are off until a club name is saved',
+      opp: opp ? opp.name : 'Edmonton has not saved a club', oppSub: opp ? platName[opp.plat] + ' · saved by ' + opp.by + ' · ' + opp.when : 'Import will only work from your side',
+      hasHistory: !!(mine && mine.history && mine.history.length), history: ((mine && mine.history) || []).map(h => ({ name: h.name, plat: platName[h.plat] || h.plat, by: h.by, when: h.when }))
+    };
+    const gImportMsg = s.g === 'imported' ? 'Matched EA game: ' + (opp ? opp.name : 'Edmonton') + ' 2 at ' + (mine ? mine.name : 'Vancouver') + ' 4 · club private · played 11:22 PM ET · 12 skaters and 2 goalies found' : (s.gErr || '');
+    return {
+      club, gImportMsg, gImportBorder: s.g === 'imported' ? 'var(--good)' : 'var(--bad)',
+      mode: dark ? 'dark' : 'light',
+      modeLabel: dark ? 'Light mode' : 'Dark mode',
+      toggle: () => set({ dark: !dark }),
+      nav, roles, roleName: role === 'OWNER' ? 'OWNER' : role,
+      title: tt[0], subtitle: tt[1], v, locked, lockedName: (featName[view] || '').toLowerCase(),
+      deadlines: [
+        { label: 'BIDDING CLOSES', val: '1d 6h', sub: '2 active bids', color: 'var(--text)' },
+        { label: 'TRADE DEADLINE', val: '9 days', sub: '1 trade pending review', color: 'var(--text)' },
+        { label: 'DRAFT', val: 'LIVE', sub: 'You pick 5th', color: 'var(--warn)' },
+        { label: 'NEXT GAME', val: 'Wed 10:30', sub: 'vs Edmonton', color: 'var(--text)' }
+      ],
+      inbox: [
+        { tag: 'TRADE', fg: 'var(--warn)', title: 'Trade with Edmonton is with staff for review', when: '2 hours ago', go: go('trades') },
+        { tag: 'BID', fg: 'var(--bad)', title: 'You were outbid on ZoneEntryZed', when: 'Today', go: go('bidding') },
+        { tag: 'OFFER', fg: 'var(--good)', title: 'DangleDan88 accepted your re-sign offer', when: 'Jan 14', go: go('offers') },
+        { tag: 'GAME', fg: 'var(--accent)', title: 'Upload result: Edmonton at Vancouver', when: 'Due by midnight', go: go('games') }
+      ],
+      mine: myP.map((p, i) => row(p, i, selM, 'selM')),
+      theirs: thP.map((p, i) => row(p, i, selT, 'selT')),
+      tSend: out.length ? out.map(p => p[0]).join(', ') : 'Nothing yet',
+      tGet: inn.length ? inn.map(p => p[0]).join(', ') : 'Nothing yet',
+      tCapAfter: money(capAfter) + ' / $70.0M', tCapColor: capAfter > 70 ? 'var(--bad)' : 'var(--text)',
+      tRoster: rosterAfter + '/17',
+      tSent: !!s.tSent, tNotSent: !s.tSent, tSubmit: () => set({ tSent: true }),
+      fas, bidPlayer: { name: faDefs[sel][0], pos: faDefs[sel][1], plat: faDefs[sel][2], min: money(faDefs[sel][4]) },
+      bidAmt: money(amt),
+      bidUp: () => set({ amt: Math.round((amt + 0.25) * 100) / 100 }),
+      bidDown: () => set({ amt: Math.max(faDefs[sel][4], Math.round((amt - 0.25) * 100) / 100) }),
+      terms: [1, 2, 3].map(n => ({ label: n + ' SZN', pressed: term === n ? 'true' : 'false', bg: term === n ? 'var(--accent)' : 'var(--surface2)', fg: term === n ? 'var(--accentInk)' : 'var(--text)', pick: () => set({ term: n }) })),
+      bidCapAfter: money(13.6 - amt),
+      bidCta: myBids[sel] ? 'Update bid' : 'Place sealed bid',
+      placeBid: () => set({ myBids: { ...myBids, [sel]: 'Bid placed' } }),
+      board, prospects, queue,
+      clockText: vanUp ? 'You are on the clock' : onClockIdx >= order.length ? 'Round 1 complete' : (nextTeam ? nextTeam[0] : '') + ' is on the clock',
+      clockTime: vanUp ? '1:42' : onClockIdx >= order.length ? 'Done' : '2:00',
+      clockBg: vanUp ? '#0F5A3A' : 'var(--navy)',
+      offerTypes: otDefs.map(o => ({ label: o[1], help: o[2], pressed: otype === o[0] ? 'true' : 'false', border: otype === o[0] ? 'var(--accent)' : 'var(--line)', bg: otype === o[0] ? 'var(--ice)' : 'transparent', pick: () => set({ otype: o[0] }) })),
+      offerWho: otype === 'resign' ? 'Player on your roster' : otype === 'role' ? 'Player in the league' : 'Free agent or unsigned player',
+      offerOptions: otype === 'resign' ? ['DangleDan88 · expires end of S6', 'HipCheckHank · expires end of S6', 'GlovesideGus · expires end of S7'] : otype === 'role' ? ['WristerWes (VAN)', 'BlueLineBen (VAN)', 'RinkRat_44 (free agent)'] : ['IcedOutIvan', 'ZoneEntryZed', 'RinkRat_44'],
+      offerHasMoney: otype !== 'role', offerIsRole: otype === 'role',
+      offers,
+      sendOffer: () => set({ offers: [{ type: otype === 'resign' ? 'RE-SIGN' : otype === 'role' ? 'ROLE' : 'CONTRACT', who: otype === 'resign' ? 'HipCheckHank' : otype === 'role' ? 'BlueLineBen' : 'IcedOutIvan', terms: otype === 'role' ? 'General manager' : '$3.4M · 2 SZN', when: 'Just now', status: 'PENDING', fg: 'var(--warn)' }, ...offers] }),
+      gStatus: gs[g][0], gStatusFg: gs[g][1],
+      gImport: () => (this.clubs && this.clubs.VAN) ? set({ g: 'imported', gErr: '' }) : set({ gErr: 'No EA club is saved for Vancouver yet. Save your club name above, then import.' }), gScan: () => set({ g: 'scanned' }), gManual: () => set({ g: 'manual' }), gConfirm: () => set({ g: 'final', src: g, finAt: Date.now(), locked: false }), gLockNow: () => set({ locked: true }),
+      gCanSubmit: g === 'none' || (g !== 'final' && g !== 'imported') , gCanFix: fixOpen,
+      gEditable: (g === 'scanned' || g === 'manual') || fixOpen, gReadOnly: !((g === 'scanned' || g === 'manual') || fixOpen),
+      gConfirmLabel: g === 'imported' ? 'Confirm and lock' : 'Submit final',
+      gLockBg: (g === 'imported' || (g === 'final' && !fixOpen)) ? 'var(--text)' : 'var(--accent)', gLockIcon: (g === 'imported' || (g === 'final' && !fixOpen)) ? '\u{1F512}' : '12',
+      gLockTitle: g === 'imported' ? 'Pulled from EA.' : g === 'final' ? (src === 'imported' ? 'Locked.' : fixOpen ? 'Fix window: ' + hm(fixLeft) + ' left.' : 'Locked.') : (g === 'scanned' || g === 'manual') ? 'Heads up.' : '',
+      gLockMsg: g === 'imported' ? 'EA numbers go in as they are and can\'t be changed by anyone. Add the period scores, then confirm. If something is wrong, flag a dispute and staff will look at it.' : g === 'final' ? (src === 'imported' ? 'These stats came straight from EA, so they are in for good. Disputes go to staff.' : fixOpen ? 'You submitted this ' + (src === 'scanned' ? 'from screenshots' : 'by hand') + ', so only you can fix a typo for 12 hours after submitting. Then it locks for good.' : 'The 12 hour fix window is over. Stats are in for good; disputes go to staff.') : (g === 'scanned' || g === 'manual') ? 'Once you submit, you get 12 hours to fix mistakes. Only you, the submitting manager, can change it. After that it locks.' : '',
+      gHasBox: g !== 'none', gNotFinal: g !== 'final',
+      gBoxNote: g === 'scanned' ? 'Read from 3 screenshots · 1 value to double check' : g === 'imported' ? 'Pulled from EA · add the period scores' : g === 'manual' ? 'Typed by hand' : 'Confirmed and posted',
+      boxTabs: [['VAN', 'Vancouver', '#00843D', '4 goals'], ['EDM', 'Edmonton', '#D2541B', '2 goals']].map(([k, label, color, state]) => { const on = (s.boxT || 'VAN') === k; return { label, color, state, sel: on ? 'true' : 'false', border: on ? 'var(--accent)' : 'var(--line)', bg: on ? 'var(--ice)' : 'transparent', fg: 'var(--text)', pick: () => set({ boxT: k }) }; }),
+      periods: (s.boxT === 'EDM' ? [['1st', '1'], ['2nd', '0'], ['3rd', '1'], ['OT', '0']] : [['1st', '1'], ['2nd', '2'], ['3rd', '1'], ['OT', '0']]).map(([label, val]) => ({ label, val })),
+      box: (s.boxT === 'EDM' ? [['ForecheckFinn', 'C', 1, 0, 5, 2, '-1'], ['TopShelfTony', 'RW', 1, 1, 4, 1, '-2'], ['SaucerPass', 'LW', 0, 1, 2, 0, '-2'], ['CrossbarCal', 'LD', 0, 0, 1, 4, '-1'], ['ShotBlockerShay', 'RD', 0, 0, 0, 5, '-2'], ['BrickWall_31', 'G', 0, 0, 0, 0, '25 SV']] : boxRows).map((b, i) => ({ name: b[0], pos: b[1], g: b[2], a: b[3], sog: b[4], hits: b[5], pm: b[6], check: g === 'scanned' && i === 4 })),
+      featCols: feats.map(f => featName[f]),
+      accessRows
+    };
+  }
+}
+
+;window.__DCComponent = Component;</script>
+<script type="application/json" id="dc-logic" data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1300}}'></script>
+</body>
+</html>

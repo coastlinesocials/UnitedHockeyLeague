@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UHL League Stats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08)}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06)}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{padding:0;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.uhl th:nth-child(-n+3),.uhl td:nth-child(-n+3){text-align:left}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px;white-space:nowrap}
+.uhl tbody tr:hover td{background:var(--ice)}
+</style>
+<style>
+:root{--uhl-page:#F2F6FB;--uhl-ink:#0B1A30;--uhl-muted:#4A6280;--uhl-menu:#FFFFFF;--uhl-glass:rgba(255,255,255,.82);--uhl-line:#D3E0EE;--uhl-soft:#EAF1F8;--uhl-accent:#1D6CB5;--uhl-accent-ink:#FFFFFF;--uhl-shadow:0 1px 2px rgba(11,31,58,.06),0 8px 24px rgba(11,31,58,.06);--uhl-pop:0 18px 48px rgba(11,31,58,.18)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{background:var(--uhl-page);color:var(--uhl-ink);margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+::selection{background:rgba(91,180,240,.3)}
+/* shared header */
+#uhl-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:80;background:var(--uhl-glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--uhl-line);font-family:Inter,system-ui,sans-serif;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:81;background:var(--uhl-menu)}
+.uhl-top-in{max-width:1240px;margin:0 auto;height:64px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:24px}
+.uhl-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--uhl-ink);flex-shrink:0}
+.uhl-mark{width:38px;height:38px;border-radius:50%;background:#E8F1FB;border:1px solid var(--uhl-line);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.uhl-mark img{width:46px;height:46px;object-fit:cover}
+.uhl-mark.sm{width:44px;height:44px}
+.uhl-word{display:flex;flex-direction:column;line-height:1}
+.uhl-word b{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:23px;letter-spacing:.05em}
+.uhl-word small{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--uhl-muted);margin-top:2px}
+.uhl-nav{display:flex;align-items:center;gap:2px;flex:1 1 auto;min-width:0}
+.uhl-ni{position:relative}
+.uhl-nl{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px;border-radius:9px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:500;text-decoration:none;cursor:pointer;opacity:.82;transition:background .15s,opacity .15s,color .15s;white-space:nowrap}
+.uhl-nl:hover,.uhl-nl[aria-expanded="true"]{background:var(--uhl-soft);opacity:1}
+.uhl-nl[aria-current="page"],.uhl-nl[data-on="1"]{opacity:1;color:var(--uhl-accent);font-weight:650;box-shadow:inset 0 -2px 0 var(--uhl-accent);border-radius:9px 9px 0 0}
+.uhl-nl svg{opacity:.6;transition:transform .15s}
+.uhl-nl[aria-expanded="true"] svg{transform:rotate(180deg)}
+.uhl-dd{position:absolute;top:calc(100% + 8px);left:-8px;z-index:90;width:290px;padding:8px;border-radius:14px;background:var(--uhl-menu);border:1px solid var(--uhl-line);box-shadow:var(--uhl-pop);display:flex;flex-direction:column;gap:2px;animation:uhlIn .14s ease-out}
+.uhl-dd.right{left:auto;right:0}
+.uhl-dd[hidden]{display:none}
+.uhl-dd::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.uhl-dd a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;color:var(--uhl-ink);text-decoration:none}
+.uhl-dd a strong{font-size:14px;font-weight:650}
+.uhl-dd a span{font-size:12px;color:var(--uhl-muted)}
+.uhl-dd a:hover{background:var(--uhl-soft)}
+.uhl-dd a[aria-current="page"] strong{color:var(--uhl-accent)}
+@keyframes uhlIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.uhl-act{display:flex;align-items:center;gap:8px;margin-left:auto}
+.uhl-ib{width:38px;height:38px;border-radius:10px;border:1px solid var(--uhl-line);background:transparent;color:var(--uhl-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,border-color .15s}
+.uhl-ib:hover{background:var(--uhl-soft);border-color:var(--uhl-accent)}
+.uhl-me{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;border:none;background:var(--uhl-accent);color:var(--uhl-accent-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:filter .15s}
+.uhl-me:hover{filter:brightness(1.08)}
+.uhl-burger{display:none}
+.uhl-drawer{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);padding:12px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;max-height:calc(100vh - 64px);overflow:auto}
+.uhl-drawer[hidden]{display:none}
+.uhl-dg{display:flex;flex-direction:column;gap:2px}
+.uhl-dg span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:4px 10px}
+.uhl-dg a{padding:9px 10px;border-radius:8px;color:var(--uhl-ink);text-decoration:none;font-size:14px;font-weight:600}
+.uhl-dg a:hover{background:var(--uhl-soft)}
+.uhl-dg a[aria-current="page"]{color:var(--uhl-accent)}
+#uhl-top :focus-visible,#uhl-foot :focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+@media (max-width:1060px){.uhl-nav{display:none}.uhl-burger{display:inline-flex}.uhl-me span{display:none}.uhl-me{padding:0 11px}}
+@media (max-width:480px){.uhl-top-in{gap:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.uhl-word small{display:none}}
+/* shared footer */
+#uhl-foot{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);font-family:Inter,system-ui,sans-serif;color:var(--uhl-ink)}
+.uhl-foot-in{max-width:1240px;margin:0 auto;padding:36px max(24px,env(safe-area-inset-right,0px)) 24px max(24px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(auto-fit,minmax(140px,1fr));gap:28px}
+.uhl-fb{display:flex;gap:12px;align-items:flex-start}
+.uhl-fb b{display:block;font-size:14px;margin-bottom:4px}
+.uhl-fb small{font-size:12px;color:var(--uhl-muted);line-height:1.5}
+.uhl-fc{display:flex;flex-direction:column;gap:8px}
+.uhl-fc span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted)}
+.uhl-fc a{font-size:13px;color:var(--uhl-ink);text-decoration:none;opacity:.85}
+.uhl-fc a:hover{color:var(--uhl-accent);opacity:1}
+.uhl-foot-base{max-width:1240px;margin:0 auto;padding:16px max(24px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));border-top:1px solid var(--uhl-line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--uhl-muted)}
+/* page tool bar (mock toggles that used to live in each page's header) */
+.uhl-pagebar{max-width:1240px;margin:0 auto;padding:10px 24px 0;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+/* page polish: cards, tables, controls */
+.uhl{min-height:auto!important}
+.uhl section[style*="border-radius: 16px"],.uhl section[style*="border-radius: 18px"],.uhl section[style*="border-radius: 14px"],.uhl aside[style*="border-radius: 18px"]{box-shadow:var(--uhl-shadow)}
+.uhl a[href]{transition:color .15s}
+.uhl button{transition:background .15s,border-color .15s,color .15s,filter .15s,transform .1s}
+.uhl button:active{transform:translateY(1px)}
+.uhl button:focus-visible,.uhl a:focus-visible,.uhl select:focus-visible,.uhl input:focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+.uhl tbody tr{transition:background .12s}
+.uhl tbody tr:hover{background:var(--uhl-soft)!important}
+.uhl h1{letter-spacing:-.005em}
+.uhl select,.uhl input{transition:border-color .15s}
+.uhl select:hover,.uhl input:hover{border-color:var(--uhl-accent)!important}
+.uhl a[href^="player.html#"]:hover,.uhl a[href^="team.html#"]:hover,.uhl a[href^="franchises.html#"]:hover{text-decoration:underline;text-underline-offset:3px}
+*::-webkit-scrollbar{width:10px;height:10px}*::-webkit-scrollbar-thumb{background:var(--uhl-line);border-radius:10px;border:2px solid transparent;background-clip:padding-box}*::-webkit-scrollbar-track{background:transparent}
+@media (max-width:760px){.uhl-foot-in{grid-template-columns:repeat(2,minmax(0,1fr))}.uhl-fb{grid-column:1/-1}}
+.uhl section,.uhl aside{min-width:0}
+@media (max-width:560px){.uhl h1{font-size:clamp(32px,10vw,44px)!important;line-height:1!important}.uhl [aria-hidden="true"][style*="font-size: 3"]{display:none}.uhl [style*="grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)"]{grid-template-columns:1fr!important;text-align:center}.uhl [style*="flex: 1 1"],.uhl [style*="flex: 999 1"],.uhl [style*="flex: 2 1"],.uhl [style*="flex: 3 1"]{flex-basis:100%!important}.uhl-pagebar{padding:10px 16px 0;justify-content:flex-start}}
+#dc-root{flex:1 0 auto}
+#uhl-tick{flex:0 0 auto;display:flex;align-items:stretch;height:44px;background:#06101F;color:#E8F1FB;font-family:Inter,system-ui,sans-serif;border-bottom:1px solid #16263F;padding-top:env(safe-area-inset-top,0px)}
+.uhl-tbadge{display:flex;align-items:center;gap:8px;padding:0 14px 0 max(14px,env(safe-area-inset-left,0px));background:#0B1F3A;color:#E8F1FB;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;flex-shrink:0;box-shadow:8px 0 16px rgba(6,16,31,.9);z-index:1}
+.uhl-tv{flex:1;overflow:hidden;min-width:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.uhl-tt{display:flex;width:max-content;height:100%;animation:uhlTick 50s linear infinite}
+.uhl-tdup{display:flex}
+#uhl-tick:hover .uhl-tt,#uhl-tick.paused .uhl-tt,#uhl-tick:focus-within .uhl-tt{animation-play-state:paused}
+@keyframes uhlTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.uhl-tt{animation:none}.uhl-tv{overflow-x:auto}.uhl-tdup{display:none}}
+.uhl-tl{display:flex;align-items:center;padding:0 14px;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8EC9F2;white-space:nowrap}
+.uhl-tg{display:grid;grid-template-columns:auto auto;grid-template-rows:1fr 1fr;column-gap:12px;align-content:center;padding:0 16px;border-left:1px solid #16263F;color:#E8F1FB;text-decoration:none;font-size:12px;line-height:1.25;white-space:nowrap}
+.uhl-tg:hover{background:#0E1C33}
+.uhl-tr{display:flex;justify-content:space-between;gap:10px;min-width:74px;color:#93A9C4}
+.uhl-tr b{font-weight:650;margin-right:auto}
+.uhl-tr .uhl-crest{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-tr em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
+.uhl-tr.w{color:#FFFFFF}
+.uhl-tg.up .uhl-tr em{font-weight:500;font-size:11px;color:#93A9C4}
+.uhl-ts{grid-column:2;grid-row:1/3;align-self:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#5BB4F0}
+.uhl-tg.up .uhl-ts{color:#E8B84A}
+.uhl-tp{flex-shrink:0;width:40px;border:none;border-left:1px solid #16263F;background:#0B1F3A;color:#93A9C4;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.uhl-tp:hover{color:#fff}
+#uhl-tick :focus-visible{outline:2px solid #5BB4F0;outline-offset:-2px}
+@media (max-width:640px){.uhl-tbadge span{display:none}}
+.uhl-lgb{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:22px;padding:0 6px;border-radius:6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#fff;background:#1D6CB5}
+.uhl-lgb.ahl{background:#0E8A7A}.uhl-lgb.evt{background:#C9622B}
+.uhl-lgbtn{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 12px 0 6px;border-radius:11px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer;margin-right:10px;transition:border-color .15s,box-shadow .15s}
+.uhl-lgbtn:hover,.uhl-lgbtn[aria-expanded="true"],.uhl-lgbtn.on{border-color:var(--uhl-accent)}
+.uhl-lgbtn.on{box-shadow:0 0 0 3px rgba(91,180,240,.15)}
+.uhl-lgbtn svg{opacity:.6}
+.uhl-dd.lg{width:330px;left:0}
+.uhl-ddh{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:6px 12px 4px}
+.uhl-lgo{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;text-align:left;cursor:pointer}
+.uhl-lgo:hover{background:var(--uhl-soft)}
+.uhl-lgo[aria-current="true"]{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-lgo>span{display:flex;flex-direction:column;gap:2px}
+.uhl-lgo strong{font-size:14px;font-weight:650}
+.uhl-lgo>span>span{font-size:12px;color:var(--uhl-muted)}
+.uhl-sub{border-top:1px solid var(--uhl-line)}
+.uhl-sub-in{max-width:1240px;margin:0 auto;height:46px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:18px}
+.uhl-sub-t{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:750;white-space:nowrap;padding-right:18px;border-right:1px solid var(--uhl-line)}
+.uhl-sub nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.uhl-sub nav::-webkit-scrollbar{display:none}
+.uhl-sub nav a{position:relative;display:inline-flex;align-items:center;height:46px;padding:0 12px;font-size:13.5px;font-weight:550;color:var(--uhl-ink);opacity:.75;text-decoration:none;white-space:nowrap;transition:opacity .15s,color .15s}
+.uhl-sub nav a:hover{opacity:1}
+.uhl-sub nav a[aria-current="page"]{opacity:1;color:var(--uhl-accent);font-weight:700}
+.uhl-sub nav a[aria-current="page"]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--uhl-accent)}
+html{scroll-padding-top:120px}
+@media (max-width:1060px){.uhl-nav{display:flex!important}.uhl-nav .uhl-ni:not(:first-child),.uhl-nav>a.uhl-nl{display:none}.uhl-lgbtn span{display:none}.uhl-lgbtn{padding:0 8px 0 6px;margin-right:0}}
+@media (max-width:640px){.uhl-sub-t{display:none}.uhl-sub-in{padding-left:8px;padding-right:8px;gap:0}}
+#uhl-top,#uhl-foot{flex:0 0 auto}
+
+[data-logo]{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:transparent!important;font-size:0!important;border:none!important;flex-shrink:0}
+[data-logo] svg,[data-logo] img{display:block;filter:drop-shadow(0 1px 1.5px rgba(6,17,31,.25))}
+.uhl-il{display:inline-flex;vertical-align:-4px;margin-right:7px}
+.uhl-il svg,.uhl-il img{display:block}
+.uhl-logo-img{object-fit:contain}
+.uhl-tr .uhl-logo-img{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-bell{position:relative}
+.uhl-bell i{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#D64545;color:#FFFFFF;font-style:normal;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--uhl-menu)}
+.uhl-nd{width:340px}
+.uhl-ndh{display:flex;justify-content:space-between;align-items:center;padding:6px 10px 8px}
+.uhl-ndh b{font-size:13px}
+.uhl-dd .uhl-mark{width:auto!important;display:inline-block!important;white-space:nowrap;padding:4px 6px!important;height:auto!important;border:none;background:transparent;color:var(--uhl-accent);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.uhl-nd a.new{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-nd a strong{font-size:13px}
+.uhl-ndall{align-items:center;border-top:1px solid var(--uhl-line);border-radius:0 0 10px 10px!important;margin-top:4px}
+.uhl-ndall strong{color:var(--uhl-accent)!important}
+@media (max-width:560px){.uhl-nd{width:min(340px,calc(100vw - 24px));right:-90px}}
+@media (max-width:560px){#uhl-theme{display:none}}
+#uhl-back{font-family:Inter,system-ui,sans-serif;background:var(--uhl-page);border-bottom:1px solid var(--uhl-line)}
+.uhl-back-in{max-width:1240px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.uhl-back-in a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--uhl-accent);text-decoration:none;padding:4px 10px 4px 6px;border-radius:8px}
+.uhl-back-in a:hover{background:var(--uhl-soft)}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 26px 24px 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">{{eyebrow}}</span>
+          <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">League stats</h1>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <div role="group" aria-label="League" style="display: flex; padding: 4px; border-radius: 12px; background: #142238; border: 1px solid #2E4A73; gap: 2px">
+            <sc-for list="{{lgTabs}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="height: 34px; padding: 0 12px; border: none; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: {{t.bg}}; color: {{t.fg}}">{{t.label}}</button></sc-for>
+          </div>
+          <div role="group" aria-label="Season type" style="display: flex; padding: 4px; border-radius: 12px; background: #142238; border: 1px solid #2E4A73; gap: 2px">
+            <sc-for list="{{typeTabs}}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="height: 34px; padding: 0 12px; border: none; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: {{t.bg}}; color: {{t.fg}}">{{t.label}}</button></sc-for>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 6px; overflow-x: auto">
+        <sc-for list="{{seasonTabs}}" as="t" hint-placeholder-count="7"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="flex: 0 0 auto; height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: #E8F1FB; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{t.label}}</button></sc-for>
+      </div>
+      <div style="display: flex; gap: 4px; overflow-x: auto">
+        <sc-for list="{{viewTabs}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{t.pick}}" style="border: none; border-bottom: 3px solid {{t.line}}; background: transparent; color: {{t.fg}}; padding: 12px 16px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer">{{t.label}}</button></sc-for>
+      </div>
+    </div>
+  </section>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 26px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+      <sc-for list="{{leaders}}" as="l" hint-placeholder-count="4">
+        <a href="{{l.href}}" style="padding: 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; gap: 14px">
+          <span style="width: 8px; height: 44px; border-radius: 4px; background: {{l.color}}"></span>
+          <span style="flex: 1; display: flex; flex-direction: column; min-width: 0"><span style="font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted)">{{l.cat}}</span><span style="font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{l.who}}</span><span style="font-size: 12px; color: var(--muted)">{{l.team}}</span></span>
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px">{{l.val}}</span>
+        </a>
+      </sc-for>
+    </div>
+
+    <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{posTabs}}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{t.label}}</button></sc-for>
+        </div>
+        <span style="font-size: 12px; color: var(--muted)">{{tableNote}}</span>
+      </div>
+      <div style="overflow-x: auto">
+        <table>
+          <thead><tr>
+            <sc-for list="{{cols}}" as="c" hint-placeholder-count="12">
+              <th><button type="button" onClick="{{c.pick}}" aria-label="{{c.aria}}" style="width: 100%; border: none; background: {{c.bg}}; color: {{c.fg}}; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 10px; cursor: pointer; text-align: inherit; white-space: nowrap">{{c.label}}{{c.arrow}}</button></th>
+            </sc-for>
+          </tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+              <tr>
+                <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="12">
+                  <td style="font-weight: {{c.w}}; color: {{c.fg}}"><sc-if value="{{c.link}}" hint-placeholder-val="{{ false }}"><a href="{{c.link}}" style="font-weight: 600">{{c.v}}</a></sc-if><sc-if value="{{c.plain}}" hint-placeholder-val="{{ true }}">{{c.v}}</sc-if></td>
+                </sc-for>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <sc-if value="{{hasMore}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{more}}" style="align-self: center; height: 40px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Show all {{total}}</button></sc-if>
+    </section>
+  </main>
+</div>
+</script>
+<script src="dc-lite.js"></script>
+<script id="dc-logic-src">
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const lg = s.lg || 'NHL', type = s.type || 'REG', view = s.view || 'sk', pos = s.pos || 'ALL';
+    const sn = s.sn !== undefined ? s.sn : 6;
+    const teamSets = {
+      NHL: [['VAN', '#00843D'], ['EDM', '#D2541B'], ['CGY', '#C8102E'], ['SEA', '#0E7C86'], ['TOR', '#00205B'], ['MTL', '#AF1E2D'], ['BOS', '#8A6D1F'], ['COL', '#6F263D']],
+      AHL: [['HER', '#6B4A2B'], ['ABB', '#0B6E4F'], ['TOR', '#00205B'], ['CGY', '#B01E2E'], ['LAV', '#9E1B32'], ['HFD', '#2D5D8A'], ['CV', '#0E7C86'], ['BAK', '#C4511B']],
+      EVT: [['RIC', '#0F6E9E'], ['BBY', '#3D5A80'], ['LGL', '#B8641A'], ['NSN', '#2B2D42'], ['DEL', '#2E7D4F'], ['SUR', '#8C2F39']]
+    };
+    const teamNames = { VAN: 'Vancouver Canucks', EDM: 'Edmonton Oilers', CGY: 'Calgary', SEA: 'Seattle Kraken', TOR: 'Toronto', MTL: 'Montreal Canadiens', BOS: 'Boston Bruins', COL: 'Colorado Avalanche', HER: 'Hershey Bears', ABB: 'Abbotsford Canucks', LAV: 'Laval Rocket', HFD: 'Hartford Wolf Pack', CV: 'Coachella Valley', BAK: 'Bakersfield Condors', RIC: 'Richmond Riptide', BBY: 'Burnaby Blizzard', LGL: 'Lions Gate Lynx', NSN: 'North Shore Nighthawks', DEL: 'Delta Dragons', SUR: 'Surrey Sentinels' };
+    const teams = teamSets[lg];
+    const maxS = lg === 'EVT' ? 2 : 6;
+    const season = sn === 0 ? 0 : Math.min(sn, maxS);
+    const tags = ['SnipeCity_19', 'WristerWes', 'DangleDan88', 'BlueLineBen', 'HipCheckHank', 'TopShelfTony', 'DishMaster22', 'OneTimerOli', 'Saucer_Pass', 'CrossbarCal', 'ForecheckFinn', 'SlotMachine7', 'GrinderGabe', 'BackhandBo', 'DeflectDev', 'PointShotPat', 'TapeToTape', 'LeftWingLeo', 'ZoneEntryZed', 'LowSlotLuca', 'CycleKingKai', 'RinkRat_44', 'BreakawayBree', 'PowerPlayPax', 'FaceoffFitz', 'StickhandleSam', 'HatTrickHal', 'IcedOutIvan', 'BoardBattleBo', 'ShotBlockerShay', 'PokeCheckPete', 'OneTouchOwen'];
+    const goalies = ['BrickWall_31', 'GlovesideGus', 'FiveHoleFred', 'MitsMarty', 'GoalLightGio', 'PaddleDownPaul', 'BlockerBrody', 'SprawlSteve'];
+    const positions = ['C', 'LW', 'RW', 'LD', 'RD'];
+    const seed0 = (lg.length * 97 + season * 31 + (type === 'REG' ? 0 : 500)) || 1;
+    let x = seed0;
+    const rnd = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
+    const seasonsCount = season === 0 ? maxS : 1;
+    const gpBase = (lg === 'EVT' ? 15 : (type === 'REG' ? 63 : 12)) * seasonsCount;
+    const skaters = tags.slice(0, lg === 'EVT' ? 24 : 32).map((name, i) => {
+      const t = teams.at(i % teams.length), p = positions.at(i % 5), d = p === 'LD' || p === 'RD';
+      const gp = Math.max(1, Math.round(gpBase * (0.75 + rnd() * 0.25)));
+      const skill = 1.1 - (i % 9) * 0.08 + rnd() * 0.3;
+      const g = Math.round(gp * (d ? 0.12 : 0.38) * skill), a = Math.round(gp * (d ? 0.45 : 0.5) * skill);
+      const w = Math.round(gp * (0.35 + rnd() * 0.35)), otl = Math.round(gp * 0.06), l = Math.max(0, gp - w - otl);
+      const sog = Math.round(g / (0.12 + rnd() * 0.1));
+      return { name, team: t[0], color: t[1], pos: p, gp, rec: w + '-' + l + '-' + otl, g, a, p: g + a, pm: Math.round((rnd() - 0.4) * gp * 0.5), pim: Math.round(gp * rnd() * 0.8), sog, sh: (g / Math.max(1, sog) * 100), hits: Math.round(gp * (d ? 2.2 : 1.1) * (0.6 + rnd())), fo: p === 'C' ? 45 + rnd() * 18 : null, ppg: Math.round(g * 0.25), gwg: Math.round(g * 0.12), ppgp: (g + a) / gp };
+    });
+    const gks = goalies.slice(0, teams.length).map((name, i) => {
+      const t = teams.at(i), gp = Math.round(gpBase * (0.55 + rnd() * 0.4));
+      const w = Math.round(gp * (0.65 - i * 0.05)), otl = Math.round(gp * 0.07), l = Math.max(0, gp - w - otl);
+      const sa = Math.round(gp * (24 + rnd() * 6)), pct = 0.88 + rnd() * 0.045, sv = Math.round(sa * pct), ga = sa - sv;
+      return { name, team: t[0], color: t[1], gp, w, l, otl, sa, sv, ga, pct: sv / sa, gaa: ga / gp, so: Math.round(rnd() * 4 * seasonsCount) };
+    });
+    const tms = teams.map((t, i) => {
+      const gp = gpBase, w = Math.round(gp * (0.68 - i * 0.055) + rnd() * 3), otl = Math.round(gp * 0.07), l = Math.max(0, gp - w - otl);
+      const gf = Math.round(gp * (3.2 + rnd())), ga = Math.round(gp * (2.6 + rnd()));
+      return { name: teamNames[t[0]], team: t[0], color: t[1], gp, w, l, otl, pts: w * 2 + otl, gf, ga, diff: gf - ga, pp: 14 + rnd() * 12, pk: 74 + rnd() * 14, sogpg: 22 + rnd() * 8, fo: 45 + rnd() * 10 };
+    });
+    const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2), f3 = (v) => v.toFixed(3).replace(/^0/, ''), sgn = (v) => (v > 0 ? '+' : '') + v;
+    const defs = {
+      sk: [['name', 'Player'], ['team', 'Team'], ['pos', 'Pos'], ['gp', 'GP'], ['rec', 'Record'], ['g', 'G'], ['a', 'A'], ['p', 'P'], ['pm', '+/-'], ['pim', 'PIM'], ['sog', 'SOG'], ['sh', 'SH%'], ['hits', 'Hits'], ['fo', 'FO%'], ['ppg', 'PPG'], ['gwg', 'GWG'], ['ppgp', 'P/GP']],
+      gk: [['name', 'Goalie'], ['team', 'Team'], ['gp', 'GP'], ['w', 'W'], ['l', 'L'], ['otl', 'OTL'], ['sa', 'SA'], ['sv', 'SV'], ['ga', 'GA'], ['pct', 'SV%'], ['gaa', 'GAA'], ['so', 'SO']],
+      tm: [['name', 'Team'], ['team', 'Abbr'], ['gp', 'GP'], ['w', 'W'], ['l', 'L'], ['otl', 'OTL'], ['pts', 'PTS'], ['gf', 'GF'], ['ga', 'GA'], ['diff', 'Diff'], ['pp', 'PP%'], ['pk', 'PK%'], ['sogpg', 'SOG/GP'], ['fo', 'FO%']]
+    };
+    const fmt = {
+      sk: { pm: sgn, sh: f1, fo: (v) => v == null ? '-' : f1(v), ppgp: f2 },
+      gk: { pct: f3, gaa: f2 },
+      tm: { diff: sgn, pp: f1, pk: f1, sogpg: f1, fo: f1 }
+    };
+    const defaultSort = { sk: 'p', gk: 'pct', tm: 'pts' };
+    const sortKey = s.sort && defs[view].some(d => d[0] === s.sort) ? s.sort : defaultSort[view];
+    const asc = sortKey === 'gaa' || sortKey === 'ga' ? !s.flip : !!s.flip;
+    let data = view === 'sk' ? skaters : view === 'gk' ? gks : tms;
+    if (view === 'sk' && pos === 'F') data = data.filter(r => ['C', 'LW', 'RW'].includes(r.pos));
+    if (view === 'sk' && pos === 'D') data = data.filter(r => ['LD', 'RD'].includes(r.pos));
+    if (view === 'sk' && pos === 'R') data = data.filter(r => r.gp <= gpBase * 0.85);
+    const val = (r, k) => { const v = r[k]; return v == null ? -1 : v; };
+    data = [...data].sort((a, b) => { const va = val(a, sortKey), vb = val(b, sortKey); if (typeof va === 'string') return asc ? va.localeCompare(vb) : vb.localeCompare(va); return asc ? va - vb : vb - va; });
+    const limit = s.all ? data.length : 15;
+    const cols = [['#', '#'], ...defs[view]].map((d, i) => {
+      const on = d[0] === sortKey;
+      return { label: d[1], arrow: on ? (asc ? ' ▲' : ' ▼') : '', aria: 'Sort by ' + d[1], bg: on ? 'var(--ice)' : 'transparent', fg: on ? 'var(--accent)' : 'var(--muted)',
+        pick: () => { if (d[0] === '#') return; if (on) set({ flip: !s.flip }); else set({ sort: d[0], flip: false }); } };
+    });
+    const rows = data.slice(0, limit).map((r, i) => ({
+      cells: [{ v: i + 1, w: 500, fg: 'var(--muted)', plain: true, link: '' }, ...defs[view].map(d => {
+        const raw = r[d[0]], f = fmt[view][d[0]];
+        const v = f ? f(raw) : raw;
+        const isName = d[0] === 'name';
+        return { v, w: d[0] === sortKey ? 800 : (isName ? 600 : 500), fg: d[0] === sortKey ? 'var(--text)' : (d[0] === 'team' ? 'var(--muted)' : 'var(--text)'),
+          link: isName ? (view === 'tm' ? 'Team.dc.html' : 'Player.dc.html') : '', plain: !isName };
+      })]
+    }));
+    const top = (arr, k, f, desc = true) => { const r = [...arr].sort((a, b) => desc ? b[k] - a[k] : a[k] - b[k]).at(0); return { who: r.name, team: teamNames[r.team] || r.team, val: f ? f(r[k]) : r[k], color: r.color }; };
+    const leaders = view === 'gk' ? [
+      { cat: 'Save %', ...top(gks, 'pct', f3) }, { cat: 'GAA', ...top(gks, 'gaa', f2, false) }, { cat: 'Wins', ...top(gks, 'w') }, { cat: 'Shutouts', ...top(gks, 'so') }
+    ] : view === 'tm' ? [
+      { cat: 'Points', ...top(tms, 'pts') }, { cat: 'Goals for', ...top(tms, 'gf') }, { cat: 'Power play %', ...top(tms, 'pp', f1) }, { cat: 'Penalty kill %', ...top(tms, 'pk', f1) }
+    ] : [
+      { cat: 'Points', ...top(skaters, 'p') }, { cat: 'Goals', ...top(skaters, 'g') }, { cat: 'Assists', ...top(skaters, 'a') }, { cat: 'Plus/minus', ...top(skaters, 'pm', sgn) }
+    ];
+    const pill = (on) => ({ bg: on ? '#5BB4F0' : 'transparent', fg: on ? '#06111F' : '#B9CCE2', pressed: on ? 'true' : 'false' });
+    return {
+      mode: dark ? 'dark' : 'light',
+      modeLabel: dark ? 'Light mode' : 'Dark mode',
+      toggle: () => set({ dark: !dark }),
+      eyebrow: (lg === 'EVT' ? 'STAFF EVENTS' : 'UHL · ' + lg) + ' · ' + (season === 0 ? 'ALL TIME' : (lg === 'EVT' ? 'EVENT ' : 'SEASON ') + season) + ' · ' + (type === 'REG' ? 'REGULAR SEASON' : 'PLAYOFFS'),
+      lgTabs: [['NHL', 'NHL'], ['AHL', 'AHL'], ['EVT', 'Staff events']].map(([k, label]) => ({ label, ...pill(lg === k), pick: () => set({ lg: k, sn: k === 'EVT' ? 2 : 6, all: false }) })),
+      typeTabs: [['REG', 'Regular season'], ['PO', 'Playoffs']].map(([k, label]) => ({ label, ...pill(type === k), pick: () => set({ type: k, all: false }) })),
+      seasonTabs: [0, ...Array.from({ length: maxS }, (_, i) => maxS - i)].map(n => { const on = n === season; return { label: n === 0 ? 'All time' : (lg === 'EVT' ? 'Event ' : 'Season ') + n + (n === maxS ? ' · current' : ''), pressed: on ? 'true' : 'false', bg: on ? '#1B3358' : 'transparent', border: on ? '#5BB4F0' : '#2E4A73', pick: () => set({ sn: n, all: false }) }; }),
+      viewTabs: [['sk', 'Skaters'], ['gk', 'Goalies'], ['tm', 'Teams']].map(([k, label]) => ({ label, line: view === k ? '#5BB4F0' : 'transparent', fg: view === k ? '#E8F1FB' : '#B9CCE2', pick: () => set({ view: k, sort: undefined, flip: false, all: false }) })),
+      leaders: leaders.map(l => ({ ...l, href: view === 'tm' ? 'Team.dc.html' : 'Player.dc.html' })),
+      posTabs: view === 'sk' ? [['ALL', 'All skaters'], ['F', 'Forwards'], ['D', 'Defense'], ['R', 'Rookies']].map(([k, label]) => { const on = pos === k; return { label, pressed: on ? 'true' : 'false', bg: on ? 'var(--accent)' : 'transparent', fg: on ? 'var(--accentInk)' : 'var(--text)', border: on ? 'var(--accent)' : 'var(--line)', pick: () => set({ pos: k, all: false }) }; }) : [],
+      tableNote: view === 'tm' ? 'Team totals' : (season === 0 ? 'Career totals across every season' : 'Minimum 5 games played'),
+      cols, rows, hasMore: data.length > limit, total: data.length, more: () => set({ all: true })
+    };
+  }
+}
+
+;window.__DCComponent = Component;</script>
+<script type="application/json" id="dc-logic" data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1800}}'></script>
+</body>
+</html>

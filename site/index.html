@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UHL Season 9 Signups</title>
+<meta name="description" content="The United Hockey League is back. Log in with Discord and sign up for Season 9.">
+<link rel="icon" href="logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F3F7FB; --surface: #FFFFFF; --surface2: #EAF1F8; --ice: #E4F0FB;
+  --text: #0B1B2E; --muted: #5A6B80; --line: #D6E1EC;
+  --accent: #1F6FB8; --accentInk: #FFFFFF; --navy: #071528;
+  --good: #1E8A55; --bad: #C2413A; --discord: #5865F2;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #08111E; --surface: #0F1C2E; --surface2: #15253B; --ice: #13283F;
+    --text: #E8F1FB; --muted: #93A6BD; --line: #22364F;
+    --accent: #5BB4F0; --accentInk: #071528; --good: #4CC98A; --bad: #F07B72;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #08111E; --surface: #0F1C2E; --surface2: #15253B; --ice: #13283F;
+  --text: #E8F1FB; --muted: #93A6BD; --line: #22364F;
+  --accent: #5BB4F0; --accentInk: #071528; --good: #4CC98A; --bad: #F07B72;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--accent); }
+.wrap { max-width: 880px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.display { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .01em; }
+
+header.top { background: var(--surface); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); min-width: 0; }
+.brand img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.brand b { font-family: "Barlow Condensed", sans-serif; font-size: 26px; line-height: 1; display: block; }
+.brand small { font-size: 10px; font-weight: 700; letter-spacing: .18em; color: var(--muted); }
+.me { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.me img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--surface2); }
+.me span { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+
+.hero { background: var(--navy); color: #E8F1FB; }
+.hero .wrap { padding-block: 44px 40px; display: flex; flex-direction: column; gap: 14px; }
+.kicker { font-size: 12px; font-weight: 800; letter-spacing: .2em; color: #8EC9F2; }
+.hero h1 { margin: 0; font-size: clamp(56px, 12vw, 104px); line-height: .88; color: #fff; text-wrap: balance; }
+.hero h1 em { color: #5BB4F0; font-style: italic; }
+.hero p { margin: 0; max-width: 58ch; color: #B9CCE2; font-size: 17px; }
+
+main .wrap { padding-block: 28px 48px; display: flex; flex-direction: column; gap: 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.card h2 { margin: 0; font-size: 28px; line-height: 1; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+
+.btn { height: 46px; padding: 0 20px; border-radius: 12px; border: none; background: var(--accent); color: var(--accentInk); font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
+.btn:disabled { opacity: .6; cursor: progress; }
+.btn.discord { background: var(--discord); color: #fff; height: 54px; font-size: 16px; padding: 0 24px; }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.btn.small { height: 36px; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 480px) { .brand small { display: none; } .me span { max-width: 110px; } }
+.btn:focus-visible, .chip:focus-within, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field > label, .field > .lbl { font-size: 13px; font-weight: 700; }
+.field .hint { font-size: 12.5px; color: var(--muted); }
+input[type=text], select, textarea { width: 100%; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; }
+textarea { height: 90px; padding: 12px 14px; resize: vertical; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { position: relative; }
+.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip span { display: inline-flex; align-items: center; justify-content: center; min-width: 58px; height: 44px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface2); font-weight: 700; font-size: 14px; user-select: none; }
+.chip.pos span { font-family: "Barlow Condensed", sans-serif; font-size: 19px; letter-spacing: .04em; }
+.chip input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accentInk); }
+.chip input:disabled + span { opacity: .35; }
+.check { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 12px; background: var(--surface2); cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex-shrink: 0; }
+
+.notice { padding: 14px 16px; border-radius: 12px; font-size: 14px; border: 1px solid var(--line); background: var(--ice); }
+.notice.bad { border-color: color-mix(in srgb, var(--bad) 40%, transparent); color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
+.status { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.badge { font-size: 11px; font-weight: 800; letter-spacing: .1em; padding: 6px 10px; border-radius: 8px; background: var(--surface2); }
+.badge.good { color: var(--good); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.fine { font-size: 12.5px; color: var(--muted); }
+footer { border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 20px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: s 0.8s linear infinite; }
+@keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="logo.jpg" alt=""><span><b>UHL</b><small>UNITED HOCKEY LEAGUE</small></span></a>
+    <div id="me" class="me" hidden></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">EA NHL · 6V6 · XBOX AND PLAYSTATION</span>
+    <h1 class="display">We're back. <em>Finally.</em></h1>
+    <p id="hero-sub">Season 9 signups are open. Log in with Discord, tell us your position and when you can play, and you're in the pool.</p>
+  </div>
+</section>
+
+<main>
+  <div class="wrap" id="app">
+    <div class="card" style="align-items: center"><div class="spin" role="status" aria-label="Loading"></div></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© United Hockey League · Not affiliated with EA Sports or the NHL.</span>
+    <span>Join the Discord: <a href="https://discord.gg/fSBU8FTW59" target="_blank" rel="noopener">discord.gg/fSBU8FTW59</a></span>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script>
+// Public settings. The publishable key is meant to live in the website; the database rules protect the data.
+const SUPABASE_URL = 'https://omgqsfevnsiuumpzkzty.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_yLn_1A3aLrIQp5-6EUPCeQ_xJtWteKI';
+
+const POS = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
+const NIGHTS = [['sun', 'Sun'], ['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat']];
+const ZONES = [['ET', 'Eastern (ET)'], ['CT', 'Central (CT)'], ['MT', 'Mountain (MT)'], ['PT', 'Pacific (PT)'], ['AT', 'Atlantic (AT)'], ['NT', 'Newfoundland (NT)'], ['Other', 'Somewhere else']];
+const STATUS = { pending: 'PENDING REVIEW', draft_eligible: 'DRAFT ELIGIBLE', bidding_eligible: 'BIDDING ELIGIBLE', signed: 'SIGNED', declined: 'NOT ACCEPTED', withdrawn: 'WITHDRAWN' };
+
+const app = document.getElementById('app');
+const meEl = document.getElementById('me');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let sb;
+try {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+} catch (e) {
+  app.innerHTML = '<div class="notice bad">The signup page could not load. Refresh, or let staff know on Discord.</div>';
+}
+
+let state = { user: null, profile: null, season: null, signup: null, msg: '', err: '' };
+
+function guessZone() {
+  try {
+    const z = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (/New_York|Toronto|Detroit|Montreal|Indiana|Kentucky/.test(z)) return 'ET';
+    if (/Chicago|Winnipeg|Regina|Mexico_City/.test(z)) return 'CT';
+    if (/Denver|Edmonton|Phoenix|Boise/.test(z)) return 'MT';
+    if (/Los_Angeles|Vancouver/.test(z)) return 'PT';
+    if (/Halifax|Moncton/.test(z)) return 'AT';
+    if (/St_Johns/.test(z)) return 'NT';
+  } catch (e) {}
+  return '';
+}
+
+async function load() {
+  const { data: { session } } = await sb.auth.getSession();
+  state.user = session ? session.user : null;
+  const { data: seasons } = await sb.from('seasons').select('*').eq('signups_open', true).order('created_at', { ascending: false }).limit(1);
+  state.season = seasons && seasons[0] ? seasons[0] : null;
+  state.profile = null; state.signup = null;
+  if (state.user) {
+    const { data: prof } = await sb.from('profiles').select('*').eq('id', state.user.id).maybeSingle();
+    state.profile = prof;
+    if (state.season) {
+      const { data: su } = await sb.from('signups').select('*').eq('season_id', state.season.id).eq('user_id', state.user.id).maybeSingle();
+      state.signup = su;
+    }
+  }
+  render();
+}
+
+function renderMe() {
+  if (!state.user) { meEl.hidden = true; meEl.innerHTML = ''; return; }
+  const p = state.profile || {};
+  meEl.hidden = false;
+  meEl.innerHTML = (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '') +
+    '<span>' + esc(p.gamertag || p.discord_name || 'Signed in') + '</span>' +
+    '<button class="btn ghost small" id="out" type="button">Log out</button>';
+  document.getElementById('out').onclick = async () => { await sb.auth.signOut(); load(); };
+}
+
+function render() {
+  renderMe();
+  const s = state.season;
+  document.getElementById('hero-sub').textContent = s
+    ? s.name + ' signups are open. Log in with Discord, tell us your position and when you can play, and you\'re in the pool.'
+    : 'The UHL is coming back. Signups open soon; log in now so your profile is ready, and join the Discord for news.';
+
+  if (!state.user) {
+    app.innerHTML = '<section class="card">' +
+      '<div style="display:flex;flex-direction:column;gap:8px"><h2 class="display">' + (s ? 'Sign up for ' + esc(s.name) : 'Get ready for Season 9') + '</h2>' +
+      '<p class="sub">Your Discord account is your UHL account. No passwords, nothing new to remember. One Discord account per player.</p></div>' +
+      '<div class="actions"><button class="btn discord" id="login" type="button">' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.7 19.7 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>' +
+      'Log in with Discord</button></div>' +
+      '<p class="fine">We use your Discord name, picture and ID for your UHL profile and team roles in the server. We never see your Discord password.</p>' +
+      (state.err ? '<div class="notice bad">' + esc(state.err) + '</div>' : '') +
+      '</section>';
+    document.getElementById('login').onclick = login;
+    return;
+  }
+
+  if (!s) {
+    app.innerHTML = '<section class="card"><h2 class="display">You\'re logged in</h2><p class="sub">Signups aren\'t open yet. We\'ll announce it in the Discord, and this page will show the form as soon as they open.</p></section>';
+    return;
+  }
+
+  const p = state.profile || {};
+  const su = state.signup;
+  const active = su && su.status !== 'withdrawn';
+  const nights = su ? su.nights : ['mon', 'tue', 'wed'];
+  const zone = p.timezone || guessZone();
+  const prim = p.primary_pos || '';
+  const sec = p.secondary_pos || [];
+
+  let html = '';
+  if (active) {
+    html += '<section class="card"><div class="status"><span class="display" style="font-size:28px">You\'re in for ' + esc(s.name) + '</span>' +
+      '<span class="badge good">' + esc(STATUS[su.status] || su.status.toUpperCase()) + '</span></div>' +
+      '<p class="sub" style="margin-top:-8px">Signed up ' + new Date(su.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) +
+      '. Staff review every signup; your status changes here when you\'re draft or bidding eligible. You can update your details below until signups close.</p>' +
+      (state.msg ? '<div class="notice">' + esc(state.msg) + '</div>' : '') + '</section>';
+  }
+
+  html += '<form class="card" id="form" novalidate>' +
+    '<div style="display:flex;flex-direction:column;gap:6px"><h2 class="display">' + (active ? 'Your details' : 'Sign up for ' + esc(s.name)) + '</h2>' +
+    '<p class="sub">Takes about a minute. Use the gamertag you play under in EA NHL.</p></div>' +
+    '<div class="grid2">' +
+      '<div class="field"><label for="gt">Gamertag or PSN ID</label><input type="text" id="gt" maxlength="32" autocomplete="off" required value="' + esc(p.gamertag || '') + '"></div>' +
+      '<div class="field"><span class="lbl" id="plat-l">Platform</span><div class="chips" role="radiogroup" aria-labelledby="plat-l">' +
+        [['xbox', 'Xbox'], ['playstation', 'PlayStation']].map(([v, l]) => '<label class="chip"><input type="radio" name="plat" value="' + v + '"' + (p.platform === v ? ' checked' : '') + '><span>' + l + '</span></label>').join('') +
+      '</div></div>' +
+    '</div>' +
+    '<div class="field"><span class="lbl" id="prim-l">Main position</span><div class="chips" role="radiogroup" aria-labelledby="prim-l">' +
+      POS.map((x) => '<label class="chip pos"><input type="radio" name="prim" value="' + x + '"' + (prim === x ? ' checked' : '') + '><span>' + x + '</span></label>').join('') +
+    '</div></div>' +
+    '<div class="field"><span class="lbl" id="sec-l">Can also play</span><span class="hint">Tick every other position you\'re happy to play. Goalies can tick skater spots too.</span><div class="chips" role="group" aria-labelledby="sec-l">' +
+      POS.map((x) => '<label class="chip pos"><input type="checkbox" name="sec" value="' + x + '"' + (sec.includes(x) && x !== prim ? ' checked' : '') + (x === prim ? ' disabled' : '') + '><span>' + x + '</span></label>').join('') +
+    '</div></div>' +
+    '<div class="grid2">' +
+      '<div class="field"><label for="tz">Time zone</label><select id="tz"><option value="">Choose one</option>' +
+        ZONES.map(([v, l]) => '<option value="' + v + '"' + (zone === v ? ' selected' : '') + '>' + l + '</option>').join('') +
+      '</select></div>' +
+      '<div class="field"><span class="lbl" id="n-l">Nights you can usually play</span><div class="chips" role="group" aria-labelledby="n-l">' +
+        NIGHTS.map(([v, l]) => '<label class="chip"><input type="checkbox" name="night" value="' + v + '"' + (nights.includes(v) ? ' checked' : '') + '><span>' + l + '</span></label>').join('') +
+      '</div><span class="hint">Games are planned for late evenings Eastern time. Nothing is final yet.</span></div>' +
+    '</div>' +
+    '<label class="check"><input type="checkbox" id="mgmt"' + (su && su.wants_mgmt ? ' checked' : '') + '><span><strong>I\'d be interested in owning or managing a team</strong><br><span class="fine">Staff will reach out about applications.</span></span></label>' +
+    '<div class="field"><label for="notes">Anything else? <span style="font-weight:500;color:var(--muted)">(optional)</span></label><textarea id="notes" maxlength="500" placeholder="Past UHL teams, friends you play with, anything staff should know">' + esc(su ? su.notes || '' : '') + '</textarea></div>' +
+    '<div id="formmsg" aria-live="polite">' + (state.err ? '<div class="notice bad">' + esc(state.err) + '</div>' : (state.msg && !active) ? '<div class="notice">' + esc(state.msg) + '</div>' : '') + '</div>' +
+    '<div class="actions"><button class="btn" id="save" type="submit">' + (active ? 'Save changes' : 'Sign up for ' + esc(s.name)) + '</button>' +
+      (active ? '<button class="btn ghost" id="withdraw" type="button">Withdraw my signup</button>' : '') + '</div>' +
+    '</form>';
+  app.innerHTML = html;
+
+  const form = document.getElementById('form');
+  form.querySelectorAll('input[name=prim]').forEach((r) => r.addEventListener('change', () => {
+    form.querySelectorAll('input[name=sec]').forEach((c) => { c.disabled = c.value === r.value; if (c.disabled) c.checked = false; });
+  }));
+  form.addEventListener('submit', (e) => { e.preventDefault(); save(); });
+  const w = document.getElementById('withdraw');
+  if (w) w.onclick = withdraw;
+}
+
+function showErr(text) {
+  state.err = text; state.msg = '';
+  const m = document.getElementById('formmsg');
+  if (m) { m.innerHTML = '<div class="notice bad">' + esc(text) + '</div>'; m.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else render();
+}
+
+async function login() {
+  state.err = '';
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: location.origin + location.pathname } });
+  if (error) { state.err = 'Discord login did not start: ' + error.message; render(); }
+}
+
+async function save() {
+  const f = document.getElementById('form');
+  const gamertag = f.querySelector('#gt').value.trim();
+  const platform = (f.querySelector('input[name=plat]:checked') || {}).value;
+  const primary_pos = (f.querySelector('input[name=prim]:checked') || {}).value;
+  const secondary_pos = [...f.querySelectorAll('input[name=sec]:checked')].map((c) => c.value);
+  const timezone = f.querySelector('#tz').value;
+  const nights = [...f.querySelectorAll('input[name=night]:checked')].map((c) => c.value);
+  const wants_mgmt = f.querySelector('#mgmt').checked;
+  const notes = f.querySelector('#notes').value.trim() || null;
+
+  if (!gamertag) return showErr('Add your gamertag or PSN ID.');
+  if (!platform) return showErr('Pick your platform.');
+  if (!primary_pos) return showErr('Pick your main position.');
+  if (!timezone) return showErr('Pick your time zone.');
+  if (!nights.length) return showErr('Pick at least one night you can play.');
+
+  const btn = document.getElementById('save');
+  btn.disabled = true; btn.textContent = 'Saving...';
+
+  const { error: pErr } = await sb.from('profiles').update({ gamertag, platform, primary_pos, secondary_pos, timezone }).eq('id', state.user.id);
+  if (pErr) {
+    btn.disabled = false; btn.textContent = 'Try again';
+    return showErr(pErr.code === '23505' ? 'That gamertag is already registered. If it\'s yours, message staff on Discord and we\'ll sort it out.' : 'Could not save your profile: ' + pErr.message);
+  }
+
+  const fields = { nights, wants_mgmt, notes };
+  let res;
+  if (state.signup) {
+    if (state.signup.status === 'withdrawn') fields.status = 'pending';
+    res = await sb.from('signups').update(fields).eq('id', state.signup.id).select().single();
+  } else {
+    res = await sb.from('signups').insert({ season_id: state.season.id, user_id: state.user.id, ...fields }).select().single();
+  }
+  if (res.error) {
+    btn.disabled = false; btn.textContent = 'Try again';
+    return showErr('Could not save your signup: ' + res.error.message);
+  }
+  const wasNew = !state.signup || state.signup.status === 'withdrawn';
+  state.err = '';
+  state.msg = wasNew ? 'You\'re signed up. See you on the ice.' : 'Saved.';
+  await load();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function withdraw() {
+  const w = document.getElementById('withdraw');
+  if (w.dataset.sure !== '1') { w.dataset.sure = '1'; w.textContent = 'Tap again to withdraw'; return; }
+  w.disabled = true;
+  const { error } = await sb.from('signups').update({ status: 'withdrawn' }).eq('id', state.signup.id);
+  if (error) return showErr('Could not withdraw: ' + error.message);
+  state.msg = 'Your signup is withdrawn. You can sign up again any time while signups are open.';
+  await load();
+}
+
+if (sb) {
+  sb.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(load, 0);
+  });
+  load().catch((e) => { app.innerHTML = '<div class="notice bad">Could not reach the league database. Refresh in a minute, or let staff know on Discord.</div>'; console.error(e); });
+}
+</script>
+</body>
+</html>

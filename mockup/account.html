@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UHL My Account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.uhl input,.uhl select{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:14px;font-weight:500}
+.uhl .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.uhl .btn{height:44px;padding:0 20px;border-radius:10px;border:none;background:var(--accent);color:var(--accentInk);font:inherit;font-weight:700;cursor:pointer}
+.uhl .ghost{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+</style>
+<style>
+:root{--uhl-page:#F2F6FB;--uhl-ink:#0B1A30;--uhl-muted:#4A6280;--uhl-menu:#FFFFFF;--uhl-glass:rgba(255,255,255,.82);--uhl-line:#D3E0EE;--uhl-soft:#EAF1F8;--uhl-accent:#1D6CB5;--uhl-accent-ink:#FFFFFF;--uhl-shadow:0 1px 2px rgba(11,31,58,.06),0 8px 24px rgba(11,31,58,.06);--uhl-pop:0 18px 48px rgba(11,31,58,.18)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{background:var(--uhl-page);color:var(--uhl-ink);margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+::selection{background:rgba(91,180,240,.3)}
+/* shared header */
+#uhl-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:80;background:var(--uhl-glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--uhl-line);font-family:Inter,system-ui,sans-serif;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:81;background:var(--uhl-menu)}
+.uhl-top-in{max-width:1240px;margin:0 auto;height:64px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:24px}
+.uhl-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--uhl-ink);flex-shrink:0}
+.uhl-mark{width:38px;height:38px;border-radius:50%;background:#E8F1FB;border:1px solid var(--uhl-line);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.uhl-mark img{width:46px;height:46px;object-fit:cover}
+.uhl-mark.sm{width:44px;height:44px}
+.uhl-word{display:flex;flex-direction:column;line-height:1}
+.uhl-word b{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:23px;letter-spacing:.05em}
+.uhl-word small{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--uhl-muted);margin-top:2px}
+.uhl-nav{display:flex;align-items:center;gap:2px;flex:1 1 auto;min-width:0}
+.uhl-ni{position:relative}
+.uhl-nl{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px;border-radius:9px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:500;text-decoration:none;cursor:pointer;opacity:.82;transition:background .15s,opacity .15s,color .15s;white-space:nowrap}
+.uhl-nl:hover,.uhl-nl[aria-expanded="true"]{background:var(--uhl-soft);opacity:1}
+.uhl-nl[aria-current="page"],.uhl-nl[data-on="1"]{opacity:1;color:var(--uhl-accent);font-weight:650;box-shadow:inset 0 -2px 0 var(--uhl-accent);border-radius:9px 9px 0 0}
+.uhl-nl svg{opacity:.6;transition:transform .15s}
+.uhl-nl[aria-expanded="true"] svg{transform:rotate(180deg)}
+.uhl-dd{position:absolute;top:calc(100% + 8px);left:-8px;z-index:90;width:290px;padding:8px;border-radius:14px;background:var(--uhl-menu);border:1px solid var(--uhl-line);box-shadow:var(--uhl-pop);display:flex;flex-direction:column;gap:2px;animation:uhlIn .14s ease-out}
+.uhl-dd.right{left:auto;right:0}
+.uhl-dd[hidden]{display:none}
+.uhl-dd::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.uhl-dd a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;color:var(--uhl-ink);text-decoration:none}
+.uhl-dd a strong{font-size:14px;font-weight:650}
+.uhl-dd a span{font-size:12px;color:var(--uhl-muted)}
+.uhl-dd a:hover{background:var(--uhl-soft)}
+.uhl-dd a[aria-current="page"] strong{color:var(--uhl-accent)}
+@keyframes uhlIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.uhl-act{display:flex;align-items:center;gap:8px;margin-left:auto}
+.uhl-ib{width:38px;height:38px;border-radius:10px;border:1px solid var(--uhl-line);background:transparent;color:var(--uhl-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,border-color .15s}
+.uhl-ib:hover{background:var(--uhl-soft);border-color:var(--uhl-accent)}
+.uhl-me{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;border:none;background:var(--uhl-accent);color:var(--uhl-accent-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:filter .15s}
+.uhl-me:hover{filter:brightness(1.08)}
+.uhl-burger{display:none}
+.uhl-drawer{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);padding:12px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;max-height:calc(100vh - 64px);overflow:auto}
+.uhl-drawer[hidden]{display:none}
+.uhl-dg{display:flex;flex-direction:column;gap:2px}
+.uhl-dg span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:4px 10px}
+.uhl-dg a{padding:9px 10px;border-radius:8px;color:var(--uhl-ink);text-decoration:none;font-size:14px;font-weight:600}
+.uhl-dg a:hover{background:var(--uhl-soft)}
+.uhl-dg a[aria-current="page"]{color:var(--uhl-accent)}
+#uhl-top :focus-visible,#uhl-foot :focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+@media (max-width:1060px){.uhl-nav{display:none}.uhl-burger{display:inline-flex}.uhl-me span{display:none}.uhl-me{padding:0 11px}}
+@media (max-width:480px){.uhl-top-in{gap:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.uhl-word small{display:none}}
+/* shared footer */
+#uhl-foot{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);font-family:Inter,system-ui,sans-serif;color:var(--uhl-ink)}
+.uhl-foot-in{max-width:1240px;margin:0 auto;padding:36px max(24px,env(safe-area-inset-right,0px)) 24px max(24px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(auto-fit,minmax(140px,1fr));gap:28px}
+.uhl-fb{display:flex;gap:12px;align-items:flex-start}
+.uhl-fb b{display:block;font-size:14px;margin-bottom:4px}
+.uhl-fb small{font-size:12px;color:var(--uhl-muted);line-height:1.5}
+.uhl-fc{display:flex;flex-direction:column;gap:8px}
+.uhl-fc span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted)}
+.uhl-fc a{font-size:13px;color:var(--uhl-ink);text-decoration:none;opacity:.85}
+.uhl-fc a:hover{color:var(--uhl-accent);opacity:1}
+.uhl-foot-base{max-width:1240px;margin:0 auto;padding:16px max(24px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));border-top:1px solid var(--uhl-line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--uhl-muted)}
+/* page tool bar (mock toggles that used to live in each page's header) */
+.uhl-pagebar{max-width:1240px;margin:0 auto;padding:10px 24px 0;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+/* page polish: cards, tables, controls */
+.uhl{min-height:auto!important}
+.uhl section[style*="border-radius: 16px"],.uhl section[style*="border-radius: 18px"],.uhl section[style*="border-radius: 14px"],.uhl aside[style*="border-radius: 18px"]{box-shadow:var(--uhl-shadow)}
+.uhl a[href]{transition:color .15s}
+.uhl button{transition:background .15s,border-color .15s,color .15s,filter .15s,transform .1s}
+.uhl button:active{transform:translateY(1px)}
+.uhl button:focus-visible,.uhl a:focus-visible,.uhl select:focus-visible,.uhl input:focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+.uhl tbody tr{transition:background .12s}
+.uhl tbody tr:hover{background:var(--uhl-soft)!important}
+.uhl h1{letter-spacing:-.005em}
+.uhl select,.uhl input{transition:border-color .15s}
+.uhl select:hover,.uhl input:hover{border-color:var(--uhl-accent)!important}
+.uhl a[href^="player.html#"]:hover,.uhl a[href^="team.html#"]:hover,.uhl a[href^="franchises.html#"]:hover{text-decoration:underline;text-underline-offset:3px}
+*::-webkit-scrollbar{width:10px;height:10px}*::-webkit-scrollbar-thumb{background:var(--uhl-line);border-radius:10px;border:2px solid transparent;background-clip:padding-box}*::-webkit-scrollbar-track{background:transparent}
+@media (max-width:760px){.uhl-foot-in{grid-template-columns:repeat(2,minmax(0,1fr))}.uhl-fb{grid-column:1/-1}}
+.uhl section,.uhl aside{min-width:0}
+@media (max-width:560px){.uhl h1{font-size:clamp(32px,10vw,44px)!important;line-height:1!important}.uhl [aria-hidden="true"][style*="font-size: 3"]{display:none}.uhl [style*="grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)"]{grid-template-columns:1fr!important;text-align:center}.uhl [style*="flex: 1 1"],.uhl [style*="flex: 999 1"],.uhl [style*="flex: 2 1"],.uhl [style*="flex: 3 1"]{flex-basis:100%!important}.uhl-pagebar{padding:10px 16px 0;justify-content:flex-start}}
+#dc-root{flex:1 0 auto}
+#uhl-tick{flex:0 0 auto;display:flex;align-items:stretch;height:44px;background:#06101F;color:#E8F1FB;font-family:Inter,system-ui,sans-serif;border-bottom:1px solid #16263F;padding-top:env(safe-area-inset-top,0px)}
+.uhl-tbadge{display:flex;align-items:center;gap:8px;padding:0 14px 0 max(14px,env(safe-area-inset-left,0px));background:#0B1F3A;color:#E8F1FB;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;flex-shrink:0;box-shadow:8px 0 16px rgba(6,16,31,.9);z-index:1}
+.uhl-tv{flex:1;overflow:hidden;min-width:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.uhl-tt{display:flex;width:max-content;height:100%;animation:uhlTick 50s linear infinite}
+.uhl-tdup{display:flex}
+#uhl-tick:hover .uhl-tt,#uhl-tick.paused .uhl-tt,#uhl-tick:focus-within .uhl-tt{animation-play-state:paused}
+@keyframes uhlTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.uhl-tt{animation:none}.uhl-tv{overflow-x:auto}.uhl-tdup{display:none}}
+.uhl-tl{display:flex;align-items:center;padding:0 14px;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8EC9F2;white-space:nowrap}
+.uhl-tg{display:grid;grid-template-columns:auto auto;grid-template-rows:1fr 1fr;column-gap:12px;align-content:center;padding:0 16px;border-left:1px solid #16263F;color:#E8F1FB;text-decoration:none;font-size:12px;line-height:1.25;white-space:nowrap}
+.uhl-tg:hover{background:#0E1C33}
+.uhl-tr{display:flex;justify-content:space-between;gap:10px;min-width:74px;color:#93A9C4}
+.uhl-tr b{font-weight:650;margin-right:auto}
+.uhl-tr .uhl-crest{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-tr em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
+.uhl-tr.w{color:#FFFFFF}
+.uhl-tg.up .uhl-tr em{font-weight:500;font-size:11px;color:#93A9C4}
+.uhl-ts{grid-column:2;grid-row:1/3;align-self:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#5BB4F0}
+.uhl-tg.up .uhl-ts{color:#E8B84A}
+.uhl-tp{flex-shrink:0;width:40px;border:none;border-left:1px solid #16263F;background:#0B1F3A;color:#93A9C4;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.uhl-tp:hover{color:#fff}
+#uhl-tick :focus-visible{outline:2px solid #5BB4F0;outline-offset:-2px}
+@media (max-width:640px){.uhl-tbadge span{display:none}}
+.uhl-lgb{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:22px;padding:0 6px;border-radius:6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#fff;background:#1D6CB5}
+.uhl-lgb.ahl{background:#0E8A7A}.uhl-lgb.evt{background:#C9622B}
+.uhl-lgbtn{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 12px 0 6px;border-radius:11px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer;margin-right:10px;transition:border-color .15s,box-shadow .15s}
+.uhl-lgbtn:hover,.uhl-lgbtn[aria-expanded="true"],.uhl-lgbtn.on{border-color:var(--uhl-accent)}
+.uhl-lgbtn.on{box-shadow:0 0 0 3px rgba(91,180,240,.15)}
+.uhl-lgbtn svg{opacity:.6}
+.uhl-dd.lg{width:330px;left:0}
+.uhl-ddh{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:6px 12px 4px}
+.uhl-lgo{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;text-align:left;cursor:pointer}
+.uhl-lgo:hover{background:var(--uhl-soft)}
+.uhl-lgo[aria-current="true"]{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-lgo>span{display:flex;flex-direction:column;gap:2px}
+.uhl-lgo strong{font-size:14px;font-weight:650}
+.uhl-lgo>span>span{font-size:12px;color:var(--uhl-muted)}
+.uhl-sub{border-top:1px solid var(--uhl-line)}
+.uhl-sub-in{max-width:1240px;margin:0 auto;height:46px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:18px}
+.uhl-sub-t{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:750;white-space:nowrap;padding-right:18px;border-right:1px solid var(--uhl-line)}
+.uhl-sub nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.uhl-sub nav::-webkit-scrollbar{display:none}
+.uhl-sub nav a{position:relative;display:inline-flex;align-items:center;height:46px;padding:0 12px;font-size:13.5px;font-weight:550;color:var(--uhl-ink);opacity:.75;text-decoration:none;white-space:nowrap;transition:opacity .15s,color .15s}
+.uhl-sub nav a:hover{opacity:1}
+.uhl-sub nav a[aria-current="page"]{opacity:1;color:var(--uhl-accent);font-weight:700}
+.uhl-sub nav a[aria-current="page"]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--uhl-accent)}
+html{scroll-padding-top:120px}
+@media (max-width:1060px){.uhl-nav{display:flex!important}.uhl-nav .uhl-ni:not(:first-child),.uhl-nav>a.uhl-nl{display:none}.uhl-lgbtn span{display:none}.uhl-lgbtn{padding:0 8px 0 6px;margin-right:0}}
+@media (max-width:640px){.uhl-sub-t{display:none}.uhl-sub-in{padding-left:8px;padding-right:8px;gap:0}}
+#uhl-top,#uhl-foot{flex:0 0 auto}
+
+[data-logo]{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:transparent!important;font-size:0!important;border:none!important;flex-shrink:0}
+[data-logo] svg,[data-logo] img{display:block;filter:drop-shadow(0 1px 1.5px rgba(6,17,31,.25))}
+.uhl-il{display:inline-flex;vertical-align:-4px;margin-right:7px}
+.uhl-il svg,.uhl-il img{display:block}
+.uhl-logo-img{object-fit:contain}
+.uhl-tr .uhl-logo-img{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-bell{position:relative}
+.uhl-bell i{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#D64545;color:#FFFFFF;font-style:normal;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--uhl-menu)}
+.uhl-nd{width:340px}
+.uhl-ndh{display:flex;justify-content:space-between;align-items:center;padding:6px 10px 8px}
+.uhl-ndh b{font-size:13px}
+.uhl-dd .uhl-mark{width:auto!important;display:inline-block!important;white-space:nowrap;padding:4px 6px!important;height:auto!important;border:none;background:transparent;color:var(--uhl-accent);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.uhl-nd a.new{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-nd a strong{font-size:13px}
+.uhl-ndall{align-items:center;border-top:1px solid var(--uhl-line);border-radius:0 0 10px 10px!important;margin-top:4px}
+.uhl-ndall strong{color:var(--uhl-accent)!important}
+@media (max-width:560px){.uhl-nd{width:min(340px,calc(100vw - 24px));right:-90px}}
+@media (max-width:560px){#uhl-theme{display:none}}
+#uhl-back{font-family:Inter,system-ui,sans-serif;background:var(--uhl-page);border-bottom:1px solid var(--uhl-line)}
+.uhl-back-in{max-width:1240px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.uhl-back-in a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--uhl-accent);text-decoration:none;padding:4px 10px 4px 6px;border-radius:8px}
+.uhl-back-in a:hover{background:var(--uhl-soft)}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 0; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap">
+        <sc-if value="{{av}}" hint-placeholder-val="{{ false }}"><img src="{{av}}" alt="Your profile picture" style="width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 2px solid #5BB4F0"></sc-if>
+        <sc-if value="{{noAv}}" hint-placeholder-val="{{ true }}"><span style="width: 84px; height: 84px; border-radius: 50%; background: #142238; border: 2px solid #5BB4F0; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 32px; color: #8EC9F2">SC</span></sc-if>
+        <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">MY ACCOUNT</span>
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 40px; line-height: 1">SnipeCity_19</span>
+          <span style="font-size: 13px; color: #B9CCE2">PlayStation · Vancouver Canucks (NHL) · Richmond Riptide (custom)</span>
+        </div>
+        <a href="player.html" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #2E4A73; color: #E8F1FB; display: flex; align-items: center; font-size: 13px; font-weight: 600">View public profile</a>
+      </div>
+      <div style="display: flex; gap: 4px; overflow-x: auto">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+          <button type="button" onClick="{{t.pick}}" style="border: none; border-bottom: 3px solid {{t.line}}; background: transparent; color: {{t.fg}}; padding: 14px 16px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 8px">{{t.label}}<sc-if value="{{t.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 10px; background: #E8B84A; color: #06111F">{{t.badge}}</span></sc-if></button>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 56px; display: flex; flex-direction: column; gap: 22px">
+
+    <sc-if value="{{v.profile}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <section class="card" style="flex: 1 1 100%">
+          <div style="display: flex; align-items: center; gap: 22px; flex-wrap: wrap">
+            <sc-if value="{{av}}" hint-placeholder-val="{{ false }}"><img src="{{av}}" alt="Profile picture preview" style="width: 104px; height: 104px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent)"></sc-if>
+            <sc-if value="{{noAv}}" hint-placeholder-val="{{ true }}"><span style="width: 104px; height: 104px; border-radius: 50%; background: var(--surface2); border: 2px dashed var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); text-align: center">No picture</span></sc-if>
+            <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
+              <h2>Profile picture</h2>
+              <span style="font-size: 13px; color: var(--muted); line-height: 1.5">Shows on your player profile, in rosters and on your account. Square images work best; PNG or JPG, it gets cropped to a circle.</span>
+              <sc-if value="{{avMsg}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12.5px; font-weight: 600; color: var(--accent)">{{avMsg}}</span></sc-if>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <label class="btn" style="position: relative; flex-direction: row; cursor: pointer; display: inline-flex; align-items: center; color: var(--accentInk); font-size: 14px">Upload picture<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange="{{onAv}}" style="position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden"></label>
+              <sc-if value="{{av}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{rmAv}}" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Remove</button></sc-if>
+            </div>
+          </div>
+        </section>
+        <section class="card" style="flex: 2 1 520px">
+          <h2>Player details</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+            <label>Gamertag (as it appears in EA)<input type="text" value="SnipeCity_19"></label>
+            <label>Platform<select><option>PlayStation</option><option>Xbox</option></select></label>
+            <label>Shoots<select><option>Left</option><option>Right</option></select></label>
+            <label>Preferred number<input type="text" value="19"></label>
+            <label>Time zone<select><option>Pacific (Vancouver)</option><option>Mountain</option><option>Central</option><option>Eastern</option></select></label>
+            <label>Country<select><option>Canada</option><option>United States</option><option>Other</option></select></label>
+          </div>
+          <label>Short bio (shown on your profile)<input type="text" value="Playmaking center. Owner of the Canucks."></label>
+          <div style="padding: 12px 14px; border-radius: 12px; background: var(--ice); border: 1px solid var(--line); font-size: 13px; color: var(--muted); line-height: 1.5">Changing your gamertag here doesn't break your stats. Your history stays attached to your account, and staff can see your past names.</div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" class="ghost">Cancel</button><button type="button" onClick="{{save}}" class="btn">{{saveLabel}}</button></div>
+        </section>
+        <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 20px">
+          <section class="card">
+            <h2>Connected accounts</h2>
+            <sc-for list="{{connections}}" as="c" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line)">
+                <span style="width: 36px; height: 36px; border-radius: 9px; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--accent)">{{c.short}}</span>
+                <span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 14px">{{c.name}}</span><span style="font-size: 12px; color: var(--muted)">{{c.detail}}</span></span>
+                <span style="font-size: 11px; font-weight: 800; color: {{c.fg}}">{{c.status}}</span>
+              </div>
+            </sc-for>
+          </section>
+          <section class="card">
+            <h2>Linked history</h2>
+            <div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--surface2)">
+              <span style="font-weight: 700">SnipeCity19 · old UHL site</span>
+              <span style="font-size: 12px; color: var(--muted)">Seasons 1 to 5 · 96 GP · merged by staff, Nov 2</span>
+            </div>
+            <span style="font-size: 13px; color: var(--muted); line-height: 1.5">Played under a different name before? Ask staff to link it and your old stats, awards and records move to this profile.</span>
+            <button type="button" class="ghost" style="align-self: flex-start" onClick="{{hc.open}}">Request a history merge</button>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.signups}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <div style="padding: 16px 20px; border-radius: 14px; background: var(--ice); border: 1px solid var(--line); display: flex; gap: 14px; align-items: flex-start">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--accent); flex-shrink: 0; margin-top: 2px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          <span style="font-size: 14px; line-height: 1.55">Your position is <strong>locked for the whole season</strong> once you sign up for a league. You can sign up for a staff run event or tournament as a different position, but that one locks for its run too. Changes open again when the next season's signups do.</span>
+        </div>
+        <section class="card" id="history-claim">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Played in the UHL before?</h2><span style="font-size: 11px; font-weight: 800; letter-spacing: .08em; color: {{hc.fg}}">{{hc.tag}}</span></div>
+          <span style="font-size: 13px; color: var(--muted); line-height: 1.5">Tell us your old gamertags and staff will link your past seasons, stats, awards and records to this account.</span>
+          <div style="display: flex; gap: 8px">
+            <sc-for list="{{hc.yn}}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid {{o.border}}; background: {{o.bg}}; color: {{o.fg}}; font: inherit; font-weight: 700; cursor: pointer">{{o.label}}</button></sc-for>
+          </div>
+          <sc-if value="{{hc.showForm}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <label>Gamertags you played under (comma separated)<input id="hc-tags" type="text" value="{{hc.tags}}" onInput="{{hc.onTags}}" placeholder="e.g. SnipeCity19, Snipe x 19"></label>
+              <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--muted)">Seasons you remember playing</span>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{hc.seasons}}" as="c" hint-placeholder-count="8"><button type="button" onClick="{{c.flip}}" aria-pressed="{{c.pressed}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{c.label}}</button></sc-for></div>
+              </div>
+              <label>Teams or anything else that helps (optional)<input type="text" placeholder="e.g. Vancouver in Season 3, goalie for Ottawa"></label>
+              <sc-if value="{{hc.hasMatches}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--muted)">Is this you?</span>
+                  <sc-for list="{{hc.matches}}" as="m" hint-placeholder-count="2"><a href="{{m.href}}" style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2)"><strong>{{m.name}}</strong><span style="font-size: 12px; color: var(--muted)">{{m.sub}}</span></a></sc-for>
+                </div>
+              </sc-if>
+              <button type="button" class="btn" style="align-self: flex-start" onClick="{{hc.send}}">Send to staff</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{hc.sent}}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 14px; border-radius: 10px; border: 1px solid var(--good, #5DD39E); background: var(--surface2); font-size: 13px">Sent. Staff will check the archive and link your history, usually within a day. You'll get a notification when it's done.</div></sc-if>
+        </section>
+        <section class="card">
+          <h2>My leagues this season</h2>
+          <sc-for list="{{regs}}" as="r" hint-placeholder-count="2">
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 12px; background: var(--surface2)">
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700">{{r.league}}</span><span style="font-size: 12px; color: var(--muted)">{{r.team}}</span></span>
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted)">POSITION</span><span style="font-weight: 700">{{r.pos}}</span></span>
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted)">NIGHTS</span><span style="font-size: 13px">{{r.nights}}</span></span>
+              <span style="font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 5px 9px; border-radius: 7px; border: 1px solid {{r.fg}}; color: {{r.fg}}; white-space: nowrap">{{r.status}}</span>
+            </div>
+          </sc-for>
+        </section>
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Sign up for a season</h2><span style="font-size: 12px; color: var(--muted)">Signups open for 2 leagues</span></div>
+          <div role="group" aria-label="League" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px">
+            <sc-for list="{{open}}" as="o" hint-placeholder-count="3">
+              <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" disabled="{{o.disabled}}" style="display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; border: 1.5px solid {{o.border}}; background: {{o.bg}}; color: var(--text); font: inherit; cursor: pointer; text-align: left; opacity: {{o.op}}">
+                <span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 700">{{o.name}}</span><span style="font-size: 10px; font-weight: 800; color: {{o.tagFg}}">{{o.tag}}</span></span>
+                <span style="font-size: 12px; color: var(--muted)">{{o.detail}}</span>
+              </button>
+            </sc-for>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+            <label>Primary position<select value="{{prim}}" onChange="{{onPrim}}"><option value="C">C</option><option value="LW">LW</option><option value="RW">RW</option><option value="LD">LD</option><option value="RD">RD</option><option value="G">G</option></select></label>
+            <label>Platform<select><option>PlayStation</option><option>Xbox</option></select></label>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 12px; font-weight: 600; color: var(--muted)">Secondary positions <span style="font-weight: 500">· tick every spot you're happy to play</span></span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <sc-for list="{{secs}}" as="p" hint-placeholder-count="6">
+                <label style="flex-direction: row; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid {{p.border}}; background: {{p.bg}}; color: var(--text); font-size: 13px; font-weight: 600; cursor: {{p.cur}}; opacity: {{p.op}}"><input type="checkbox" checked="{{p.on}}" disabled="{{p.dis}}" onChange="{{p.flip}}" style="height: 16px; width: 16px; accent-color: var(--accent)">{{p.label}}</label>
+              </sc-for>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn ghost" onClick="{{allSk}}" style="height: 30px; font-size: 12px; padding: 0 10px">All skater spots</button><button type="button" class="btn ghost" onClick="{{noneSec}}" style="height: 30px; font-size: 12px; padding: 0 10px">Clear</button><span style="font-size: 12px; color: var(--muted); align-self: center">{{secNote}}</span></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 12px; font-weight: 600; color: var(--muted)">Nights you can usually play</span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <sc-for list="{{nights}}" as="n" hint-placeholder-count="6">
+                <button type="button" onClick="{{n.pick}}" aria-pressed="{{n.pressed}}" style="height: 38px; min-width: 56px; padding: 0 12px; border-radius: 9px; border: 1px solid {{n.border}}; background: {{n.bg}}; color: {{n.fg}}; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">{{n.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <label style="flex-direction: row; align-items: center; gap: 10px; color: var(--text); font-weight: 500; font-size: 13px"><input type="checkbox" checked style="height: 18px; width: 18px"> I'm also happy to play as a spare for other teams</label>
+          <label>Anything else management should know<input type="text" placeholder="Optional"></label>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line)">
+            <span style="font-size: 13px; color: var(--muted)">{{signNote}}</span>
+            <button type="button" onClick="{{signUp}}" class="btn">{{signLabel}}</button>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.offers}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <section class="card" style="flex: 2 1 520px">
+          <h2>Offers for you</h2>
+          <sc-for list="{{offers}}" as="o" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line)">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px">
+                <span style="display: flex; align-items: center; gap: 12px"><span data-logo="{{o.abbr}}" data-px="38" style="width: 38px; height: 38px; border-radius: 10px; background: {{o.color}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 13px"></span><span style="display: flex; flex-direction: column"><span style="font-weight: 700">{{o.title}}</span><span style="font-size: 12px; color: var(--muted)">{{o.from}}</span></span></span>
+                <span style="font-size: 10px; font-weight: 800; letter-spacing: .06em; color: {{o.fg}}">{{o.status}}</span>
+              </div>
+              <span style="font-size: 13px; line-height: 1.5; color: var(--muted)">"{{o.msg}}"</span>
+              <sc-if value="{{o.pending}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" onClick="{{o.decline}}" class="ghost">Decline</button><button type="button" onClick="{{o.accept}}" class="btn" style="height: 40px">Accept</button></div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </section>
+        <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 20px">
+          <section class="card">
+            <h2>Free agency</h2>
+            <span style="font-size: 13px; color: var(--muted); line-height: 1.5">When you're a free agent, teams bid on you during bidding windows. Bids are sealed, so you see how many teams are interested, not the amounts, until the window closes.</span>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 10px 0; border-top: 1px solid var(--line)"><span style="color: var(--muted)">Status in NHL</span><strong>Signed through Season 7</strong></div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 10px 0; border-top: 1px solid var(--line)"><span style="color: var(--muted)">Custom league bids on you</span><strong>2 teams interested</strong></div>
+          </section>
+          <section class="card">
+            <h2>Draft</h2>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 10px 0; border-bottom: 1px solid var(--line)"><span style="color: var(--muted)">Season 7 draft</span><strong>Not eligible (signed)</strong></div>
+            <span style="font-size: 13px; color: var(--muted); line-height: 1.5">New players who sign up before the draft deadline go into the prospect pool, and teams can scout their tryout stats.</span>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.notify}}" hint-placeholder-val="{{ false }}">
+      <section class="card">
+        <h2>Notifications</h2>
+        <div style="overflow-x: auto">
+          <div style="display: grid; grid-template-columns: minmax(200px, 1fr) repeat(3, 90px); gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted)"><span>WHEN</span><span style="text-align: center">DISCORD</span><span style="text-align: center">EMAIL</span><span style="text-align: center">ON SITE</span></div>
+          <sc-for list="{{notifs}}" as="n" hint-placeholder-count="6">
+            <div style="display: grid; grid-template-columns: minmax(200px, 1fr) repeat(3, 90px); gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line)">
+              <span style="font-size: 14px; font-weight: 500">{{n.label}}</span>
+              <sc-for list="{{n.cells}}" as="c" hint-placeholder-count="3">
+                <span style="display: flex; justify-content: center"><button type="button" onClick="{{c.flip}}" aria-pressed="{{c.pressed}}" aria-label="{{c.aria}}" style="width: 44px; height: 26px; border-radius: 13px; border: none; background: {{c.track}}; position: relative; cursor: pointer"><span style="position: absolute; top: 3px; left: {{c.knob}}px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button></span>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</script>
+<script src="dc-lite.js"></script>
+<script id="dc-logic-src">
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const tab = s.tab || 'profile';
+    const AVKEY = 'uhl-avatar:snipecity19';
+    let av = ''; try { av = localStorage.getItem(AVKEY) || ''; } catch (e) {}
+    const onAv = (e) => { const file = e.target.files && e.target.files[0]; if (!file) return;
+      if (file.size > 8 * 1024 * 1024) { set({ avMsg: 'That image is over 8 MB. Pick a smaller one.' }); return; }
+      const rd = new FileReader(); rd.onload = () => { const img = new Image(); img.onload = () => { const n = 320, c = document.createElement('canvas'); c.width = n; c.height = n; const x = c.getContext('2d'); const m = Math.min(img.width, img.height);
+        x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, n, n); let url = ''; try { url = c.toDataURL('image/png'); if (url.length > 400000) url = c.toDataURL('image/jpeg', .88); } catch (er) {}
+        try { localStorage.setItem(AVKEY, url); set({ avMsg: 'Saved. It now shows on your profile.' }); } catch (er) { set({ avMsg: 'Could not save the picture in this browser.' }); } };
+        img.onerror = () => set({ avMsg: 'That file is not an image we can read.' }); img.src = rd.result; }; rd.readAsDataURL(file); };
+    const offerSt = s.offerSt || {};
+    const pendingCount = ['a', 'b'].filter(k => !offerSt[k]).length;
+    const tabDefs = [['profile', 'Profile'], ['signups', 'Season signups'], ['offers', 'Offers and bids', pendingCount], ['notify', 'Notifications']];
+    const pick = s.pick || 'ahl7';
+    const nightsOn = s.nightsOn || { Tue: true, Wed: true, Thu: true };
+    const signed = s.signed || [];
+    const openDefs = [
+      ['ahl7', 'AHL · Season 7', 'Opens Dec 1 · main league', 'OPEN', false],
+      ['summer', 'Summer Showdown · staff event', '6 week tournament · any position', 'OPEN', false],
+      ['nhl6', 'NHL · Season 6', 'You are already registered', 'REGISTERED', true]
+    ];
+    const pickName = (openDefs.find(o => o[0] === pick) || [])[1];
+    const notifOn = s.notifOn || {};
+    const notifDefs = [['trade', 'I get traded or my team makes a trade'], ['offer', 'I get a contract or role offer'], ['lineup', 'A game lineup I am in is confirmed'], ['bid', 'Bidding opens or closes'], ['game', 'Game night reminders'], ['news', 'League news and announcements']];
+    const defaults = { 'trade:0': 1, 'trade:2': 1, 'offer:0': 1, 'offer:1': 1, 'offer:2': 1, 'lineup:0': 1, 'lineup:2': 1, 'bid:2': 1, 'game:0': 1, 'news:2': 1 };
+    const mkOffer = (k, o) => {
+      const st = offerSt[k];
+      return { ...o, pending: !st, status: st === 'yes' ? 'ACCEPTED · SENT TO STAFF FOR A CAP CHECK' : st === 'no' ? 'DECLINED' : 'WAITING ON YOU', fg: st === 'yes' ? 'var(--good)' : st === 'no' ? 'var(--muted)' : 'var(--warn)',
+        accept: () => set({ offerSt: { ...offerSt, [k]: 'yes' } }), decline: () => set({ offerSt: { ...offerSt, [k]: 'no' } }) };
+    };    // history claim
+    const hcAns = s.hcAns;
+    const hcSeasons = s.hcSeasons || {};
+    const hcTags = s.hcTags !== undefined ? s.hcTags : '';
+    const pal = (on) => ({ border: on ? 'var(--accent)' : 'var(--line)', bg: on ? 'var(--accent)' : 'transparent', fg: on ? 'var(--accentInk)' : 'var(--text)' });
+    let hcMatches = [];
+    if (this.hist && hcTags.trim()) {
+      const want = hcTags.split(',').map(x => x.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(x => x.length >= 3);
+      const P = this.hist.players;
+      hcMatches = Object.keys(P).filter(k => want.some(w => k.includes(w) || [P[k].n].concat(P[k].aka).some(a => a.toLowerCase().replace(/[^a-z0-9]/g, '').includes(w)))).slice(0, 4)
+        .map(k => ({ name: P[k].n, href: 'player.html#' + k, sub: Array.from(new Set(P[k].s.map(r => 'S' + r[0].replace('-AHL', ' AHL')))).join(', ') || 'Stats only' }));
+    }
+    const hc = {
+      tag: s.hcSent ? 'SENT TO STAFF' : hcAns === 'yes' ? 'RETURNING PLAYER' : hcAns === 'no' ? 'NEW TO THE UHL' : 'OPTIONAL', fg: s.hcSent ? 'var(--good, #5DD39E)' : 'var(--muted)',
+      yn: [['yes', 'Yes, I have'], ['no', 'No, I\'m new']].map(([k, label]) => Object.assign({ label, pressed: hcAns === k ? 'true' : 'false', pick: () => set({ hcAns: k, hcSent: false }) }, pal(hcAns === k))),
+      showForm: hcAns === 'yes' && !s.hcSent, sent: !!s.hcSent, tags: hcTags,
+      onTags: (e) => { set({ hcTags: e.target.value }); if (!this.hist && !this.histLoading) { this.histLoading = true; fetch('history.json').then(r => r.json()).then(d => { this.hist = d; this.forceUpdate(); }).catch(() => {}); } },
+      seasons: ['1', '2', '3', '4', '5', '6', '7', '8', '8 AHL'].map(x => Object.assign({ label: 'S' + x, pressed: hcSeasons[x] ? 'true' : 'false', flip: () => set({ hcSeasons: Object.assign({}, hcSeasons, { [x]: !hcSeasons[x] }) }) }, pal(!!hcSeasons[x]))),
+      hasMatches: hcMatches.length > 0, matches: hcMatches,
+      send: () => set({ hcSent: true }), open: () => { set({ tab: 'signups', hcAns: 'yes', hcSent: false }); setTimeout(() => { const el = document.getElementById('history-claim'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 60); }
+    };
+
+    return {
+      hc,
+      mode: dark ? 'dark' : 'light',
+      modeLabel: dark ? 'Light mode' : 'Dark mode',
+      toggle: () => set({ dark: !dark }),
+      av, noAv: !av, onAv, avMsg: s.avMsg || '', rmAv: () => { try { localStorage.removeItem(AVKEY); } catch (e) {} set({ avMsg: 'Picture removed.' }); },
+      tabs: tabDefs.map(t => ({ label: t[1], hasBadge: !!t[2], badge: t[2] || '', line: tab === t[0] ? '#5BB4F0' : 'transparent', fg: tab === t[0] ? '#E8F1FB' : '#B9CCE2', pick: () => set({ tab: t[0] }) })),
+      v: { profile: tab === 'profile', signups: tab === 'signups', offers: tab === 'offers', notify: tab === 'notify' },
+      save: () => set({ saved: true }), saveLabel: s.saved ? 'Saved' : 'Save changes',
+      connections: [
+        { short: 'DC', name: 'Discord', detail: 'snipecity#0019', status: 'CONNECTED', fg: 'var(--good)' },
+        { short: 'PSN', name: 'PlayStation Network', detail: 'SnipeCity_19', status: 'VERIFIED', fg: 'var(--good)' },
+        { short: 'TW', name: 'Twitch', detail: 'Show when I am live', status: 'CONNECT', fg: 'var(--accent)' }
+      ],
+      regs: [
+        { league: 'NHL · Season 6', team: 'Vancouver Canucks · Owner', pos: 'C (LW backup)', nights: 'Tue, Wed, Thu, Fri', status: 'LOCKED UNTIL SEASON ENDS', fg: 'var(--muted)' },
+        { league: 'Lower Mainland Showdown · Season 2', team: 'Richmond Riptide', pos: 'LD', nights: 'Thu', status: 'LOCKED UNTIL SEASON ENDS', fg: 'var(--muted)' },
+        ...signed.map(n => ({ league: n, team: 'Waiting for the draft or bidding', pos: 'C (LW backup)', nights: Object.keys(nightsOn).filter(k => nightsOn[k]).join(', '), status: 'SIGNED UP', fg: 'var(--good)' }))
+      ],
+      open: openDefs.map(o => ({ name: o[1], detail: o[2], tag: signed.includes(o[1]) ? 'SIGNED UP' : o[3], tagFg: o[4] || signed.includes(o[1]) ? 'var(--muted)' : 'var(--good)', disabled: o[4], op: o[4] ? 0.5 : 1,
+        pressed: pick === o[0] ? 'true' : 'false', border: pick === o[0] ? 'var(--accent)' : 'var(--line)', bg: pick === o[0] ? 'var(--ice)' : 'transparent', pick: () => { if (!o[4]) set({ pick: o[0] }); } })),
+      prim: s.prim || 'C', onPrim: (e) => { const v = e.target.value; const sec = { ...(s.sec || {}) }; delete sec[v]; set({ prim: v, sec }); },
+      secs: ['C', 'LW', 'RW', 'LD', 'RD', 'G'].map(p => { const prim = s.prim || 'C'; const isP = p === prim; const on = !isP && !!(s.sec || {})[p];
+        return { label: isP ? p + ' · primary' : p, on, dis: isP, op: isP ? '.5' : '1', cur: isP ? 'default' : 'pointer', bg: on ? 'var(--ice)' : 'transparent', border: on ? 'var(--accent)' : 'var(--line)', flip: () => set({ sec: { ...(s.sec || {}), [p]: !on } }) }; }),
+      allSk: () => { const prim = s.prim || 'C'; const sec = { ...(s.sec || {}) }; ['C', 'LW', 'RW', 'LD', 'RD'].forEach(p => { if (p !== prim) sec[p] = true; }); set({ sec }); },
+      noneSec: () => set({ sec: {} }),
+      secNote: (() => { const l = Object.keys(s.sec || {}).filter(p => s.sec[p] && p !== (s.prim || 'C')); return l.length ? 'Listed as ' + (s.prim || 'C') + ' first, then ' + l.join(', ') : 'No secondary spots yet'; })(),
+      nights: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sun'].map(n => { const on = !!nightsOn[n]; return { label: n, pressed: on ? 'true' : 'false', bg: on ? 'var(--accent)' : 'transparent', fg: on ? 'var(--accentInk)' : 'var(--text)', border: on ? 'var(--accent)' : 'var(--line)', pick: () => set({ nightsOn: { ...nightsOn, [n]: !on } }) }; }),
+      signNote: pick === 'summer' ? 'Staff event: you can pick a different position than your main league. It locks once the event starts.' : 'Main league: this position locks for the whole season once it starts.',
+      signLabel: signed.includes(pickName) ? 'Signed up' : 'Sign up for ' + pickName,
+      signUp: () => { if (pickName && !signed.includes(pickName)) set({ signed: [...signed, pickName] }); },
+      offers: [
+        mkOffer('a', { abbr: 'BBY', color: '#3D5A80', title: 'Contract offer · $2.0M · 1 season', from: 'Burnaby Blizzard · Summer Showdown (staff event)', msg: 'Need a center who can run the power play. You would be our 1C.' }),
+        mkOffer('b', { abbr: 'RIC', color: '#0F6E9E', title: 'Assistant GM role', from: 'Richmond Riptide · Lower Mainland Showdown', msg: 'Want you helping with lines and lineups this season.' }),
+        { abbr: 'VAN', color: '#00843D', title: 'Re-sign · $6.8M · 3 seasons', from: 'Vancouver Canucks · NHL', msg: 'Signed off season 5.', pending: false, status: 'ACCEPTED · FINAL', fg: 'var(--good)', accept: () => {}, decline: () => {} }
+      ],
+      notifs: notifDefs.map(([k, label]) => ({ label, cells: ['Discord', 'Email', 'On site'].map((ch, i) => { const key = k + ':' + i; const on = notifOn[key] !== undefined ? notifOn[key] : !!defaults[key]; return { aria: label + ' by ' + ch, pressed: on ? 'true' : 'false', track: on ? 'var(--accent)' : 'var(--line)', knob: on ? 21 : 3, flip: () => set({ notifOn: { ...notifOn, [key]: !on } }) }; }) }))
+    };
+  }
+}
+
+;window.__DCComponent = Component;</script>
+<script type="application/json" id="dc-logic" data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1400}}'></script>
+</body>
+</html>

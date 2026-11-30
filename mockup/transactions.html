@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UHL Transactions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--warn:#E8B84A;--good:#5DD39E;--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--warn:#8A6100;--good:#17824F;--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uhl input::placeholder{color:var(--muted)}
+</style>
+<script src="uhl-lib.js"></script>
+<style>
+:root{--uhl-page:#F2F6FB;--uhl-ink:#0B1A30;--uhl-muted:#4A6280;--uhl-menu:#FFFFFF;--uhl-glass:rgba(255,255,255,.82);--uhl-line:#D3E0EE;--uhl-soft:#EAF1F8;--uhl-accent:#1D6CB5;--uhl-accent-ink:#FFFFFF;--uhl-shadow:0 1px 2px rgba(11,31,58,.06),0 8px 24px rgba(11,31,58,.06);--uhl-pop:0 18px 48px rgba(11,31,58,.18)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{background:var(--uhl-page);color:var(--uhl-ink);margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+::selection{background:rgba(91,180,240,.3)}
+/* shared header */
+#uhl-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:80;background:var(--uhl-glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--uhl-line);font-family:Inter,system-ui,sans-serif;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:81;background:var(--uhl-menu)}
+.uhl-top-in{max-width:1240px;margin:0 auto;height:64px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:24px}
+.uhl-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--uhl-ink);flex-shrink:0}
+.uhl-mark{width:38px;height:38px;border-radius:50%;background:#E8F1FB;border:1px solid var(--uhl-line);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.uhl-mark img{width:46px;height:46px;object-fit:cover}
+.uhl-mark.sm{width:44px;height:44px}
+.uhl-word{display:flex;flex-direction:column;line-height:1}
+.uhl-word b{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:23px;letter-spacing:.05em}
+.uhl-word small{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--uhl-muted);margin-top:2px}
+.uhl-nav{display:flex;align-items:center;gap:2px;flex:1 1 auto;min-width:0}
+.uhl-ni{position:relative}
+.uhl-nl{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px;border-radius:9px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:500;text-decoration:none;cursor:pointer;opacity:.82;transition:background .15s,opacity .15s,color .15s;white-space:nowrap}
+.uhl-nl:hover,.uhl-nl[aria-expanded="true"]{background:var(--uhl-soft);opacity:1}
+.uhl-nl[aria-current="page"],.uhl-nl[data-on="1"]{opacity:1;color:var(--uhl-accent);font-weight:650;box-shadow:inset 0 -2px 0 var(--uhl-accent);border-radius:9px 9px 0 0}
+.uhl-nl svg{opacity:.6;transition:transform .15s}
+.uhl-nl[aria-expanded="true"] svg{transform:rotate(180deg)}
+.uhl-dd{position:absolute;top:calc(100% + 8px);left:-8px;z-index:90;width:290px;padding:8px;border-radius:14px;background:var(--uhl-menu);border:1px solid var(--uhl-line);box-shadow:var(--uhl-pop);display:flex;flex-direction:column;gap:2px;animation:uhlIn .14s ease-out}
+.uhl-dd.right{left:auto;right:0}
+.uhl-dd[hidden]{display:none}
+.uhl-dd::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.uhl-dd a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;color:var(--uhl-ink);text-decoration:none}
+.uhl-dd a strong{font-size:14px;font-weight:650}
+.uhl-dd a span{font-size:12px;color:var(--uhl-muted)}
+.uhl-dd a:hover{background:var(--uhl-soft)}
+.uhl-dd a[aria-current="page"] strong{color:var(--uhl-accent)}
+@keyframes uhlIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.uhl-act{display:flex;align-items:center;gap:8px;margin-left:auto}
+.uhl-ib{width:38px;height:38px;border-radius:10px;border:1px solid var(--uhl-line);background:transparent;color:var(--uhl-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,border-color .15s}
+.uhl-ib:hover{background:var(--uhl-soft);border-color:var(--uhl-accent)}
+.uhl-me{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;border:none;background:var(--uhl-accent);color:var(--uhl-accent-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:filter .15s}
+.uhl-me:hover{filter:brightness(1.08)}
+.uhl-burger{display:none}
+.uhl-drawer{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);padding:12px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;max-height:calc(100vh - 64px);overflow:auto}
+.uhl-drawer[hidden]{display:none}
+.uhl-dg{display:flex;flex-direction:column;gap:2px}
+.uhl-dg span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:4px 10px}
+.uhl-dg a{padding:9px 10px;border-radius:8px;color:var(--uhl-ink);text-decoration:none;font-size:14px;font-weight:600}
+.uhl-dg a:hover{background:var(--uhl-soft)}
+.uhl-dg a[aria-current="page"]{color:var(--uhl-accent)}
+#uhl-top :focus-visible,#uhl-foot :focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+@media (max-width:1060px){.uhl-nav{display:none}.uhl-burger{display:inline-flex}.uhl-me span{display:none}.uhl-me{padding:0 11px}}
+@media (max-width:480px){.uhl-top-in{gap:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.uhl-word small{display:none}}
+/* shared footer */
+#uhl-foot{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);font-family:Inter,system-ui,sans-serif;color:var(--uhl-ink)}
+.uhl-foot-in{max-width:1240px;margin:0 auto;padding:36px max(24px,env(safe-area-inset-right,0px)) 24px max(24px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(auto-fit,minmax(140px,1fr));gap:28px}
+.uhl-fb{display:flex;gap:12px;align-items:flex-start}
+.uhl-fb b{display:block;font-size:14px;margin-bottom:4px}
+.uhl-fb small{font-size:12px;color:var(--uhl-muted);line-height:1.5}
+.uhl-fc{display:flex;flex-direction:column;gap:8px}
+.uhl-fc span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted)}
+.uhl-fc a{font-size:13px;color:var(--uhl-ink);text-decoration:none;opacity:.85}
+.uhl-fc a:hover{color:var(--uhl-accent);opacity:1}
+.uhl-foot-base{max-width:1240px;margin:0 auto;padding:16px max(24px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));border-top:1px solid var(--uhl-line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--uhl-muted)}
+/* page tool bar (mock toggles that used to live in each page's header) */
+.uhl-pagebar{max-width:1240px;margin:0 auto;padding:10px 24px 0;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+/* page polish: cards, tables, controls */
+.uhl{min-height:auto!important}
+.uhl section[style*="border-radius: 16px"],.uhl section[style*="border-radius: 18px"],.uhl section[style*="border-radius: 14px"],.uhl aside[style*="border-radius: 18px"]{box-shadow:var(--uhl-shadow)}
+.uhl a[href]{transition:color .15s}
+.uhl button{transition:background .15s,border-color .15s,color .15s,filter .15s,transform .1s}
+.uhl button:active{transform:translateY(1px)}
+.uhl button:focus-visible,.uhl a:focus-visible,.uhl select:focus-visible,.uhl input:focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+.uhl tbody tr{transition:background .12s}
+.uhl tbody tr:hover{background:var(--uhl-soft)!important}
+.uhl h1{letter-spacing:-.005em}
+.uhl select,.uhl input{transition:border-color .15s}
+.uhl select:hover,.uhl input:hover{border-color:var(--uhl-accent)!important}
+.uhl a[href^="player.html#"]:hover,.uhl a[href^="team.html#"]:hover,.uhl a[href^="franchises.html#"]:hover{text-decoration:underline;text-underline-offset:3px}
+*::-webkit-scrollbar{width:10px;height:10px}*::-webkit-scrollbar-thumb{background:var(--uhl-line);border-radius:10px;border:2px solid transparent;background-clip:padding-box}*::-webkit-scrollbar-track{background:transparent}
+@media (max-width:760px){.uhl-foot-in{grid-template-columns:repeat(2,minmax(0,1fr))}.uhl-fb{grid-column:1/-1}}
+.uhl section,.uhl aside{min-width:0}
+@media (max-width:560px){.uhl h1{font-size:clamp(32px,10vw,44px)!important;line-height:1!important}.uhl [aria-hidden="true"][style*="font-size: 3"]{display:none}.uhl [style*="grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)"]{grid-template-columns:1fr!important;text-align:center}.uhl [style*="flex: 1 1"],.uhl [style*="flex: 999 1"],.uhl [style*="flex: 2 1"],.uhl [style*="flex: 3 1"]{flex-basis:100%!important}.uhl-pagebar{padding:10px 16px 0;justify-content:flex-start}}
+#dc-root{flex:1 0 auto}
+#uhl-tick{flex:0 0 auto;display:flex;align-items:stretch;height:44px;background:#06101F;color:#E8F1FB;font-family:Inter,system-ui,sans-serif;border-bottom:1px solid #16263F;padding-top:env(safe-area-inset-top,0px)}
+.uhl-tbadge{display:flex;align-items:center;gap:8px;padding:0 14px 0 max(14px,env(safe-area-inset-left,0px));background:#0B1F3A;color:#E8F1FB;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;flex-shrink:0;box-shadow:8px 0 16px rgba(6,16,31,.9);z-index:1}
+.uhl-tv{flex:1;overflow:hidden;min-width:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.uhl-tt{display:flex;width:max-content;height:100%;animation:uhlTick 50s linear infinite}
+.uhl-tdup{display:flex}
+#uhl-tick:hover .uhl-tt,#uhl-tick.paused .uhl-tt,#uhl-tick:focus-within .uhl-tt{animation-play-state:paused}
+@keyframes uhlTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.uhl-tt{animation:none}.uhl-tv{overflow-x:auto}.uhl-tdup{display:none}}
+.uhl-tl{display:flex;align-items:center;padding:0 14px;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8EC9F2;white-space:nowrap}
+.uhl-tg{display:grid;grid-template-columns:auto auto;grid-template-rows:1fr 1fr;column-gap:12px;align-content:center;padding:0 16px;border-left:1px solid #16263F;color:#E8F1FB;text-decoration:none;font-size:12px;line-height:1.25;white-space:nowrap}
+.uhl-tg:hover{background:#0E1C33}
+.uhl-tr{display:flex;justify-content:space-between;gap:10px;min-width:74px;color:#93A9C4}
+.uhl-tr b{font-weight:650;margin-right:auto}
+.uhl-tr .uhl-crest{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-tr em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
+.uhl-tr.w{color:#FFFFFF}
+.uhl-tg.up .uhl-tr em{font-weight:500;font-size:11px;color:#93A9C4}
+.uhl-ts{grid-column:2;grid-row:1/3;align-self:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#5BB4F0}
+.uhl-tg.up .uhl-ts{color:#E8B84A}
+.uhl-tp{flex-shrink:0;width:40px;border:none;border-left:1px solid #16263F;background:#0B1F3A;color:#93A9C4;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.uhl-tp:hover{color:#fff}
+#uhl-tick :focus-visible{outline:2px solid #5BB4F0;outline-offset:-2px}
+@media (max-width:640px){.uhl-tbadge span{display:none}}
+.uhl-lgb{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:22px;padding:0 6px;border-radius:6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#fff;background:#1D6CB5}
+.uhl-lgb.ahl{background:#0E8A7A}.uhl-lgb.evt{background:#C9622B}
+.uhl-lgbtn{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 12px 0 6px;border-radius:11px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer;margin-right:10px;transition:border-color .15s,box-shadow .15s}
+.uhl-lgbtn:hover,.uhl-lgbtn[aria-expanded="true"],.uhl-lgbtn.on{border-color:var(--uhl-accent)}
+.uhl-lgbtn.on{box-shadow:0 0 0 3px rgba(91,180,240,.15)}
+.uhl-lgbtn svg{opacity:.6}
+.uhl-dd.lg{width:330px;left:0}
+.uhl-ddh{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:6px 12px 4px}
+.uhl-lgo{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;text-align:left;cursor:pointer}
+.uhl-lgo:hover{background:var(--uhl-soft)}
+.uhl-lgo[aria-current="true"]{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-lgo>span{display:flex;flex-direction:column;gap:2px}
+.uhl-lgo strong{font-size:14px;font-weight:650}
+.uhl-lgo>span>span{font-size:12px;color:var(--uhl-muted)}
+.uhl-sub{border-top:1px solid var(--uhl-line)}
+.uhl-sub-in{max-width:1240px;margin:0 auto;height:46px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:18px}
+.uhl-sub-t{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:750;white-space:nowrap;padding-right:18px;border-right:1px solid var(--uhl-line)}
+.uhl-sub nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.uhl-sub nav::-webkit-scrollbar{display:none}
+.uhl-sub nav a{position:relative;display:inline-flex;align-items:center;height:46px;padding:0 12px;font-size:13.5px;font-weight:550;color:var(--uhl-ink);opacity:.75;text-decoration:none;white-space:nowrap;transition:opacity .15s,color .15s}
+.uhl-sub nav a:hover{opacity:1}
+.uhl-sub nav a[aria-current="page"]{opacity:1;color:var(--uhl-accent);font-weight:700}
+.uhl-sub nav a[aria-current="page"]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--uhl-accent)}
+html{scroll-padding-top:120px}
+@media (max-width:1060px){.uhl-nav{display:flex!important}.uhl-nav .uhl-ni:not(:first-child),.uhl-nav>a.uhl-nl{display:none}.uhl-lgbtn span{display:none}.uhl-lgbtn{padding:0 8px 0 6px;margin-right:0}}
+@media (max-width:640px){.uhl-sub-t{display:none}.uhl-sub-in{padding-left:8px;padding-right:8px;gap:0}}
+#uhl-top,#uhl-foot{flex:0 0 auto}
+
+[data-logo]{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:transparent!important;font-size:0!important;border:none!important;flex-shrink:0}
+[data-logo] svg,[data-logo] img{display:block;filter:drop-shadow(0 1px 1.5px rgba(6,17,31,.25))}
+.uhl-il{display:inline-flex;vertical-align:-4px;margin-right:7px}
+.uhl-il svg,.uhl-il img{display:block}
+.uhl-logo-img{object-fit:contain}
+.uhl-tr .uhl-logo-img{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-bell{position:relative}
+.uhl-bell i{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#D64545;color:#FFFFFF;font-style:normal;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--uhl-menu)}
+.uhl-nd{width:340px}
+.uhl-ndh{display:flex;justify-content:space-between;align-items:center;padding:6px 10px 8px}
+.uhl-ndh b{font-size:13px}
+.uhl-dd .uhl-mark{width:auto!important;display:inline-block!important;white-space:nowrap;padding:4px 6px!important;height:auto!important;border:none;background:transparent;color:var(--uhl-accent);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.uhl-nd a.new{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-nd a strong{font-size:13px}
+.uhl-ndall{align-items:center;border-top:1px solid var(--uhl-line);border-radius:0 0 10px 10px!important;margin-top:4px}
+.uhl-ndall strong{color:var(--uhl-accent)!important}
+@media (max-width:560px){.uhl-nd{width:min(340px,calc(100vw - 24px));right:-90px}}
+@media (max-width:560px){#uhl-theme{display:none}}
+#uhl-back{font-family:Inter,system-ui,sans-serif;background:var(--uhl-page);border-bottom:1px solid var(--uhl-line)}
+.uhl-back-in{max-width:1240px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.uhl-back-in a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--uhl-accent);text-decoration:none;padding:4px 10px 4px 6px;border-radius:8px}
+.uhl-back-in a:hover{background:var(--uhl-soft)}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 30px 24px 0; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">{{eyebrow}}</span>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">Transactions</h1>
+      <span style="font-size: 14px; color: #B9CCE2">Every trade, signing, waiver move, draft pick and roster change, newest first.</span>
+      <div role="group" aria-label="Season" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: #E8F1FB; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">{{c.label}}</button></sc-for>
+      </div>
+      <div style="display: flex; gap: 4px; overflow-x: auto; margin-top: 10px">
+        <sc-for list="{{types}}" as="t" hint-placeholder-count="7"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="border: none; border-bottom: 3px solid {{t.line}}; background: transparent; color: {{t.fg}}; padding: 12px 14px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap">{{t.label}} <span style="font-size: 11px; opacity: .7">{{t.n}}</span></button></sc-for>
+      </div>
+    </div>
+  </section>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
+      <div class="a" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+        <label style="display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface)"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search</span><input id="tx-search" type="text" value="{{q}}" onInput="{{onQ}}" placeholder="Search player or team" autocomplete="off" style="border: none; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; width: 180px"></label>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted)">Team<select id="tx-team" onChange="{{onTeam}}" style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; max-width: 220px"><sc-for list="{{teams}}" as="o" hint-placeholder-count="8"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select></label>
+      </div>
+      <span style="font-size: 12px; color: var(--muted)">{{count}}</span>
+    </div>
+    <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><div style="padding: 40px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted)">Loading transactions…</div></sc-if>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 40px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted)">{{emptyText}}</div></sc-if>
+    <sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
+        <div style="padding: 10px 18px; background: var(--surface2); font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--muted)">{{d.day}}</div>
+        <sc-for list="{{d.rows}}" as="r" hint-placeholder-count="3">
+          <div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line)">
+            <span style="align-self: start; justify-self: start; font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 4px 8px; border-radius: 6px; background: {{r.bg}}; color: #fff">{{r.kind}}</span>
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+              <span style="font-size: 14.5px; line-height: 1.45"><sc-for list="{{r.parts}}" as="p" hint-placeholder-count="3"><sc-if value="{{p.href}}" hint-placeholder-val="{{ false }}"><a href="{{p.href}}" style="font-weight: 700">{{p.t}}</a></sc-if><sc-if value="{{p.plain}}" hint-placeholder-val="{{ true }}"><span style="color: {{p.fg}}; font-weight: {{p.fw}}">{{p.t}}</span></sc-if></sc-for></span>
+              <sc-if value="{{r.isTrade}}" hint-placeholder-val="{{ false }}">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 8px">
+                  <sc-for list="{{r.sides}}" as="sd" hint-placeholder-count="2">
+                    <div style="padding: 10px 12px; border-radius: 10px; background: var(--surface2); display: flex; flex-direction: column; gap: 3px">
+                      <a href="{{sd.href}}" style="font-weight: 700; font-size: 13px">{{sd.team}} receive</a>
+                      <sc-for list="{{sd.assets}}" as="a" hint-placeholder-count="2"><span style="font-size: 13px"><sc-if value="{{a.href}}" hint-placeholder-val="{{ false }}"><a href="{{a.href}}" style="font-weight: 600">{{a.t}}</a></sc-if><sc-if value="{{a.plain}}" hint-placeholder-val="{{ true }}"><span style="color: var(--muted)">{{a.t}}</span></sc-if></span></sc-for>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{r.hasNote}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: var(--muted)">{{r.note}}</span></sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+    </sc-for>
+    <sc-if value="{{more}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{showMore}}" style="align-self: center; height: 40px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Show more</button></sc-if>
+  </main>
+</div>
+</script>
+<script src="dc-lite.js"></script>
+<script id="dc-logic-src">
+class Component extends DCLogic {
+  componentDidMount() {
+    fetch('history.json').then(r => r.json()).then(d => { this.data = d; this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
+  }
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    let lg = 'nhl'; try { lg = localStorage.getItem('uhl-league') || 'nhl'; } catch (e) {}
+    const lgName = { nhl: 'NHL', ahl: 'AHL', evt: 'LOWER MAINLAND SHOWDOWN' }[lg] || 'NHL';
+    const slug = (n) => (n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const C = { TRADE: '#C9622B', SIGNED: '#17824F', 'BID WON': '#9A6B00', WAIVERS: '#5E6A71', CLAIMED: '#0E8A7A', RELEASED: '#7A3B3B', DRAFTED: '#1D6CB5', IR: '#6B3FA0', 'TRAINING CAMP': '#2E4A73', ROLE: '#B5121B' };
+    const typeOf = { TRADE: 'T', SIGNED: 'S', 'BID WON': 'S', WAIVERS: 'W', CLAIMED: 'W', RELEASED: 'W', DRAFTED: 'D', IR: 'R', 'TRAINING CAMP': 'R', ROLE: 'M' };
+    const P = (t, href) => href ? { t, href, plain: false } : { t, href: '', plain: true, fg: 'var(--muted)', fw: 400 };
+    const B = (t) => ({ t, href: '', plain: true, fg: 'var(--text)', fw: 700 });
+    // current season (sample until Season 9 is live)
+    const cur = lg === 'nhl' ? [
+      ['Jan 20', 'TRADE', [B('Calgary Flames'), P(' and '), B('Boston Bruins'), P(' complete a trade · approved by staff')], [['Calgary Flames', ['HipCheckHank (RD)']], ['Boston Bruins', ['ShotBlockerShay (RD)', '2027 3rd round pick']]], ''],
+      ['Jan 20', 'TRAINING CAMP', [B('IcedOutIvan'), P(' assigned to '), B('Toronto Maple Leafs'), P(' training camp')], null, 'Late signup approved'],
+      ['Jan 19', 'RELEASED', [B('BackhandBo'), P(' cleared waivers and was released by '), B('Boston Bruins')], null, 'Now a free agent'],
+      ['Jan 18', 'CLAIMED', [B('RinkRat_44'), P(' claimed off waivers by '), B('Montreal Canadiens'), P(' from '), B('Colorado Avalanche')], null, '$0.9M cap hit carries over'],
+      ['Jan 16', 'BID WON', [B('Seattle Kraken'), P(' win '), B('DeflectDev'), P(' in free agent bidding')], null, '$2.4M · 1 season · 4 bids'],
+      ['Jan 15', 'IR', [B('WristerWes'), P(' moved to injured reserve by '), B('Vancouver Canucks')], null, ''],
+      ['Jan 14', 'ROLE', [B('ZoneEntryZed'), P(' named GM of the '), B('Calgary Flames')], null, 'Discord roles updated'],
+      ['Jan 8', 'DRAFTED', [B('I Volcom x 28 I'), P(' drafted 1st overall by '), B('Vancouver Canucks')], null, 'Season 9 entry draft · round 1']
+    ] : lg === 'ahl' ? [
+      ['Jan 19', 'SIGNED', [B('PuckDrop22'), P(' signed by '), B('Hershey Bears')], null, '$0.6M · 1 season'],
+      ['Jan 17', 'TRADE', [B('Utica Comets'), P(' and '), B('San Jose Barracuda'), P(' complete a trade · approved by staff')], [['Utica Comets', ['GlideWingGus (LW)']], ['San Jose Barracuda', ['Future considerations']]], ''],
+      ['Jan 12', 'DRAFTED', [B('CageRattler'), P(' drafted 1st overall by '), B('Belleville Senators')], null, 'AHL Season 3 draft']
+    ] : [
+      ['Jan 18', 'SIGNED', [B('RiptideRay'), P(' joins '), B('Richmond Riptide')], null, 'Event roster'],
+      ['Jan 10', 'ROLE', [B('SnipeCity_19'), P(' named captain of '), B('Richmond Riptide')], null, '']
+    ];
+    const curRows = cur.map(c => ({ d: c[0], kind: c[1], parts: c[2], sides: c[3], note: c[4] }));
+    const d = this.data;
+    const AHLT = ['Hershey Bears', 'Grand Rapids Griffins', 'Hartford Wolf Pack', 'San Jose Barracuda', 'Utica Comets', 'Belleville Senators'];
+    const isAhlTx = (t) => t.k === 'T' ? (AHLT.includes(t.a) || AHLT.includes(t.b)) : AHLT.includes(t.f);
+    const isFarm = (t) => t.k === 'T' && (AHLT.includes(t.a) !== AHLT.includes(t.b));
+    const arch = d ? d.seasons.filter(x => x.league === 'NHL' && x.tx && x.tx.length).map(x => Object.assign({}, x, { tx: x.tx.filter(t => lg === 'nhl' ? (!isAhlTx(t) || isFarm(t)) : lg === 'ahl' ? isAhlTx(t) : false) })).filter(x => x.tx.length).slice().reverse() : [];
+    const sid = s.sid || 'cur';
+    const chips = [{ id: 'cur', label: 'Season 9 · current' }].concat(arch.map(x => ({ id: x.id, label: x.label + (x.year ? ' · ' + x.year : '') }))).map(c => { const on = c.id === sid; return { label: c.label, pressed: on ? 'true' : 'false', bg: on ? '#1B3358' : '#142238', border: on ? '#5BB4F0' : '#2E4A73', pick: () => set({ sid: c.id, lim: 40 }) }; });
+    let rows = [];
+    if (sid === 'cur') rows = curRows;
+    else {
+      const sea = arch.find(x => x.id === sid);
+      if (sea) rows = sea.tx.slice().reverse().map(t => t.k === 'T' ? { d: t.d || 'Date not recorded', kind: 'TRADE', parts: [B(t.a || 'Unknown team'), P(' and '), B(t.b || 'Unknown team'), P(' complete a trade')],
+        sides: [[t.a || 'Unknown team', t.ag], [t.b || 'Unknown team', t.bg]], note: (t.n || []).join(' · '), raw: true }
+        : { d: t.d || 'Date not recorded', kind: /claimed/i.test(t.r) ? 'CLAIMED' : 'WAIVERS', parts: [Object.assign(P(t.p, t.pk ? 'player.html#' + t.pk : ''), { fg: 'var(--text)', fw: 700 }), P(' waived by '), B(t.f || 'Unknown team'), P(' · ' + t.r)], sides: null, note: '' });
+    }
+    const type = s.type || 'all';
+    const q = (s.q || '').trim().toLowerCase(), team = s.team || 'all';
+    const text = (r) => r.parts.map(p => p.t).join('') + ' ' + (r.sides ? r.sides.map(x => x[0] + ' ' + x[1].map(a => Array.isArray(a) ? a[0] : a).join(' ')).join(' ') : '');
+    const allTeams = Array.from(new Set(rows.flatMap(r => r.parts.filter(p => p.fw === 700 && / [A-Z]/.test(p.t) && p.t.split(' ').length >= 2).map(p => p.t).concat(r.sides ? r.sides.map(x => x[0]) : [])))).filter(t => !/Unknown/.test(t)).sort();
+    const filtered = rows.filter(r => (type === 'all' || typeOf[r.kind] === type) && (!q || text(r).toLowerCase().includes(q)) && (team === 'all' || text(r).includes(team)));
+    const lim = s.lim || 40;
+    const days = [];
+    filtered.slice(0, lim).forEach(r => {
+      let day = days[days.length - 1];
+      if (!day || day.day !== r.d.toUpperCase()) { day = { day: r.d.toUpperCase(), rows: [] }; days.push(day); }
+      const parts = r.parts.map(p => { if (p.fw === 700 && !p.href && allTeams.includes(p.t)) return { t: p.t, href: 'franchises.html#' + slug(p.t), plain: false }; return p; });
+      day.rows.push({ kind: r.kind, bg: C[r.kind] || '#2E4A73', parts, isTrade: !!r.sides, hasNote: !!r.note, note: r.note,
+        sides: r.sides ? r.sides.map(x => ({ team: x[0], href: 'franchises.html#' + slug(x[0]), assets: x[1].map(a => Array.isArray(a) ? (a[1] ? { t: a[0], href: 'player.html#' + a[1], plain: false } : { t: a[0], href: '', plain: true }) : { t: a, href: '', plain: true }) })) : [] });
+    });
+    const counts = (k) => rows.filter(r => k === 'all' || typeOf[r.kind] === k).length;
+    return {
+      mode: dark ? 'dark' : 'light', modeLabel: dark ? 'Light mode' : 'Dark mode', toggle: () => set({ dark: !dark }),
+      eyebrow: 'UHL · ' + lgName + ' · ' + (sid === 'cur' ? 'SEASON 9' : (arch.find(x => x.id === sid) || {}).label.toUpperCase()),
+      chips, loading: !d && sid !== 'cur',
+      types: [['all', 'All'], ['T', 'Trades'], ['S', 'Signings and bids'], ['W', 'Waivers and releases'], ['D', 'Draft'], ['R', 'IR and camp'], ['M', 'Management']].map(([k, label]) => ({ label, n: counts(k) || '', pressed: type === k ? 'true' : 'false', line: type === k ? '#5BB4F0' : 'transparent', fg: type === k ? '#E8F1FB' : '#B9CCE2', pick: () => set({ type: k, lim: 40 }) })),
+      q: s.q || '', onQ: (e) => set({ q: e.target.value, lim: 40 }),
+      teams: [{ v: 'all', label: 'All teams', sel: team === 'all' }].concat(allTeams.map(t => ({ v: t, label: t, sel: team === t }))), onTeam: (e) => set({ team: e.target.value, lim: 40 }),
+      count: filtered.length + (filtered.length === 1 ? ' move' : ' moves') + (sid === 'cur' ? ' · sample data until Season 9 starts' : ' · from the UHL records'),
+      days, empty: filtered.length === 0 && !!(d || sid === 'cur'), emptyText: sid !== 'cur' || rows.length ? 'Nothing matches those filters.' : 'No transactions yet this season.',
+      more: filtered.length > lim, showMore: () => set({ lim: lim + 60 })
+    };
+  }
+}
+
+;window.__DCComponent = Component;</script>
+<script type="application/json" id="dc-logic" data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":2200}}'></script>
+</body>
+</html>
