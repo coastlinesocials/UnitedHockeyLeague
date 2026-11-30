@@ -95,7 +95,7 @@
     var other = active.filter(function (x) { return POS_ORDER.indexOf((x.profiles || {}).primary_pos) < 0; }).filter(show);
     if (other.length) body += '<div class="rc-gh"><span>NO POSITION</span><span>' + other.length + '</span></div>' + other.map(function (x) { return row(x, false); }).join('');
     var campShown = camp.filter(show).sort(sortP);
-    if (campShown.length) body += '<div class="rc-gh camp"><span>TRAINING CAMP</span><span>' + camp.length + ' invited</span></div>' + campShown.map(function (x) { return row(x, true); }).join('');
+    if (campShown.length) body += '<div class="rc-gh camp"><span>TRAINING CAMP</span><span>' + camp.length + '</span></div>' + campShown.map(function (x) { return row(x, true); }).join('');
     if (q && !teamHit && !body) return '';
     var nAct = mine.filter(function (x) { return x.status === 'active'; }).length, max = s.roster_max || 0, open = Math.max(0, max - nAct);
     var cap = mine.filter(function (x) { return x.status !== 'camp'; }).reduce(function (n, x) { return n + (x.contract_amount || 0); }, 0);
@@ -118,7 +118,7 @@
         '<span class="rc-tools"><label class="rc-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="rc-q" placeholder="Search players or teams" value="' + esc(R.q) + '" aria-label="Search players or teams"></label>' +
         '<span class="rc-seg" role="group" aria-label="Position">' + [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']].map(function (g) { return '<button type="button" data-g="' + g[0] + '" aria-pressed="' + (R.grp === g[0]) + '">' + g[1] + '</button>'; }).join('') + '</span></span></div>' +
       '<div class="rc-stats">' + [[D.teams.length, 'TEAMS'], [active, 'ROSTERED'], [camp, 'IN TRAINING CAMP'], [open, 'OPEN SPOTS']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>' +
-      '<div class="rc-legend"><span><b class="rc-r owner">OWN</b>Owner</span><span><b class="rc-r gm">GM</b>General manager</span><span><b class="rc-r agm">AGM</b>Assistant GM</span><span><b class="rc-tc">TC</b>Training camp invite</span><span><b class="rc-r ir">IR</b>Injured reserve</span></div>' +
+      '<div class="rc-legend"><span><b class="rc-r owner">OWN</b>Owner</span><span><b class="rc-r gm">GM</b>General manager</span><span><b class="rc-r agm">AGM</b>Assistant GM</span><span><b class="rc-tc">TC</b>Training camp</span><span><b class="rc-r ir">IR</b>Injured reserve</span></div>' +
       (D.teams.length ? (cards ? '<div class="rc-grid">' + cards + '</div>' : '<section class="ua-card"><p class="ua-sub" style="margin:0">No players or teams match that search.</p></section>') : '<section class="ua-card"><h2>No teams in ' + esc(s.name) + ' yet</h2><p class="ua-sub">Teams show here once they\'re picked in the Season creator.</p></section>');
     var qi = document.getElementById('rc-q'), tm;
     if (qi) qi.oninput = function () { clearTimeout(tm); tm = setTimeout(function () { R.q = qi.value; var pos = qi.selectionStart; rostersPage().then(function () { var n = document.getElementById('rc-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); }, 200); };
