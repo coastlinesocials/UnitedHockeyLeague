@@ -211,7 +211,36 @@
     host.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { X.kind = b.getAttribute('data-k'); transactionsPage(); }; });
   }
 
+  // ---------- Draft board ----------
+  var DB = { timer: null };
+  async function draftPage() {
+    var host = U.appHost(); host.classList.add('lg-wide');
+    if (!L.sid) await loadSeasons();
+    var s = season();
+    if (!s) { host.innerHTML = '<div class="rc-top"><span class="rc-tl"><span class="rc-k">UHL · NHL</span><h1>Draft board</h1></span></div>'; var box = document.createElement('div'); host.appendChild(box); return noSeason(box, 'The draft board and picks'); }
+    var dr = await sb.from('drafts').select('*').eq('season_id', s.id).order('id', { ascending: false }).limit(1);
+    var d = (dr.data || [])[0];
+    var tr = await sb.from('teams').select('id, name, abbr').eq('season_id', s.id); var by = {}; (tr.data || []).forEach(function (t) { by[t.id] = t; });
+    var picks = [];
+    if (d) { var pr = await sb.from('draft_picks').select('*, profiles!draft_picks_user_id_fkey(id, gamertag, primary_pos, avatar_url)').eq('draft_id', d.id).order('overall'); picks = pr.data || []; await loadCareers(picks.map(function (p) { return p.user_id; }).filter(Boolean)); }
+    var head = '<div class="rc-top"><span class="rc-tl"><span class="rc-k">UHL · NHL · ' + esc(s.name.toUpperCase()) + '</span><h1>' + (d ? esc(d.name) : 'Draft board') + '</h1><span class="rc-sub">' + (d ? (d.status === 'live' ? 'Live now. This board updates on its own.' : d.status === 'paused' ? 'Paused by staff.' : d.status === 'done' ? 'Complete.' : 'The order is set. Picks show here on draft night.') : 'The draft order shows here once staff set it.') + '</span></span>' + (d ? '<span class="ua-badge' + (d.status === 'live' ? '' : ' off') + ' db-st">' + (d.status === 'setup' ? 'UPCOMING' : d.status.toUpperCase()) + '</span>' : '') + '</div>';
+    if (!d) { host.innerHTML = seasonBar(draftPage) + head + '<section class="ua-card"><p class="ua-sub" style="margin:0">Draft eligible players are on <a class="ua-link" href="freeagents.html">Free agents</a>.</p></section>'; return; }
+    var cur = picks.filter(function (p) { return p.overall === d.current_overall; })[0], ct = cur ? by[cur.team_id] || {} : {};
+    var last = picks.filter(function (p) { return p.user_id; }).sort(function (a, b) { return new Date(b.picked_at) - new Date(a.picked_at); })[0];
+    var rounds = {}; picks.forEach(function (p) { (rounds[p.round] = rounds[p.round] || []).push(p); });
+    host.innerHTML = seasonBar(draftPage) + head +
+      ((cur && d.status !== 'done') || last ? '<div class="db-now">' + (cur && d.status !== 'done' ? '<div class="db-clock">' + logo(ct.name, 52) + '<span><span class="ua-lbl">ON THE CLOCK</span><strong>' + esc(ct.name || '') + '</strong><small>Round ' + cur.round + ', pick ' + cur.pick + ' · ' + cur.overall + ' overall</small></span></div>' : '') +
+        (last ? '<div class="db-last"><span class="ua-lbl">LAST PICK</span><strong><a href="' + playerHref(last.user_id) + '">' + esc((last.profiles || {}).gamertag || '') + '</a></strong><small>' + esc((last.profiles || {}).primary_pos || '') + ' to the ' + esc((by[last.team_id] || {}).name || '') + ' · ' + last.overall + ' overall</small></div>' : '') + '</div>' : '') +
+      '<div class="db-grid">' + Object.keys(rounds).map(function (r) {
+        return '<section class="db-round"><span class="db-rh">ROUND ' + r + '</span>' + rounds[r].map(function (p) { var t = by[p.team_id] || {}, pl = p.profiles;
+          return '<div class="db-pick' + (cur && p.overall === cur.overall && d.status !== 'done' ? ' now' : '') + (pl ? ' done' : '') + '"><b>' + p.overall + '</b>' + logo(t.name, 22) + '<span class="db-who">' + (pl ? '<a href="' + playerHref(p.user_id) + '">' + esc(pl.gamertag) + '</a><small>' + esc(pl.primary_pos || '') + ' · ' + esc(t.abbr || '') + '</small>' : '<span>' + esc(t.name || '') + '</span><small>' + (p.original_team_id && p.original_team_id !== p.team_id ? 'via ' + esc((by[p.original_team_id] || {}).abbr || '') : (cur && p.overall === cur.overall && d.status !== 'done' ? 'On the clock' : '')) + '</small>') + '</span></div>'; }).join('') + '</section>';
+      }).join('') + '</div>';
+    clearTimeout(DB.timer);
+    if (d.status === 'live' || d.status === 'paused') DB.timer = setTimeout(function () { if (U.page() === 'draft.html') draftPage(); }, document.hidden ? 30000 : 10000);
+  }
+
   window.UHLPages = window.UHLPages || {};
+  window.UHLPages['draft.html'] = draftPage;
   window.UHLPages['rosters.html'] = rostersPage;
   window.UHLPages['team.html'] = teamPage;
   window.UHLPages['freeagents.html'] = freeAgentsPage;

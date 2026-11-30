@@ -726,6 +726,96 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 /* Staff panel links only show for staff */
 body:not(.uhl-is-staff) .uhl-fc a[href="admin.html"],body:not(.uhl-is-staff) .uhl-dg a[href="admin.html"]{display:none}
 </style>
+<style>
+/* Draft control and board */
+.dc-order{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:o}
+.dc-order li{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--uhl-line);border-radius:10px;counter-increment:o}
+.dc-order li::before{content:counter(o);font:800 18px/1 'Barlow Condensed',sans-serif;width:22px;color:var(--uhl-muted)}
+.dc-order li>span:not(.ss-logo){flex:1;font-weight:600}
+.dc-order .ua-btn.small{height:30px;width:34px;padding:0}
+.dc-board,.db-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-items:start}
+.dc-round,.db-round{display:flex;flex-direction:column;border:1px solid var(--uhl-line);border-radius:12px;overflow:hidden;background:var(--uhl-menu)}
+.dc-rh,.db-rh{font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--uhl-muted);padding:7px 12px;background:var(--uhl-soft);border-bottom:1px solid var(--uhl-line)}
+.dc-pick,.db-pick{display:grid;grid-template-columns:28px 24px minmax(0,1fr);gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--uhl-line);font-size:13px}
+.dc-pick{grid-template-columns:28px 22px 48px minmax(0,1fr)}
+.dc-pick:last-child,.db-pick:last-child{border-bottom:none}
+.dc-pick b,.db-pick b{font:800 15px/1 'Barlow Condensed',sans-serif;color:var(--uhl-muted)}
+.dc-t{display:flex;flex-direction:column;font-weight:700;font-size:12px;line-height:1.1}
+.dc-t small,.dc-p small,.db-who small{font-size:10.5px;color:var(--uhl-muted);font-weight:500}
+.dc-p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.dc-p em{font-style:normal;color:var(--uhl-accent);font-weight:700}
+.dc-pick.now,.db-pick.now{background:rgba(91,180,240,.14);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.db-who{display:flex;flex-direction:column;min-width:0}
+.db-who a,.db-who>span{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;text-decoration:none}
+.db-pick:not(.done) .db-who>span{font-weight:500;color:var(--uhl-muted)}
+.dc-clock,.db-clock{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--uhl-soft);border:1px solid var(--uhl-line)}
+.dc-clock span,.db-clock span,.db-last{display:flex;flex-direction:column;min-width:0}
+.dc-clock strong,.db-clock strong,.db-last strong{font:800 24px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.dc-clock small,.db-clock small,.db-last small{color:var(--uhl-muted);font-size:13px}
+.dc-clock.mine{background:rgba(93,211,158,.16);border-color:rgba(93,211,158,.6)}
+.db-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+.db-last{padding:14px 16px;border-radius:14px;border:1px solid var(--uhl-line);background:var(--uhl-menu)}
+.db-last a{color:inherit}
+.db-st{align-self:flex-end}
+.dc-pool{display:flex;flex-direction:column;max-height:560px;overflow:auto}
+/* Bidding and trades (staff) */
+.bc-player{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--uhl-line)}
+.bc-player .ua-who{flex:0 0 220px}
+.bc-bids{display:flex;gap:6px;flex-wrap:wrap}
+.bc-bid{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--uhl-line);font-size:12.5px}
+.bc-bid.top{border-color:var(--uhl-accent)}
+.bc-bid.won{background:rgba(93,211,158,.16);border-color:rgba(93,211,158,.6)}
+.bc-bid.lost{opacity:.55}
+.tr-sides{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:start}
+.tr-side{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;background:var(--uhl-soft);min-width:0}
+.tr-h{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--uhl-muted);text-transform:uppercase}
+.tr-it{font-weight:600;font-size:14px}
+.tr-it small{color:var(--uhl-muted);font-weight:500}
+.tr-x{align-self:center;font-size:20px;color:var(--uhl-muted)}
+.tr-card{gap:14px}
+.rq-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rq-act input{height:34px;width:160px}
+.tx-k{font-size:10px;letter-spacing:.1em;color:var(--uhl-accent);margin-right:6px}
+@media (max-width:600px){.tr-sides{grid-template-columns:1fr}.tr-x{justify-self:center;transform:rotate(90deg)}}
+/* Manager hub */
+.mg-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-top:8px}
+.mg-head .rc-tl{flex:1;min-width:0}
+.mg-pickers{display:flex;gap:8px;flex-wrap:wrap}
+.mg-pickers select{height:42px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;font-weight:700;padding:0 12px}
+.mg-tabs{display:flex;gap:4px;border-bottom:1px solid var(--uhl-line);overflow-x:auto}
+.mg-tabs button{height:44px;padding:0 16px;border:none;background:transparent;font:inherit;font-weight:700;color:var(--uhl-muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.mg-tabs button[aria-selected=true]{color:var(--uhl-ink);border-bottom-color:var(--uhl-accent)}
+.mg-table td{vertical-align:middle}
+.mg-req{display:inline-flex;gap:6px;align-items:center}
+.mg-req select,.mg-req input{height:34px;border-radius:8px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;font-size:13px;padding:0 8px}
+.mg-req input{width:140px}
+.mg-picks{display:flex;flex-wrap:wrap;gap:8px}
+.mg-pick{display:flex;flex-direction:column;min-width:86px;padding:8px 10px;border-radius:10px;border:1px solid var(--uhl-line);background:var(--uhl-menu)}
+.mg-pick b{font:800 20px/1 'Barlow Condensed',sans-serif}
+.mg-pick small{font-size:11px;color:var(--uhl-muted)}
+.mg-pick em{font-style:normal;font-size:12px;font-weight:700;margin-top:2px}
+.mg-pick.done{opacity:.7}
+.mg-pick.now{border-color:var(--uhl-accent);box-shadow:0 0 0 1px var(--uhl-accent)}
+.mg-bidrow{flex-wrap:wrap}
+.mg-bidf{display:flex;gap:6px;align-items:center;margin-left:auto}
+.mg-bidf input{height:34px;width:110px;border-radius:8px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;padding:0 8px}
+.mg-bidf select{height:34px;border-radius:8px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit}
+.mg-build{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
+.mg-build>div{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;background:var(--uhl-soft);min-width:0}
+.mg-chk{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:4px 0;cursor:pointer}
+.mg-chk small{color:var(--uhl-muted);font-weight:500}
+.mg-tr{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px solid var(--uhl-line)}
+.mg-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:760px){.mg-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+.dc-pool .ua-hrow>.ua-btn,.mg-bidrow .mg-bidf{margin-left:auto}
+.mg-head h1{margin:0;font:800 clamp(34px,5vw,46px)/1 'Barlow Condensed',sans-serif}
+</style>
+<style>
+[hidden]{display:none!important}
+.uhl-av-i{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:10px;font-weight:800;letter-spacing:.02em}
+</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
@@ -1076,9 +1166,11 @@ class Component extends DCLogic {
 <script src="staff-season.js"></script>
 <script src="staff-rosters.js"></script>
 <script src="staff-discipline.js"></script>
+<script src="staff-ops.js"></script>
 <script src="profiles.js"></script>
 <script src="notes.js"></script>
 <script src="league.js"></script>
+<script src="manager.js"></script>
 <script src="staff-panel.js"></script>
 </body>
 </html>

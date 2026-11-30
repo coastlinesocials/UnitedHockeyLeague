@@ -39,6 +39,7 @@
     var r = await sb.from('staff').select('role').eq('user_id', session.user.id).maybeSingle();
     UHL.role = r.data ? r.data.role : null;
     try { var bn = await sb.from('bans').select('reason').eq('user_id', session.user.id).maybeSingle(); UHL.banned = bn.data || null; } catch (e) { UHL.banned = null; }
+    try { var ts = await sb.from('team_staff').select('id').eq('user_id', session.user.id).limit(1); UHL.mgmt = !!(ts.data && ts.data.length); } catch (e) { UHL.mgmt = false; }
   }
 
   // ---------- header account menu ----------
@@ -53,9 +54,10 @@
       var p = UHL.profile || {};
       var name = p.gamertag || p.discord_name || 'My UHL';
       var items = [['My account', 'account.html', 'Your profile and Season 9 signup'], ['Apply', 'apply.html', 'Own, GM or join the staff'], ['Help and tickets', 'support.html', 'Questions, disputes and bug reports']];
+      if (UHL.mgmt) items.splice(1, 0, ['Manager hub', 'manager.html', 'Run your team: roster, draft, bids, trades']);
       if (UHL.role) items.push(['Staff panel', 'admin.html', ROLE_NAME[UHL.role] || 'League staff']);
       host.innerHTML = '<button type="button" class="uhl-me" data-dd="ddme" aria-expanded="false">' +
-        (p.avatar_url ? '<img class="uhl-av" src="' + esc(p.avatar_url) + '" alt="">' : '') + '<span>' + esc(name) + '</span>' +
+        (p.avatar_url ? '<img class="uhl-av" src="' + esc(p.avatar_url) + '" alt="">' : '<b class="uhl-av uhl-av-i" aria-hidden="true">' + esc(name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'ME') + '</b>') + '<span>' + esc(name) + '</span>' +
         '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' +
         '<div class="uhl-dd right" id="ddme" hidden>' + items.map(function (c) { return '<a href="' + c[1] + '"><strong>' + esc(c[0]) + '</strong><span>' + esc(c[2]) + '</span></a>'; }).join('') +
         '<a href="#" id="uhl-logout"><strong>Log out</strong><span>' + esc(p.discord_name || '') + '</span></a></div>';
@@ -495,6 +497,7 @@
   async function loadStaff() {
     var se = await sb.from('seasons').select('*').order('created_at', { ascending: false });
     staff.seasons = se.data || [];
+    if (!staff.restored) { staff.restored = 1; try { var ss0 = sessionStorage.getItem('uhl-sp-season'); if (ss0) staff.season = ss0; } catch (e) {} }
     if (staff.seasons.length && !staff.seasons.some(function (x) { return x.id === staff.season; })) staff.season = (staff.seasons.filter(function (x) { return !x.is_test; })[0] || staff.seasons[0]).id;
     var r = await sb.from('signups').select('*, profiles(gamertag, discord_name, discord_id, discord_created, avatar_url, platform, primary_pos, secondary_pos, timezone)').eq('season_id', staff.season).order('created_at', { ascending: true });
     staff.err = r.error ? r.error.message : '';

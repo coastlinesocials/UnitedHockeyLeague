@@ -644,3 +644,34 @@ as $$
   where s.user_id = (select auth.uid()) order by se.created_at desc, t.name
 $$;
 grant execute on function public.my_teams() to authenticated;
+
+-- Who can be bid on in a window
+create function public.bid_pool(wid bigint)
+returns table (user_id uuid, gamertag text, avatar_url text, platform text, primary_pos text, secondary_pos text[], nights text[])
+language sql stable security definer set search_path = ''
+as $$
+  select p.id, p.gamertag, p.avatar_url, p.platform, p.primary_pos, p.secondary_pos, s.nights
+  from public.bid_windows w
+  join public.seasons se on se.id = w.season_id
+  join public.profiles p on true
+  left join public.signups s on s.season_id = w.season_id and s.user_id = p.id
+  where w.id = wid and public.season_visible(w.season_id)
+    and (s.status = 'bidding_eligible' or (se.is_test and p.gamertag is not null))
+    and not exists (select 1 from public.bans b where b.user_id = p.id)
+    and not exists (select 1 from public.roster_spots r where r.season_id = w.season_id and r.user_id = p.id)
+  order by p.gamertag limit 500
+$$;
+grant execute on function public.bid_pool(bigint) to authenticated;
+
+-- Team management can always see their own season, its teams, management and rosters, even before it's published
+drop policy "Seasons are public, test seasons are staff only" on public.seasons;
+create policy "Seasons: public, test seasons for staff and their teams" on public.seasons for select to anon, authenticated
+  using (not is_test or public.my_staff_role() is not null
+         or exists (select 1 from public.team_staff s join public.teams t on t.id = s.team_id where t.season_id = seasons.id and s.user_id = (select auth.uid())));
+drop policy "Teams are public once published, staff see all" on public.teams;
+create policy "Teams follow their season" on public.teams for select to anon, authenticated using (public.season_visible(season_id));
+drop policy "Management is public once published, staff see all" on public.team_staff;
+create policy "Management follows its season" on public.team_staff for select to anon, authenticated
+  using (user_id = (select auth.uid()) or exists (select 1 from public.teams t where t.id = team_id and public.season_visible(t.season_id)));
+drop policy "Rosters are public once published, staff see all" on public.roster_spots;
+create policy "Rosters follow their season" on public.roster_spots for select to anon, authenticated using (public.season_visible(season_id));

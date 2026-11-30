@@ -22,10 +22,11 @@
       ['positions', 'Position changes', ALL, 'positions', 'Positions lock at signup. Approve or decline change requests.'],
       ['claims', 'Profile claims', ALL, 'claims', 'Returning players asking to be linked to their old UHL history.']]],
     ['TRANSACTIONS', [
-      ['trades', 'Trade review', SUPPORT, null, 'Trades submitted by teams. Nothing processes or posts until you approve.'],
-      ['draftc', 'Draft control', SUPPORT, null, 'Start, pause and fix the draft, set the clock, and decide who is eligible.'],
-      ['biddingc', 'Bidding control', SUPPORT, null, 'Open and close bidding windows, set the rules and approve results.'],
-      ['transactions', 'Transactions', SUPPORT, null, 'Every signing, trade, call up and release, in one log.']]],
+      ['trades', 'Trade review', SUPPORT, 'tradesc', 'Trades between teams. With staff approval on, nothing moves until leadership approves.'],
+      ['rosterreq', 'Roster requests', SUPPORT, 'rreqc', 'Release, IR, activation and training camp requests from team management.'],
+      ['draftc', 'Draft control', SUPPORT, 'draftcc', 'Set the order, start the draft, pick for a team, undo, skip and finish.'],
+      ['biddingc', 'Bidding control', SUPPORT, 'bidc', 'Open a bidding window, see every bid, close it and sign the winners.'],
+      ['transactions', 'Transactions', SUPPORT, 'txc', 'Every signing, pick, trade, release and front office move, in one log.']]],
     ['GAME NIGHT', [
       ['games', 'Game results', SUPPORT, null, 'Confirm finals, fix imports and settle disputes. Stats lock rules apply.']]],
     ['PLAYERS AND SAFETY', [
@@ -45,12 +46,13 @@
   try { P.view = sessionStorage.getItem('uhl-sp-view') || 'overview'; } catch (e) {}
 
   function counts() {
-    var st = U.staff || {}, more = window.UHLStaffCounts ? window.UHLStaffCounts() : {};
+    var st = U.staff || {}, more = window.UHLStaffCounts ? window.UHLStaffCounts() : {}, ops = window.UHLStaffCountsOps ? window.UHLStaffCountsOps() : {};
     return {
       signups: (st.rows || []).filter(function (r) { return r.status === 'pending'; }).length,
       positions: (st.preqs || []).filter(function (r) { return r.status === 'pending'; }).length,
       claims: (st.claims || []).filter(function (r) { return r.status === 'pending'; }).length,
-      support: more.tickets || 0, apps: more.apps || 0, security: more.security || 0
+      support: more.tickets || 0, apps: more.apps || 0, security: more.security || 0,
+      trades: ops.trades || 0, rosterreq: ops.rosterreq || 0
     };
   }
   function item(id) { return ALLITEMS.filter(function (i) { return i[0] === id; })[0]; }
@@ -87,6 +89,8 @@
     if (can('support') && more.oldTickets) urgent.push([more.oldTickets + (more.oldTickets === 1 ? ' ticket has' : ' tickets have') + ' waited over a day', 'Players are waiting on a staff reply', 'Open tickets', 'support']);
     if (can('apps') && c.apps) review.push([c.apps + ' new ' + (c.apps === 1 ? 'application' : 'applications'), 'Management and staff applications from the Apply page', 'Open applications', 'apps']);
     if (can('support') && c.support) review.push([c.support + ' support ' + (c.support === 1 ? 'ticket needs' : 'tickets need') + ' a reply', 'Questions, disputes and reports', 'Open tickets', 'support']);
+    if (can('trades') && c.trades) review.push([c.trades + (c.trades === 1 ? ' trade is' : ' trades are') + ' waiting on approval', 'Both teams agreed; nothing moves until leadership approves', 'Review trades', 'trades']);
+    if (can('rosterreq') && c.rosterreq) review.push([c.rosterreq + ' roster ' + (c.rosterreq === 1 ? 'request' : 'requests'), 'Releases, IR and camp moves asked for by team management', 'Review', 'rosterreq']);
     if (c.claims) review.push([c.claims + ' profile ' + (c.claims === 1 ? 'claim' : 'claims') + ' to check', 'Players asking to be linked to their S1 to S8 history', 'Review claims', 'claims']);
     if (c.positions) review.push([c.positions + ' position change ' + (c.positions === 1 ? 'request' : 'requests'), 'Players asking to change positions they locked at signup', 'Review', 'positions']);
     if (c.signups) review.push([c.signups + ' ' + (c.signups === 1 ? 'signup' : 'signups') + ' pending review', 'Mark players draft or bidding eligible', 'Open signups', 'signups']);
@@ -95,7 +99,7 @@
     if (season) coming.push([season.name + ' signups are ' + (season.signups_open ? 'open' : 'closed'), live + ' players signed up so far', 'View signups', 'signups']);
     var nTeams = (window.UHLSeasonTeams ? window.UHLSeasonTeams() : 0);
     if (can('season')) coming.push([nTeams ? nTeams + ' teams set for ' + (season ? season.name : 'the season') : 'No teams picked for ' + (season ? season.name : 'the season') + ' yet', nTeams ? 'Assign owners, GMs and AGMs next' : 'Pick the franchises in the Season creator', nTeams ? 'Teams and management' : 'Season creator', nTeams ? 'teams' : 'season']);
-    coming.push(['Season 9 targets a late January 2027 start', 'Schedule, rosters and the draft come next on the build list', '', '']);
+    coming.push(['Season 9 targets a late January 2027 start', 'The schedule creator comes next on the build list', '', '']);
     var n = urgent.length + review.length;
     var block = function (title, cls, rows) {
       if (!rows.length) return '';
@@ -143,13 +147,22 @@
     var f = $('sp-find');
     if (f) f.oninput = function () { P.q = f.value; var pos = f.selectionStart; render(); var nf = $('sp-find'); nf.focus(); nf.setSelectionRange(pos, pos); };
     var s = $('sp-season');
-    if (s) s.onchange = async function () { U.staff.season = s.value; await U.loadStaff(); render(); };
+    if (s) s.onchange = async function () { U.staff.season = s.value; try { sessionStorage.setItem('uhl-sp-season', s.value); } catch (e) {} await U.loadStaff(); render(); };
   }
-  function go(v) { P.view = v; P.q = ''; try { sessionStorage.setItem('uhl-sp-view', v); } catch (e) {} render(); var m = $('sp-main'); if (m && window.innerWidth < 900) m.scrollIntoView({ block: 'start' }); }
+  async function go(v) {
+    P.view = v; P.q = ''; try { sessionStorage.setItem('uhl-sp-view', v); } catch (e) {}
+    // Fresh data every time a tool is opened, so new requests, trades and tickets show up
+    var i = item(v), t = i && i[3] && (window.UHLStaffTabs || []).filter(function (x) { return x.id === i[3]; })[0];
+    if (t && t.load) { try { await t.load(); } catch (e) { console.error(e); } }
+    if (P.view !== v) return;
+    render(); var m = $('sp-main'); if (m && window.innerWidth < 900) m.scrollIntoView({ block: 'start' });
+  }
 
   window.UHLStaffMain = function () { return $('sp-tool'); };
   window.UHLStaffGo = go;
   window.UHLStaffRefresh = render;
+  // Redraw just the sidebar (counts) without touching the open tool
+  window.UHLStaffSidebarRefresh = function () { var old = U.appHost().querySelector('.sp-side'); if (!old) return; var tmp = document.createElement('div'); tmp.innerHTML = sidebar(); old.replaceWith(tmp.firstChild); wire(); };
   window.UHLPages = window.UHLPages || {};
   window.UHLPages['admin.html'] = async function () { render(); };
 })();
