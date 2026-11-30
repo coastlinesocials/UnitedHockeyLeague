@@ -1,5 +1,6 @@
 import { ChannelType, type Guild } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { transactionEmbed } from './embeds.js';
 import { config } from './config.js';
 const registrationRole='841370495478792212';
 export async function reconcileRegistration(guild:Guild,db:SupabaseClient,enabled:boolean){
@@ -37,7 +38,7 @@ export async function deliverLeagueEvent(guild:Guild,db:SupabaseClient,channelId
   const event=data?.[0];if(!event)return;
   let status='failed',result='Delivery blocked';
   try{
-    const embed={title:String(event.title).slice(0,256),description:String(event.body).slice(0,4000),color:0x5bb4f0};
+    const embed=event.kind==='transaction'?transactionEmbed(String(event.title),String(event.body),event.presentation,event.created_at):{title:String(event.title).slice(0,256),description:String(event.body).slice(0,4000),color:0x5bb4f0};
     if(event.kind==='dm'){
       const member=await guild.members.fetch(event.recipient);
       if(member.user.bot)throw new Error('Recipient is a bot');
