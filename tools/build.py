@@ -21,7 +21,7 @@ COMING = {
   'Lineup': ('LEAGUE', 'Lineups', 'Tap the positions you can play; your GM sets the lines.', ['Players pick which games and positions they can play', 'Your own team sees its lines right away; other teams see them 24 hours before puck drop']),
   'Game': ('LEAGUE', 'Game center', 'Previews, lineups and box scores for every game.', ['Past seasons\' box scores are already up in the Season archive']),
   'Manager': ('MY UHL', 'Manager hub', 'Trades, bids, the draft and lineups for team management.', ['Opens for owners and GMs once teams are set']),
-  'Rules': ('RULES', 'Rulebook', 'The full Season 9 rulebook is on its way.', ['Game nights are Monday, Tuesday and Wednesday at 10:30 and 11:00 PM ET', 'Lineups: your own players see them right away; other teams see them 24 hours before puck drop. Lineups lock at puck drop', 'Stats pulled from EA are final the moment they come in. Stats entered by hand or from screenshots can be fixed by the submitting manager for 12 hours, then lock', 'Wrong number after that? Flag a dispute and staff will review it']),
+  'Rules': ('RULES', 'Rulebook', 'The Season 9 rulebook is being rewritten and will be posted here before the season.', []),
   'Discipline': ('RULES', 'Discipline log', 'Suspensions, warnings and fines.', ['Nothing to report. Keep it that way']),
   'Notifications': ('MY UHL', 'Notifications', 'Game times, offers, trades and replies.', ['Arrives with the season, along with Discord DMs from the UHL bot']),
 }
@@ -55,8 +55,8 @@ def coming(kick, title, sub, items, key):
     extra = '<a href="franchises.html" style="height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); color: var(--text); display: inline-flex; align-items: center; font-weight: 700">Franchise history</a>' if key == 'Team' else '<a href="records.html" style="height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); color: var(--text); display: inline-flex; align-items: center; font-weight: 700">Browse UHL history</a>'
     inner = ('<section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 16px">'
       '<span style="align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .12em; padding: 6px 10px; border-radius: 8px; background: var(--surface2); color: var(--accent)">COMING WITH SEASON 9</span>'
-      f'<h2 style="margin: 0; font-family: \'Barlow Condensed\', sans-serif; font-size: 26px; text-transform: uppercase; letter-spacing: .02em">{known}</h2>'
-      f'<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5">{lis}</ul>'
+      + (f'<h2 style="margin: 0; font-family: \'Barlow Condensed\', sans-serif; font-size: 26px; text-transform: uppercase; letter-spacing: .02em">{known}</h2>'
+      f'<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5">{lis}</ul>' if items else '') +
       '<div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px">'
       '<a href="account.html" style="height: 44px; padding: 0 16px; border-radius: 11px; background: var(--accent); color: var(--accentInk); display: inline-flex; align-items: center; font-weight: 700">Sign up for Season 9</a>'
       f'{extra}</div></section>')
@@ -86,7 +86,7 @@ def emit(src_text, out_path, title, live):
         xdc = xdc[:fm[-1].start()] + '\n' + xdc[fm[-1].end():]
     assert '</script' not in xdc
     pre = '<script>window.UHL_LIVE = true;</script>\n' if live else ''
-    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
+    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-season.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
     desc = '<meta name="description" content="The United Hockey League: EA NHL 6v6 on Xbox and PlayStation. Season 9 signups are open.">\n<link rel="icon" href="logo.jpg">\n' if live else ''
     doc = f'''<!doctype html>
 <html lang="en">
@@ -134,6 +134,7 @@ def build_live():
     shutil.copy(os.path.join(ROOT, 'src/live/live.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/live-more.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-panel.js'), out)
+    shutil.copy(os.path.join(ROOT, 'src/live/staff-season.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/ea-test.html'), out)  # hidden EA connection test
     for key, fn in PAGES.items():
         if key in REAL:

@@ -11,12 +11,12 @@
     ['', [['overview', 'Overview', ALL, 'overview', 'Everything that needs a staff decision, in one place.']]],
     ['SEASON', [
       ['signups', 'Season signups', ALL, 'signups', 'Everyone signed up for the season: positions, nights, status and spreadsheet download.'],
-      ['season', 'Season creator', LEAD, null, 'Set up a new season step by step. Nothing is public until you publish.'],
+      ['season', 'Season creator', LEAD, 'seasonc', 'Set up a new season step by step. Nothing is public until you publish.'],
       ['schedule', 'Schedule creator', LEAD, null, 'Set the weeks, nights and weighting, generate, then fix conflicts.'],
       ['playoffs', 'Playoffs and bracket', LEAD, null, 'Set the format and series, build the bracket from standings, then publish it.'],
-      ['settings', 'League settings', LEAD, null, 'Turn league rules on and off without touching code.']]],
+      ['settings', 'League settings', LEAD, 'settings', 'Turn league rules on and off without touching code.']]],
     ['TEAMS AND PLAYERS', [
-      ['teams', 'Teams and management', LEAD, null, 'Assign owners, GMs and AGMs, and set each team\'s EA club name.'],
+      ['teams', 'Teams and management', LEAD, 'teamsc', 'Assign owners, GMs and AGMs, and set each team\'s EA club name.'],
       ['rosters', 'Rosters', SUPPORT, null, 'Add players to any team, adjust contracts and fix mistakes, all logged.'],
       ['players', 'Player manager', SUPPORT, null, 'Edit any player: details, positions, contracts, history and discipline. Stats are read only.'],
       ['positions', 'Position changes', ALL, 'positions', 'Positions lock at signup. Approve or decline change requests.'],
@@ -92,7 +92,9 @@
     var season = (st.seasons || []).filter(function (s) { return s.id === st.season; })[0];
     var live = (st.rows || []).filter(function (r) { return r.status !== 'withdrawn'; }).length;
     if (season) coming.push([season.name + ' signups are ' + (season.signups_open ? 'open' : 'closed'), live + ' players signed up so far', 'View signups', 'signups']);
-    coming.push(['Season 9 targets a late January 2027 start', 'Season creator, schedule, teams and rosters come next on the build list', '', '']);
+    var nTeams = (window.UHLSeasonTeams ? window.UHLSeasonTeams() : 0);
+    if (can('season')) coming.push([nTeams ? nTeams + ' teams set for ' + (season ? season.name : 'the season') : 'No teams picked for ' + (season ? season.name : 'the season') + ' yet', nTeams ? 'Assign owners, GMs and AGMs next' : 'Pick the franchises in the Season creator', nTeams ? 'Teams and management' : 'Season creator', nTeams ? 'teams' : 'season']);
+    coming.push(['Season 9 targets a late January 2027 start', 'Schedule, rosters and the draft come next on the build list', '', '']);
     var n = urgent.length + review.length;
     var block = function (title, cls, rows) {
       if (!rows.length) return '';
@@ -145,6 +147,7 @@
   function go(v) { P.view = v; P.q = ''; try { sessionStorage.setItem('uhl-sp-view', v); } catch (e) {} render(); var m = $('sp-main'); if (m && window.innerWidth < 900) m.scrollIntoView({ block: 'start' }); }
 
   window.UHLStaffMain = function () { return $('sp-tool'); };
+  window.UHLStaffGo = go;
   window.UHLStaffRefresh = render;
   window.UHLPages = window.UHLPages || {};
   window.UHLPages['admin.html'] = async function () { render(); };

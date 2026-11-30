@@ -371,6 +371,45 @@ a.uhl-live-bar i{font-style:normal}
 .sp-gh span:first-child{text-align:left}
 .sp-tool>.ua-card:first-child>.ua-head>h2,.sp-tool>#ua-tabbody>.ua-card:first-child>.ua-head>h2{display:none}
 </style>
+<style>
+/* season creator, settings, teams */
+.ss-logo{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.ss-logo img,.ss-logo svg{display:block}
+.ss-time{display:inline-flex;gap:4px;align-items:center}
+.ua .ss-time input{height:40px;width:130px}
+.ss-div{display:flex;flex-direction:column;gap:8px}
+.ss-teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.ss-team{position:relative;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-soft);cursor:pointer;font-size:14px;font-weight:600}
+.ss-team input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.ss-team.on{border-color:var(--uhl-accent);background:var(--uhl-menu);box-shadow:inset 0 0 0 1px var(--uhl-accent)}
+.ss-team:not(.on){opacity:.65}
+.ss-tog{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--uhl-line);cursor:pointer;position:relative}
+.ss-tog span{display:flex;flex-direction:column}.ss-tog small{font-size:12.5px;color:var(--uhl-muted)}
+.ss-tog input{position:absolute;opacity:0;width:44px;height:26px;right:0;margin:0;cursor:pointer;z-index:1}
+.ss-tog i{width:44px;height:26px;border-radius:13px;background:var(--uhl-line);position:relative;flex-shrink:0;transition:background .15s}
+.ss-tog i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.ss-tog input:checked+i{background:var(--uhl-accent)}.ss-tog input:checked+i::after{transform:translateX(18px)}
+.ss-tog input:focus-visible+i{outline:3px solid rgba(91,180,240,.5);outline-offset:2px}
+.ss-trow{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px solid var(--uhl-line)}
+.ss-thead{display:flex;align-items:center;gap:12px}
+.ss-thead>span{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}.ss-thead small{font-size:12.5px;color:var(--uhl-muted)}
+.ss-mgmt{display:flex;gap:8px 18px;flex-wrap:wrap}
+.ss-slot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px}
+.ss-slot em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--uhl-muted)}
+.ss-person{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;background:var(--uhl-soft);font-weight:600}
+.ss-person img{width:20px;height:20px;border-radius:50%}
+.ss-person button{border:none;background:transparent;color:var(--uhl-muted);cursor:pointer;font:inherit;font-weight:800;padding:0 2px}
+.ss-edit{display:flex;flex-direction:column;gap:14px;padding:14px;border-radius:12px;background:var(--uhl-soft)}
+.ss-edit input,.ss-edit select{background:var(--uhl-menu)}
+.ss-add{display:flex;gap:8px}.ua .ss-add input{flex:1 1 auto;width:auto}.ua .ss-add select{width:110px}
+.ss-done{text-decoration:line-through;opacity:.6}
+.ss-log{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--uhl-line);font-size:13.5px}.ss-log small{color:var(--uhl-muted);white-space:nowrap}
+</style>
+<style>
+.ua input[type=date],.ua input[type=time]{box-sizing:border-box;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-soft);color:var(--uhl-ink);font:inherit;width:100%}
+.ss-thead>.ss-logo{flex:0 0 auto}
+.ss-thead>span:not(.ss-logo){display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
+</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
@@ -718,6 +757,7 @@ class Component extends DCLogic {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="live.js"></script>
 <script src="live-more.js"></script>
+<script src="staff-season.js"></script>
 <script src="staff-panel.js"></script>
 </body>
 </html>

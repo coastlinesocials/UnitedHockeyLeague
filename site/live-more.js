@@ -404,11 +404,11 @@
     return { apps: S.apps.filter(function (a) { return a.status === 'new'; }).length, tickets: S.tickets.filter(function (x) { return x.status === 'open'; }).length,
       oldTickets: S.tickets.filter(function (x) { return x.status === 'open' && Date.now() - new Date(x.updated_at).getTime() > 86400000; }).length, security: S.seen.length ? sharedGroups().length : 0 };
   };
-  window.UHLStaffTabs = [
+  window.UHLStaffTabs = (window.UHLStaffTabs || []).concat([
     { id: 'apps', label: 'Applications', roles: LEAD, load: loadApps, count: function () { return S.apps.filter(function (a) { return a.status === 'new'; }).length; }, render: renderApps },
     { id: 'tickets', label: 'Tickets', roles: SUPPORT, load: loadTickets, count: function () { return S.tickets.filter(function (t) { return t.status === 'open'; }).length; }, render: renderTickets },
     { id: 'news', label: 'News', roles: POSTERS, load: loadStaffPosts, render: renderPosts },
     { id: 'roles', label: 'Staff and roles', roles: ALL, load: loadStaffRows, render: renderStaffRoles },
     { id: 'security', label: 'Security', roles: LEAD, load: loadSeen, count: function () { return sharedGroups().length; }, render: renderSecurity }
-  ];
+  ]);
 })();
