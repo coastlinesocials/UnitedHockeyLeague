@@ -574,6 +574,18 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 @media (max-width:520px){.pf-ev{grid-template-columns:70px 16px minmax(0,1fr);gap:8px}}
 </style>
 <style>.acc-hero.pf-hero .acc-in{padding-bottom:32px}</style>
+<style>
+#uhl-auth.nt-host{display:flex;align-items:center;gap:8px}
+.nt-ni{position:relative}
+.nt-empty{margin:0;padding:14px 16px;font-size:13px;color:var(--uhl-muted)}
+.nt-list{display:flex;flex-direction:column;border-top:1px solid var(--uhl-line)}
+.nt-list a{display:flex;flex-direction:column;gap:2px;padding:14px 4px 14px 16px;border-bottom:1px solid var(--uhl-line);text-decoration:none;color:inherit;position:relative}
+.nt-list a strong{font-weight:600}
+.nt-list a span{font-size:13px;color:var(--uhl-muted)}
+.nt-list a.new strong{font-weight:800}
+.nt-list a.new::before{content:"";position:absolute;left:2px;top:21px;width:7px;height:7px;border-radius:50%;background:var(--uhl-accent)}
+</style>
+<style>@media (max-width:640px){#ddbell-live{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:100px;width:auto;max-width:none;transform:none}}</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
@@ -597,6 +609,7 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 <script src="staff-rosters.js"></script>
 <script src="staff-discipline.js"></script>
 <script src="profiles.js"></script>
+<script src="notes.js"></script>
 <script src="staff-panel.js"></script>
 </body>
 </html>

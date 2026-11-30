@@ -71,6 +71,7 @@
       var li = g.querySelector('.uhl-dli'); if (li) li.onclick = function (e) { e.preventDefault(); login(); };
       var lo = g.querySelector('.uhl-dlo'); if (lo) lo.onclick = async function (e) { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
     }
+    if (UHL.user && window.UHLBell) window.UHLBell(host);
   }
 
   // ---------- a host for page apps, outside the template so re-renders never wipe it ----------
