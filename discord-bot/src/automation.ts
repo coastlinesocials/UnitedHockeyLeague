@@ -1,6 +1,6 @@
 import { ChannelType, type Guild } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { transactionEmbed } from './embeds.js';
+import { transactionEmbeds } from './embeds.js';
 import { config } from './config.js';
 const registrationRole='841370495478792212';
 export async function reconcileRegistration(guild:Guild,db:SupabaseClient,enabled:boolean){
@@ -40,16 +40,16 @@ export async function deliverLeagueEvent(guild:Guild,db:SupabaseClient,channelId
   const event=data?.[0];if(!event)return;
   let status='failed',result='Delivery blocked';
   try{
-    const embed=event.kind==='transaction'?transactionEmbed(String(event.title),String(event.body),event.presentation,event.created_at):{title:String(event.title).slice(0,256),description:String(event.body).slice(0,4000),color:0x5bb4f0};
+    const embeds=event.kind==='transaction'?transactionEmbeds(String(event.title),String(event.body),event.presentation,event.created_at):[{title:String(event.title).slice(0,256),description:String(event.body).slice(0,4000),color:0x5bb4f0}];
     if(event.kind==='dm'){
       const member=await guild.members.fetch(event.recipient);
       if(member.user.bot)throw new Error('Recipient is a bot');
-      const msg=await member.send({embeds:[embed],allowedMentions:{parse:[]}});result=msg.id;
+      const msg=await member.send({embeds,allowedMentions:{parse:[]}});result=msg.id;
     }else{
       if(!channelId)throw new Error('No transaction channel configured');
       const channel=await guild.channels.fetch(channelId);
       if(!channel||(channel.type!==ChannelType.GuildText&&channel.type!==ChannelType.GuildAnnouncement))throw new Error('Invalid transaction channel');
-      const msg=await channel.send({embeds:[embed],allowedMentions:{parse:[]}});result=msg.id;
+      const msg=await channel.send({embeds,allowedMentions:{parse:[]}});result=msg.id;
     }
     status='sent';
   }catch(e){result=e instanceof Error?e.message.slice(0,300):'Delivery error';}
