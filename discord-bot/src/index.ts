@@ -1,5 +1,6 @@
 import { Client, Events, GatewayIntentBits } from 'discord.js';
 import { createClient } from '@supabase/supabase-js';
+import { startControl } from './control.js';
 import { config } from './config.js';
 
 const discord = new Client({ intents: [GatewayIntentBits.Guilds] });
@@ -13,7 +14,7 @@ discord.once(Events.ClientReady, async client => {
     const { error } = await database.from('seasons').select('id').limit(1);
     if (error) throw new Error('Supabase connectivity check failed: ' + error.code);
     console.info(`UHL bot connected to ${guild.name}; dry run: ${config.dryRun}`);
-    // Delivery and reconciliation workers will be registered after schema review.
+    startControl(guild, database);
   } catch (error) {
     console.error(error instanceof Error ? error.message : 'Startup check failed');
     client.destroy();

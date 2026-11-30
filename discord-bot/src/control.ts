@@ -1,0 +1,44 @@
+import { ChannelType, PermissionFlagsBits, type Guild } from 'discord.js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { config } from './config.js';
+
+export function startControl(guild: Guild, db: SupabaseClient) {
+  let busy = false;
+  let lastDiscovery = 0;
+  let channels: {id:string;name:string;sendable:boolean}[] = [];
+  let roles: {id:string;name:string;editable:boolean}[] = [];
+  async function tick() {
+    if (busy) return;
+    busy = true;
+    try {
+      if (Date.now()-lastDiscovery > 60000) {
+        const me = await guild.members.fetchMe();
+        const all = await guild.channels.fetch();
+        channels = all.filter(c => c !== null).map(c => ({id:c!.id,name:c!.name,sendable:(c!.type===ChannelType.GuildText || c!.type===ChannelType.GuildAnnouncement) && !!c!.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks])}));
+        roles = (await guild.roles.fetch()).map(r=>({id:r.id,name:r.name,editable:r.editable && !r.managed && r.id!==guild.id}));
+        lastDiscovery=Date.now();
+      }
+      const {error} = await db.from('discord_bot_state').upsert({id:true,heartbeat:new Date().toISOString(),dry_run:config.dryRun,channels,roles});
+      if(error) throw new Error('Heartbeat: '+error.code);
+      // Explicit staff messages are allowed only in the known test channel during dry run.
+      // No automatic roles or league events are enabled here.
+      const {data,error:claimError} = await db.rpc('discord_claim_message');
+      if(claimError) throw new Error('Queue: '+claimError.code);
+      const job = data?.[0];
+      if(!job) return;
+      let status='failed', result='Delivery blocked';
+      try {
+        if(config.dryRun && job.channel_id!=='1172590527070351401') throw new Error('Dry run permits test channel only');
+        const channel = await guild.channels.fetch(job.channel_id);
+        if(!channel || (channel.type!==ChannelType.GuildText && channel.type!==ChannelType.GuildAnnouncement)) throw new Error('Invalid channel');
+        const msg=await channel.send({embeds:[{title:job.title,description:job.body,color:0x5bb4f0}],allowedMentions:{parse:[]}});
+        status='sent';result=msg.id;
+      } catch(e) {result=e instanceof Error ? e.message.slice(0,300):'Unknown delivery error';}
+      const {error:finishError}=await db.rpc('discord_finish_message',{p_id:job.id,p_status:status,p_result:result});
+      if(finishError) console.error('Job completion failed; manual review needed',job.id,finishError.code);
+    } catch(e) {console.error('Discord control:',e instanceof Error?e.message:'Unknown error');}
+    finally {busy=false;}
+  }
+  void tick();
+  return setInterval(()=>void tick(),10000);
+}
