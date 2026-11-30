@@ -150,7 +150,7 @@
 
   // ---------------- Roster requests ----------------
   var R = { rows: [], teams: { by: {} } };
-  var RK = { release: 'Release', ir: 'Injured reserve', activate: 'Activate', camp: 'Move to training camp', other: 'Other' };
+  var RK = { release: 'Release from camp to free agency', ir: 'Injured reserve', activate: 'Activate', camp: 'Send to training camp (through waivers)', other: 'Other' };
   async function loadReqs() {
     R.teams = await teamsMap(U.staff.season);
     var ids = R.teams.list.map(function (t) { return t.id; }); R.rows = [];
@@ -178,7 +178,7 @@
     var by = W.teams.by, lead = isLead(), open = W.rows.filter(function (w) { return w.status === 'on'; }), done = W.rows.filter(function (w) { return w.status !== 'on'; });
     var due = open.filter(function (w) { return new Date(w.expires_at) <= Date.now(); }).length;
     el.innerHTML = flash(W) + '<section class="ua-card"><div class="ua-status"><h2>' + open.length + ' on waivers</h2><span class="ua-fine" style="margin-left:auto">' + due + ' ready to process</span></div>' +
-      '<p class="ua-sub" style="margin:0">Releases approved from roster requests go here for 24 hours (turn it off in League settings). Processing gives each player to the claiming team highest in priority with roster room; unclaimed players become free agents.</p>' +
+      '<p class="ua-sub" style="margin:0">Players moving from a roster to training camp sit here for 24 hours first (turn it off in League settings). Processing gives each player to the claiming team highest in priority with roster room; unclaimed players go to their own team\'s training camp.</p>' +
       '<div class="ua-actions"><button class="ua-btn" type="button" id="wv-proc"' + (due ? '' : ' disabled') + '>Process ' + due + ' ready</button><button class="ua-btn ghost" type="button" id="wv-all"' + (open.length ? '' : ' disabled') + '>Process all now</button></div>' +
       (open.length ? open.map(function (w) { var cl = W.claims.filter(function (c) { return c.waiver_id === w.id; }).map(function (c) { return (by[c.team_id] || {}).abbr; });
         return '<div class="ua-hrow">' + person(w.profiles) + '<span class="ds-what"><strong>From ' + esc((by[w.from_team] || {}).abbr || '?') + (w.contract_amount != null ? ' · ' + short(w.contract_amount) : '') + '</strong><small>' + (cl.length ? 'Claims: ' + esc(cl.join(', ')) : 'No claims yet') + ' · window ' + (new Date(w.expires_at) > Date.now() ? 'closes ' + when(w.expires_at) : 'closed') + '</small></span>' + (lead ? '<button class="ua-btn ghost small" type="button" data-wcan="' + w.id + '">Cancel, return to team</button>' : '') + '</div>'; }).join('') : '') + '</section>' +
