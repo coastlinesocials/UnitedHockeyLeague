@@ -205,6 +205,35 @@
   // ---------- My account: Season 9 signup ----------
   var acct = { season: null, signup: null, msg: '', err: '' };
 
+  var ROLE_T = { owner: 'Owner', gm: 'General Manager', agm: 'Assistant GM' };
+  async function myOffers() {
+    if (!UHL.user) return [];
+    try { var r = await sb.from('offers').select('id, role, note, created_at, teams(name, abbr, seasons(name))').eq('user_id', UHL.user.id).eq('status', 'pending').order('created_at'); return r.data || []; } catch (e) { return []; }
+  }
+  function offersCard() {
+    var list = acct.offers || [];
+    if (!list.length && !acct.offerMsg) return '';
+    var h = acct.offerMsg ? '<div class="ua-note' + (acct.offerBad ? ' bad' : '') + '">' + esc(acct.offerMsg) + '</div>' : '';
+    acct.offerMsg = ''; acct.offerBad = false;
+    return h + list.map(function (o) { var t = o.teams || {};
+      return '<section class="ua-card of-card" id="offers"><div class="of-row">' + (window.UHLLogo ? '<span class="ss-logo" aria-hidden="true">' + window.UHLLogo(t.name || '', 44) + '</span>' : '') +
+        '<span class="of-txt"><span class="ua-lbl">OFFER' + (t.seasons ? ' · ' + esc(t.seasons.name).toUpperCase() : '') + '</span><strong>' + esc(t.name || 'A team') + ' want you as ' + esc(ROLE_T[o.role] || o.role) + '</strong>' +
+        (o.note ? '<small>“' + esc(o.note) + '”</small>' : '<small>Accepting names you to the role and puts you on the ' + esc(t.abbr || 'team') + ' roster.</small>') + '</span>' +
+        '<span class="of-btns"><button class="ua-btn" type="button" data-offer="' + o.id + '" data-yes="1">Accept</button><button class="ua-btn ghost" type="button" data-offer="' + o.id + '">Decline</button></span></div></section>';
+    }).join('');
+  }
+  function wireOffers() {
+    appHost().querySelectorAll('[data-offer]').forEach(function (b) { b.onclick = async function () {
+      var yes = !!b.getAttribute('data-yes');
+      if (!yes && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to decline'; return; }
+      b.disabled = true;
+      var r = await sb.rpc('respond_offer', { oid: Number(b.getAttribute('data-offer')), accept: yes });
+      if (r.error) { acct.offerMsg = r.error.message; acct.offerBad = true; }
+      else acct.offerMsg = yes ? 'Accepted. Welcome to the front office. Staff can see it now, and it shows on the team page once the season is published.' : 'Declined. Staff have been told.';
+      acct.offers = await myOffers(); renderAccount();
+    }; });
+  }
+
   async function loadAccount() {
     var sres = await sb.from('seasons').select('*').eq('signups_open', true).order('created_at', { ascending: false }).limit(1);
     acct.season = sres.data && sres.data[0] ? sres.data[0] : null;
@@ -215,6 +244,7 @@
     }
     acct.posReqs = [];
     if (UHL.user) { var prq = await sb.from('position_requests').select('*').eq('user_id', UHL.user.id).order('created_at', { ascending: false }).limit(5); acct.posReqs = prq.data || []; }
+    acct.offers = await myOffers();
     await loadHistory();
     var cq = new URLSearchParams(location.search).get('claim');
     if (cq && hist.q == null) { try { var l0 = (await loadLegacy()).filter(function (x) { return x.id === cq; })[0]; if (l0) hist.q = l0.name; } catch (e) {} }
@@ -301,7 +331,8 @@
       '<nav class="acc-tabs" aria-label="My account">' + tabs.map(function (x) { return '<button type="button" data-atab="' + x[0] + '" aria-current="' + (tab === x[0] ? 'page' : 'false') + '">' + esc(x[1]) + (x[0] === 'signup' && s && !active ? '<i>!</i>' : '') + '</button>'; }).join('') + '</nav></div></section>';
     var body = tab === 'signup' ? signupTab(p, s, su, active) : tab === 'help' ? '<div id="acc-help"><section class="ua-card"><p class="ua-sub">Loading...</p></section></div>' : profileTab(p);
     var banNote = UHL.banned ? '<div class="ua-note bad">Your account is suspended from the UHL, so you can\'t sign up or apply right now. If you think this is a mistake, <a href="support.html">open a ticket</a> to appeal.</div>' : '';
-    host.innerHTML = hero + '<div class="acc-body">' + banNote + body + '</div>';
+    host.innerHTML = hero + '<div class="acc-body">' + banNote + offersCard() + body + '</div>';
+    wireOffers();
     var al = host.querySelector('[data-atab-link]'); if (al) al.onclick = function (e) { e.preventDefault(); acct.tab = 'profile'; renderAccount(); var hh = $('ua-hist'); if (hh) hh.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
     host.querySelectorAll('[data-atab]').forEach(function (b) { b.onclick = function () { acct.tab = b.getAttribute('data-atab'); acct.msg = ''; acct.err = ''; try { sessionStorage.setItem('uhl-acct-tab', acct.tab); } catch (e) {} renderAccount(); }; });
     if (tab === 'profile') { wireHistory(renderAccount); wireDetails(); if (new URLSearchParams(location.search).get('claim') && $('ua-hist') && !acct.scrolled) { acct.scrolled = 1; $('ua-hist').scrollIntoView({ block: 'start' }); } }
@@ -658,6 +689,15 @@
 
   UHL.esc = esc; UHL.$ = $; UHL.appHost = function () { return appHost(); }; UHL.loginCard = loginCard; UHL.login = login; UHL.ROLE_NAME = ROLE_NAME; UHL.age = function (d) { return age(d); }; UHL.page = page; UHL.staff = staff; UHL.renderStaffTool = function () { renderStaffTool(); }; UHL.renderStaff = function () { renderStaffTool(); }; UHL.loadStaff = loadStaff;
 
+  // Pending offers show in the top bar on every page
+  async function offerBar() {
+    var list = await myOffers(); if (!list.length) return;
+    var put = function () { var a = $('uhl-livebar'); if (!a) return false; var o = list[0], t = o.teams || {};
+      a.href = 'account.html#offers'; a.classList.add('of-bar');
+      a.innerHTML = '<b>OFFER</b><span>' + esc(t.name || 'A team') + ' want you as ' + esc(ROLE_T[o.role] || o.role) + (list.length > 1 ? '<i> · and ' + (list.length - 1) + ' more</i>' : '') + '</span><em>Review</em>'; return true; };
+    if (!put()) setTimeout(put, 400);
+  }
+
   // ---------- start ----------
   var startedOnce = false, starting = null;
   async function start() {
@@ -670,6 +710,7 @@
     try {
       if (pg === 'account.html') { await loadAccount(); renderAccount(); }
       if (pg === 'admin.html') { if (UHL.role) await loadStaff(); if (!window.UHLStaffRefresh) renderStaff(); }
+      if (UHL.user && pg !== 'account.html') offerBar();
       if (UHL.user) { try { if (!sessionStorage.getItem('uhl-seen')) { await sb.rpc('log_seen'); sessionStorage.setItem('uhl-seen', '1'); } } catch (e) {} }
       if (window.UHLPages && window.UHLPages[pg]) await window.UHLPages[pg]();
       if (pg === 'player.html') { playerBadge(); if (!window.__uhlBadgeHook) { window.__uhlBadgeHook = 1; window.addEventListener('hashchange', function () { playerBadge().catch(function () {}); }); } }

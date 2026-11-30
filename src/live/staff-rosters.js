@@ -22,6 +22,9 @@
     R.teams = t.data || [];
     var s = await sb.from('roster_spots').select('*, profiles(gamertag, discord_name, avatar_url, primary_pos, secondary_pos, platform)').eq('season_id', sid);
     R.spots = s.data || [];
+    R.titles = {};
+    var ids = R.teams.map(function (x) { return x.id; });
+    if (ids.length) { var ts = await sb.from('team_staff').select('id, team_id, user_id, role').in('team_id', ids); (ts.data || []).forEach(function (m) { R.titles[m.team_id + ':' + m.user_id] = m; }); }
     if (!R.team || !R.teams.some(function (x) { return x.id === R.team; })) R.team = R.teams[0] ? R.teams[0].id : null;
   }
 
@@ -37,12 +40,14 @@
     var picker = '<div class="rs-teams">' + R.teams.map(function (x) { var n = R.spots.filter(function (y) { return y.team_id === x.id && y.status === 'active'; }).length;
       return '<button type="button" class="rs-tm" data-team="' + x.id + '" aria-pressed="' + (x.id === R.team) + '">' + logo(x.name, 22) + '<span>' + esc(x.abbr) + '</span><i>' + n + '</i></button>'; }).join('') + '</div>';
     var rows = mine.length ? mine.map(function (x) { var p = x.profiles || {}, ed = R.edit === x.id;
-      var main = '<tr' + (x.status !== 'active' ? ' class="rs-dim"' : '') + '><td>' + person(p) + '</td><td><b class="ua-pos">' + posText(p) + '</b></td><td>' + (x.status === 'ir' ? '<span class="ua-badge off">IR</span>' : x.status === 'camp' ? '<span class="ua-badge off">CAMP</span>' : '<span class="ua-badge">ACTIVE</span>') + '</td><td>' + (x.contract_amount != null ? money(x.contract_amount) + ' · ' + x.contract_seasons + ' szn' : '<span class="ua-fine">No contract</span>') + '</td><td>' + esc((ACQ.filter(function (a) { return a[0] === x.acquired; })[0] || [0, x.acquired])[1]) + '</td><td class="ac-act"><button class="ua-btn ghost small" type="button" data-edit="' + x.id + '">' + (ed ? 'Close' : 'Edit') + '</button></td></tr>';
+      var ttl = (R.titles || {})[x.team_id + ':' + x.user_id];
+      var main = '<tr' + (x.status !== 'active' ? ' class="rs-dim"' : '') + '><td>' + person(p) + (ttl ? '<span class="rs-role">' + ttl.role.toUpperCase() + '</span>' : '') + '</td><td><b class="ua-pos">' + posText(p) + '</b></td><td>' + (x.status === 'ir' ? '<span class="ua-badge off">IR</span>' : x.status === 'camp' ? '<span class="ua-badge off">CAMP</span>' : '<span class="ua-badge">ACTIVE</span>') + '</td><td>' + (x.contract_amount != null ? money(x.contract_amount) + ' · ' + x.contract_seasons + ' szn' : '<span class="ua-fine">No contract</span>') + '</td><td>' + esc((ACQ.filter(function (a) { return a[0] === x.acquired; })[0] || [0, x.acquired])[1]) + '</td><td class="ac-act"><button class="ua-btn ghost small" type="button" data-edit="' + x.id + '">' + (ed ? 'Close' : 'Edit') + '</button></td></tr>';
       if (!ed) return main;
       return main + '<tr class="ac-banrow"><td colspan="6"><div class="rs-edit">' +
         '<label>Status<select data-f="status">' + [['active', 'Active'], ['ir', 'Injured reserve'], ['camp', 'Training camp']].map(function (o) { return '<option value="' + o[0] + '"' + (x.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label>Contract ($)<input type="text" inputmode="numeric" data-f="amount" value="' + esc(x.contract_amount != null ? x.contract_amount : '') + '"></label>' +
         '<label>Seasons<select data-f="seasons">' + [1, 2, 3, 4, 5].map(function (n) { return '<option' + (x.contract_seasons === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+        '<label>Title<select data-f="title">' + [['', 'Player only'], ['owner', 'Owner'], ['gm', 'GM'], ['agm', 'AGM']].map(function (o) { return '<option value="' + o[0] + '"' + ((ttl ? ttl.role : '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label>Move to<select data-f="team">' + R.teams.map(function (t2) { return '<option value="' + t2.id + '"' + (t2.id === x.team_id ? ' selected' : '') + '>' + esc(t2.name) + '</option>'; }).join('') + '</select></label>' +
         '<span class="rs-btns"><button class="ua-btn small" type="button" data-save="' + x.id + '">Save</button><button class="ua-btn ghost small" type="button" data-release="' + x.id + '">Release</button></span></div></td></tr>';
     }).join('') : '<tr><td colspan="6"><span class="ua-fine">No players yet. Add players below, or they\'ll arrive through the draft and bidding.</span></td></tr>';
@@ -62,13 +67,23 @@
       var row = b.closest('tr'), g = function (k) { return row.querySelector('[data-f=' + k + ']').value; };
       var amt = g('amount').replace(/[^\d]/g, '');
       var r = await sb.from('roster_spots').update({ status: g('status'), contract_amount: amt === '' ? null : Number(amt), contract_seasons: Number(g('seasons')), team_id: Number(g('team')) }).eq('id', Number(b.getAttribute('data-save')));
-      if (r.error) R.err = r.error.message; else { R.msg = 'Saved and logged.'; R.edit = null; }
+      if (r.error) R.err = r.error.message;
+      else {
+        var spot = R.spots.filter(function (y) { return y.id === Number(b.getAttribute('data-save')); })[0];
+        var newTeam = Number(g('team')), want = g('title'), had = R.titles[spot.team_id + ':' + spot.user_id], tr = null;
+        if (newTeam !== spot.team_id) had = null; // moving teams ends the old title automatically
+        if (had && !want) tr = await sb.from('team_staff').delete().eq('id', had.id);
+        else if (had && want && had.role !== want) tr = await sb.from('team_staff').update({ role: want }).eq('id', had.id);
+        else if (!had && want) tr = await sb.from('team_staff').insert({ team_id: newTeam, user_id: spot.user_id, role: want });
+        if (tr && tr.error) R.err = tr.error.code === '23505' ? 'Roster saved, but that team already has a ' + want.toUpperCase() + '. Set the current one to Player only first.' : tr.error.message;
+        else { R.msg = 'Saved and logged.'; R.edit = null; }
+      }
       await loadRosters(); rerender();
     }; });
     el.querySelectorAll('[data-release]').forEach(function (b) { b.onclick = async function () {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to release'; return; }
       var r = await sb.from('roster_spots').delete().eq('id', Number(b.getAttribute('data-release')));
-      if (r.error) R.err = r.error.message; else { R.msg = 'Released. They\'re back in the free agent pool as bidding eligible.'; R.edit = null; }
+      if (r.error) R.err = r.error.message; else { R.msg = 'Released. They\'re back in the free agent pool as bidding eligible, and any management title on that team ended.'; R.edit = null; }
       await U.loadStaff(); rerender();
     }; });
     var q = $('rs-q'); if (q) { var tm; q.oninput = function () { clearTimeout(tm); tm = setTimeout(function () { R.q = q.value; var pos = q.selectionStart; rerender(); var n = $('rs-q'); n.focus(); n.setSelectionRange(pos, pos); }, 200); }; }

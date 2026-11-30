@@ -30,7 +30,11 @@
     T.teams = t.data || [];
     var ids = T.teams.map(function (x) { return x.id; });
     T.mgmt = [];
-    if (ids.length) { var m = await sb.from('team_staff').select('*, profiles(gamertag, discord_name, avatar_url)').in('team_id', ids); T.mgmt = m.data || []; }
+    T.offers = [];
+    if (ids.length) {
+      var m = await sb.from('team_staff').select('*, profiles(gamertag, discord_name, avatar_url)').in('team_id', ids); T.mgmt = m.data || [];
+      var o = await sb.from('offers').select('*, profiles!offers_user_id_fkey(gamertag, discord_name, avatar_url)').in('team_id', ids).in('status', ['pending', 'declined']).order('created_at', { ascending: false }); T.offers = o.data || [];
+    }
     var l = await sb.from('league_log').select('*').eq('season_id', sid).order('created_at', { ascending: false }).limit(25);
     T.log = l.data || [];
   }
@@ -132,18 +136,21 @@
       html += '<section class="ua-card"><span class="ua-lbl">' + esc(k) + '</span>' + byDiv[k].map(function (t) {
         var ms = T.mgmt.filter(function (m) { return m.team_id === t.id; });
         var open = T.pick === t.id;
-        return '<div class="ss-trow"><div class="ss-thead">' + logo(t.name, 34) + '<span><strong>' + esc(t.name) + '</strong><small>' + (t.ea_club_name ? 'EA club: ' + esc(t.ea_club_name) : 'No EA club name yet') + '</small></span><button class="ua-btn ghost small" type="button" data-tpick="' + t.id + '">' + (open ? 'Done' : 'Edit') + '</button></div>' +
+        return '<div class="ss-trow"><div class="ss-thead">' + logo(t.name, 34) + '<span><strong>' + esc(t.name) + '</strong><small>' + (t.ea_club_name ? 'EA club: ' + esc(t.ea_club_name) : 'No EA club name yet') + '</small></span><button class="ua-btn ghost small" type="button" data-tpick="' + t.id + '">' + (open ? 'Done' : 'Manage') + '</button></div>' +
           '<div class="ss-mgmt">' + ROLES.map(function (r) { var list = ms.filter(function (m) { return m.role === r[0]; });
-            return '<span class="ss-slot"><em>' + r[1] + '</em>' + (list.length ? list.map(function (m) { var p = m.profiles || {}; return '<span class="ss-person">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '') + esc(p.gamertag || p.discord_name || '') + (open ? '<button type="button" data-mdel="' + m.id + '" aria-label="Remove">×</button>' : '') + '</span>'; }).join('') : '<span class="ua-fine">Open</span>') + '</span>'; }).join('') + '</div>' +
+            return '<span class="ss-slot"><em>' + r[1] + '</em>' + (list.length ? list.map(function (m) { var p = m.profiles || {}; return '<span class="ss-person">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '') + esc(p.gamertag || p.discord_name || '') + '<button type="button" class="ss-x" data-mdel="' + m.id + '" aria-label="Remove ' + esc(p.gamertag || p.discord_name || '') + ' as ' + r[1] + '">Remove</button>' + '</span>'; }).join('') : '<span class="ua-fine">Open</span>') + '</span>'; }).join('') + '</div>' +
+          T.offers.filter(function (o) { return o.team_id === t.id && (o.status === 'pending' || Date.now() - new Date(o.responded_at || o.created_at) < 7 * 864e5); }).map(function (o) { var p = o.profiles || {};
+            return '<div class="ss-pend"><b>' + (o.status === 'pending' ? 'OFFER SENT' : 'DECLINED') + '</b><span>' + esc(p.gamertag || p.discord_name || 'Player') + ' as ' + esc(o.role.toUpperCase()) + (o.status === 'pending' ? ', waiting on them' : '') + '</span>' + (o.status === 'pending' ? '<button class="ua-btn ghost small" type="button" data-wd="' + o.id + '">Withdraw</button>' : '') + '</div>'; }).join('') +
           (open ? '<div class="ss-edit"><div class="ua-grid"><div class="ua-field"><label>EA club name</label><input type="text" data-ea="' + t.id + '" value="' + esc(t.ea_club_name || '') + '" placeholder="Exactly as it shows in EA"></div><div class="ua-field"><label>EA club ID (optional)</label><input type="text" data-eaid="' + t.id + '" value="' + esc(t.ea_club_id || '') + '"></div></div>' +
-            '<div class="ua-field"><label>Add management</label><div class="ss-add"><input type="text" data-msearch="' + t.id + '" placeholder="Search gamertag or Discord name" autocomplete="off"><select data-mrole="' + t.id + '">' + ROLES.map(function (r) { return '<option value="' + r[0] + '">' + r[1] + '</option>'; }).join('') + '</select></div><div data-mres="' + t.id + '"></div></div>' +
+            '<div class="ua-field"><label>Offer a role</label><div class="ss-add"><input type="text" data-msearch="' + t.id + '" placeholder="Search gamertag or Discord name" autocomplete="off"><select data-mrole="' + t.id + '">' + ROLES.map(function (r) { return '<option value="' + r[0] + '">' + r[1] + '</option>'; }).join('') + '</select></div><input type="text" data-mnote="' + t.id + '" maxlength="500" placeholder="Note with the offer (optional)" style="margin-top:8px"><div data-mres="' + t.id + '"></div><p class="ua-fine" style="margin:6px 0 0">Send offer: they accept or decline from My account. Add now: skips the offer. Either way they go on the roster.</p></div>' +
             '<div class="ua-actions"><button class="ua-btn small" type="button" data-tsave="' + t.id + '">Save EA club</button></div></div>' : '') + '</div>';
       }).join('') + '</section>';
     });
     if (T.log.length) html += '<section class="ua-card"><h2>Change log</h2>' + T.log.map(function (l) { return '<div class="ss-log"><span>' + esc(l.detail) + '</span><small>' + new Date(l.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '</small></div>'; }).join('') + '</section>';
     el.innerHTML = html;
     el.querySelectorAll('[data-tpick]').forEach(function (b) { b.onclick = function () { var id = Number(b.getAttribute('data-tpick')); T.pick = T.pick === id ? null : id; rerender(); }; });
-    el.querySelectorAll('[data-mdel]').forEach(function (b) { b.onclick = async function () { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Remove?'; return; } var r = await sb.from('team_staff').delete().eq('id', Number(b.getAttribute('data-mdel'))); if (r.error) T.err = r.error.message; await loadTeams(); rerender(); }; });
+    el.querySelectorAll('[data-mdel]').forEach(function (b) { b.onclick = async function () { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap to confirm'; return; } var r = await sb.from('team_staff').delete().eq('id', Number(b.getAttribute('data-mdel'))); T[r.error ? 'err' : 'msg'] = r.error ? r.error.message : 'Removed. They stay on the roster as a player; release them in Rosters if needed.'; await loadTeams(); rerender(); }; });
+    el.querySelectorAll('[data-wd]').forEach(function (b) { b.onclick = async function () { var r = await sb.from('offers').update({ status: 'withdrawn' }).eq('id', Number(b.getAttribute('data-wd'))); T[r.error ? 'err' : 'msg'] = r.error ? r.error.message : 'Offer withdrawn.'; await loadTeams(); rerender(); }; });
     el.querySelectorAll('[data-tsave]').forEach(function (b) { b.onclick = async function () { var id = b.getAttribute('data-tsave'); var r = await sb.from('teams').update({ ea_club_name: el.querySelector('[data-ea="' + id + '"]').value.trim() || null, ea_club_id: el.querySelector('[data-eaid="' + id + '"]').value.trim() || null }).eq('id', Number(id)); T[r.error ? 'err' : 'msg'] = r.error ? r.error.message : 'EA club saved.'; await loadTeams(); rerender(); }; });
     el.querySelectorAll('[data-msearch]').forEach(function (inp) {
       var tid = inp.getAttribute('data-msearch'), timer;
@@ -151,11 +158,17 @@
         var v = inp.value.trim().replace(/[%,()]/g, ''), box = el.querySelector('[data-mres="' + tid + '"]');
         if (v.length < 2) { box.innerHTML = ''; return; }
         var r = await sb.from('profiles').select('id, gamertag, discord_name, avatar_url').or('gamertag.ilike.%' + v + '%,discord_name.ilike.%' + v + '%').limit(6);
-        box.innerHTML = (r.data || []).map(function (p) { return '<div class="ua-hrow"><span><strong>' + esc(p.gamertag || p.discord_name) + '</strong><small>' + esc(p.discord_name || '') + '</small></span>' + (placed[p.id] ? '<span class="ua-fine">Already managing a team</span>' : '') + '<button class="ua-btn small" type="button" data-madd="' + p.id + '">Add</button></div>'; }).join('') || '<p class="ua-fine">No one found. They need to log in on the site once.</p>';
+        box.innerHTML = (r.data || []).map(function (p) { return '<div class="ua-hrow"><span><strong>' + esc(p.gamertag || p.discord_name) + '</strong><small>' + esc(p.discord_name || '') + '</small></span>' + (placed[p.id] ? '<span class="ua-fine">Already managing a team</span>' : '') + '<span class="ss-addbtns"><button class="ua-btn small" type="button" data-moff="' + p.id + '">Send offer</button><button class="ua-btn ghost small" type="button" data-madd="' + p.id + '">Add now</button></span></div>'; }).join('') || '<p class="ua-fine">No one found. They need to log in on the site once.</p>';
+        box.querySelectorAll('[data-moff]').forEach(function (b) { b.onclick = async function () {
+          var role = el.querySelector('[data-mrole="' + tid + '"]').value, note = el.querySelector('[data-mnote="' + tid + '"]').value.trim();
+          var r2 = await sb.from('offers').insert({ team_id: Number(tid), user_id: b.getAttribute('data-moff'), role: role, note: note || null });
+          T[r2.error ? 'err' : 'msg'] = r2.error ? (r2.error.code === '23505' ? 'They already have an offer from this team waiting.' : r2.error.message) : 'Offer sent. It shows on their account and in the bar at the top of the site until they answer.';
+          await loadTeams(); rerender();
+        }; });
         box.querySelectorAll('[data-madd]').forEach(function (b) { b.onclick = async function () {
           var role = el.querySelector('[data-mrole="' + tid + '"]').value;
           var r2 = await sb.from('team_staff').insert({ team_id: Number(tid), user_id: b.getAttribute('data-madd'), role: role });
-          T[r2.error ? 'err' : 'msg'] = r2.error ? (r2.error.code === '23505' ? 'That team already has a ' + role.toUpperCase() + ', or that person is already on its management.' : r2.error.message) : 'Added.';
+          T[r2.error ? 'err' : 'msg'] = r2.error ? (r2.error.code === '23505' ? 'That team already has a ' + role.toUpperCase() + ', or that person is already on its management.' : r2.error.message) : 'Added, and put on the ' + (T.teams.filter(function (x) { return String(x.id) === String(tid); })[0] || {}).name + ' roster.';
           await loadTeams(); rerender();
         }; });
       }, 250); };

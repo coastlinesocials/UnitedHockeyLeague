@@ -347,3 +347,18 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 .ds-what small{font-size:12.5px;color:var(--uhl-muted)}
 </style>
 <style>.ua .ua-hrow:has(.ds-what)>span.ua-who{flex:0 0 230px}@media (max-width:640px){.ua .ua-hrow:has(.ds-what)>span.ua-who{flex:1 1 100%}}</style>
+<style>
+.of-card{border-left:4px solid var(--uhl-accent)}
+.of-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.of-txt{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.of-txt strong{font-size:18px}
+.of-txt small{color:var(--uhl-muted);font-size:13px}
+.of-btns{display:flex;gap:8px;flex-wrap:wrap}
+.uhl-live-bar.of-bar b{background:#f5b301;color:#111}
+.ss-person button.ss-x{border:1px solid var(--uhl-line,#ccc);border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700;color:var(--uhl-muted);background:transparent}
+.ss-person button.ss-x:hover,.ss-person button.ss-x[data-sure="1"]{color:#fff;background:var(--ua-bad,#c62828);border-color:transparent}
+.ss-pend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--uhl-muted);margin-top:8px}
+.ss-pend b{font-size:10.5px;letter-spacing:.08em;color:var(--uhl-ink);background:rgba(245,179,1,.3);border-radius:4px;padding:2px 6px}
+.ss-addbtns{display:flex;gap:6px;flex-wrap:wrap}
+.rs-role{font-size:10.5px;font-weight:800;letter-spacing:.06em;background:var(--uhl-accent);color:var(--uhl-accent-ink);border-radius:4px;padding:2px 6px;margin-left:6px;vertical-align:middle}
+</style>
