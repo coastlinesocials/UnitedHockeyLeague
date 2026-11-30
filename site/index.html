@@ -110,7 +110,7 @@ footer .wrap { padding-block: 20px; display: flex; justify-content: space-betwee
   <div class="wrap">
     <span class="kicker">EA NHL · 6V6 · XBOX AND PLAYSTATION</span>
     <h1 class="display">We're back. <em>Finally.</em></h1>
-    <p id="hero-sub">Season 9 signups are open. Log in with Discord, tell us your position and when you can play, and you're in the pool.</p>
+    <p id="hero-sub">Season 9 signups are open. Games are Monday, Tuesday and Wednesday at 10:30 and 11:00 PM ET. Log in with Discord, tell us your position, and you're in the pool.</p>
   </div>
 </section>
 
@@ -134,7 +134,7 @@ const SUPABASE_URL = 'https://omgqsfevnsiuumpzkzty.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_yLn_1A3aLrIQp5-6EUPCeQ_xJtWteKI';
 
 const POS = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
-const NIGHTS = [['sun', 'Sun'], ['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat']];
+const NIGHTS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday']];
 const ZONES = [['ET', 'Eastern (ET)'], ['CT', 'Central (CT)'], ['MT', 'Mountain (MT)'], ['PT', 'Pacific (PT)'], ['AT', 'Atlantic (AT)'], ['NT', 'Newfoundland (NT)'], ['Other', 'Somewhere else']];
 const STATUS = { pending: 'PENDING REVIEW', draft_eligible: 'DRAFT ELIGIBLE', bidding_eligible: 'BIDDING ELIGIBLE', signed: 'SIGNED', declined: 'NOT ACCEPTED', withdrawn: 'WITHDRAWN' };
 
@@ -195,7 +195,7 @@ function render() {
   renderMe();
   const s = state.season;
   document.getElementById('hero-sub').textContent = s
-    ? s.name + ' signups are open. Log in with Discord, tell us your position and when you can play, and you\'re in the pool.'
+    ? s.name + ' signups are open. Games are Monday, Tuesday and Wednesday at 10:30 and 11:00 PM ET. Log in with Discord, tell us your position, and you\'re in the pool.'
     : 'The UHL is coming back. Signups open soon; log in now so your profile is ready, and join the Discord for news.';
 
   if (!state.user) {
@@ -220,7 +220,7 @@ function render() {
   const p = state.profile || {};
   const su = state.signup;
   const active = su && su.status !== 'withdrawn';
-  const nights = su ? su.nights : ['mon', 'tue', 'wed'];
+  const nights = su ? su.nights.filter((n) => ['mon', 'tue', 'wed'].includes(n)) : ['mon', 'tue', 'wed'];
   const zone = p.timezone || guessZone();
   const prim = p.primary_pos || '';
   const sec = p.secondary_pos || [];
@@ -253,9 +253,9 @@ function render() {
       '<div class="field"><label for="tz">Time zone</label><select id="tz"><option value="">Choose one</option>' +
         ZONES.map(([v, l]) => '<option value="' + v + '"' + (zone === v ? ' selected' : '') + '>' + l + '</option>').join('') +
       '</select></div>' +
-      '<div class="field"><span class="lbl" id="n-l">Nights you can usually play</span><div class="chips" role="group" aria-labelledby="n-l">' +
+      '<div class="field"><span class="lbl" id="n-l">Game nights you can usually make</span><div class="chips" role="group" aria-labelledby="n-l">' +
         NIGHTS.map(([v, l]) => '<label class="chip"><input type="checkbox" name="night" value="' + v + '"' + (nights.includes(v) ? ' checked' : '') + '><span>' + l + '</span></label>').join('') +
-      '</div><span class="hint">Games are planned for late evenings Eastern time. Nothing is final yet.</span></div>' +
+      '</div><span class="hint">Games are Monday, Tuesday and Wednesday at 10:30 and 11:00 PM ET (7:30 and 8:00 PM PT).</span></div>' +
     '</div>' +
     '<label class="check"><input type="checkbox" id="mgmt"' + (su && su.wants_mgmt ? ' checked' : '') + '><span><strong>I\'d be interested in owning or managing a team</strong><br><span class="fine">Staff will reach out about applications.</span></span></label>' +
     '<div class="field"><label for="notes">Anything else? <span style="font-weight:500;color:var(--muted)">(optional)</span></label><textarea id="notes" maxlength="500" placeholder="Past UHL teams, friends you play with, anything staff should know">' + esc(su ? su.notes || '' : '') + '</textarea></div>' +
@@ -302,7 +302,7 @@ async function save() {
   if (!platform) return showErr('Pick your platform.');
   if (!primary_pos) return showErr('Pick your main position.');
   if (!timezone) return showErr('Pick your time zone.');
-  if (!nights.length) return showErr('Pick at least one night you can play.');
+  if (!nights.length) return showErr('Pick at least one game night you can make.');
 
   const btn = document.getElementById('save');
   btn.disabled = true; btn.textContent = 'Saving...';
