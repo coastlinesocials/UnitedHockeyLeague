@@ -348,7 +348,7 @@
 
   function profileTab(p) {
     var zone = p.timezone || guessZone();
-    var conn = [['DC', 'Discord', p.discord_name || '', 'CONNECTED', true], [p.platform === 'playstation' ? 'PSN' : 'XBL', p.platform === 'playstation' ? 'PlayStation Network' : p.platform === 'xbox' ? 'Xbox' : 'Console', p.gamertag || 'Set your gamertag and platform', p.gamertag && p.platform ? 'SET' : 'ADD', !!(p.gamertag && p.platform)], ['EA', 'EA ID', p.ea_id || 'Helps match your stats from EA', p.ea_id ? 'SET' : 'ADD', !!p.ea_id], ['TW', 'Twitch', p.twitch || 'Show when you are live', p.twitch ? 'SET' : 'ADD', !!p.twitch]];
+    var LINKS = [['xbox_gt', 'XBL', 'Xbox gamertag', p.platform === 'xbox' ? p.gamertag : ''], ['psn_id', 'PSN', 'PlayStation ID', p.platform === 'playstation' ? p.gamertag : ''], ['ea_id', 'EA', 'EA ID', 'Helps match your stats from EA'], ['twitch', 'TW', 'Twitch', 'Your channel name'], ['youtube', 'YT', 'YouTube', 'Channel handle, like @name'], ['x_handle', 'X', 'X (Twitter)', 'Handle, like @name']];
     var lk = (hist.linked || [])[0];
     var careerCard = lk ? '<a class="acc-careercard" href="player.html#' + esc(lk.id) + '"><span><span class="acc-k">YOUR UHL CAREER</span><strong>' + esc(lk.name) + '</strong><small>' + esc(seasonsText(lk.seasons)) + (lk.last_team ? ' · last with ' + esc(lk.last_team) : '') + (hist.linked.length > 1 ? ' · plus ' + (hist.linked.length - 1) + ' more linked' : '') + '</small></span><em>View career, records and awards →</em></a>' : '';
     return careerCard + '<section class="ua-card acc-pic">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<span class="acc-nopic">No picture</span>') + '<span><h2>Profile picture</h2><p class="ua-sub">Uses your Discord picture. It shows on your player profile, rosters and your account. Picture uploads are coming soon.</p></span></section>' +
@@ -359,14 +359,27 @@
       '<div class="ua-field"><label for="ua-dnum">Preferred number</label><input type="text" inputmode="numeric" id="ua-dnum" maxlength="2" value="' + esc(p.jersey != null ? p.jersey : '') + '"></div>' +
       '<div class="ua-field"><label for="ua-dtz">Time zone</label><select id="ua-dtz"><option value="">Choose one</option>' + ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (zone === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="ua-field"><label for="ua-dco">Country</label><select id="ua-dco"><option value="">Choose one</option>' + COUNTRIES.map(function (c) { return '<option' + (p.country === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
-      '<div class="ua-field"><label for="ua-dea">EA ID</label><input type="text" id="ua-dea" maxlength="40" value="' + esc(p.ea_id || '') + '"></div>' +
-      '<div class="ua-field"><label for="ua-dtw">Twitch name</label><input type="text" id="ua-dtw" maxlength="40" value="' + esc(p.twitch || '') + '"></div></div>' +
+      '</div>' +
       '<div class="ua-field"><label for="ua-dbio">Short bio (shown on your profile)</label><input type="text" id="ua-dbio" maxlength="300" value="' + esc(p.bio || '') + '"></div>' +
       '<div class="ua-note">Changing your gamertag here doesn\'t break your stats. Your history stays attached to your account, and staff can see your past names.</div>' +
       '<div id="ua-dmsg" aria-live="polite"></div><div class="ua-actions" style="justify-content:flex-end"><button class="ua-btn" type="submit">Save changes</button></div></form>' +
-      '<div class="acc-side"><section class="ua-card"><h2>Connected accounts</h2>' + conn.map(function (c) { return '<div class="acc-conn"><b>' + c[0] + '</b><span><strong>' + esc(c[1]) + '</strong><small>' + esc(c[2]) + '</small></span><em class="' + (c[4] ? 'on' : '') + '">' + c[3] + '</em></div>'; }).join('') + '</section>' + historyCard() + '</div></div>';
+      '<div class="acc-side"><form class="ua-card" id="ua-lform" novalidate><h2>Linked accounts</h2><p class="ua-sub" style="margin-top:-12px">These show on your public profile so people can find you.</p>' +
+        '<div class="acc-conn"><b>DC</b><span><strong>Discord</strong><small>' + esc(p.discord_name || '') + '</small></span><em class="on">CONNECTED</em></div>' +
+        LINKS.map(function (c) { var v = p[c[0]] || '', main = (c[0] === 'xbox_gt' || c[0] === 'psn_id') && !!c[3]; return '<label class="acc-conn acc-link"><b>' + c[1] + '</b><span><strong>' + esc(c[2]) + '</strong><input type="text" data-link="' + c[0] + '" maxlength="60" value="' + esc(v) + '" placeholder="' + esc(c[3] || 'Not linked') + '" aria-label="' + esc(c[2]) + '"></span><em class="' + (v || main ? 'on' : '') + '">' + (v ? 'LINKED' : main ? 'MAIN' : 'ADD') + '</em></label>'; }).join('') +
+        '<div id="ua-lmsg" aria-live="polite"></div><div class="ua-actions" style="justify-content:flex-end"><button class="ua-btn" type="submit">Save linked accounts</button></div></form>' + historyCard() + '</div></div>';
   }
   function wireDetails() {
+    var lf = $('ua-lform');
+    if (lf) lf.onsubmit = async function (e) {
+      e.preventDefault();
+      var row = {}; lf.querySelectorAll('[data-link]').forEach(function (i) { var v = i.value.trim(); if (i.getAttribute('data-link') === 'twitch') v = v.replace(/^@/, '').replace(/^https?:\/\/(www\.)?twitch\.tv\//i, ''); row[i.getAttribute('data-link')] = v || null; });
+      var b = lf.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Saving...';
+      var r = await sb.from('profiles').update(row).eq('id', UHL.user.id);
+      b.disabled = false; b.textContent = 'Save linked accounts';
+      if (r.error) { $('ua-lmsg').innerHTML = '<div class="ua-note bad">Could not save: ' + esc(r.error.message) + '</div>'; return; }
+      await loadMe(); renderAccount();
+      var m3 = $('ua-lmsg'); if (m3) m3.innerHTML = '<div class="ua-note">Saved. They show on your profile now.</div>';
+    };
     var f = $('ua-dform'); if (!f) return;
     f.onsubmit = async function (e) {
       e.preventDefault();
@@ -374,7 +387,7 @@
       if (!gt) { msg.innerHTML = '<div class="ua-note bad">Add your gamertag.</div>'; return; }
       if (num && !/^\d{1,2}$/.test(num)) { msg.innerHTML = '<div class="ua-note bad">Number should be 0 to 99.</div>'; return; }
       var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Saving...';
-      var r = await sb.from('profiles').update({ gamertag: gt, platform: $('ua-dpl').value || null, shoots: $('ua-dsh').value || null, jersey: num === '' ? null : Number(num), timezone: $('ua-dtz').value || null, country: $('ua-dco').value || null, ea_id: $('ua-dea').value.trim() || null, twitch: $('ua-dtw').value.trim().replace(/^@/, '') || null, bio: $('ua-dbio').value.trim() || null }).eq('id', UHL.user.id);
+      var r = await sb.from('profiles').update({ gamertag: gt, platform: $('ua-dpl').value || null, shoots: $('ua-dsh').value || null, jersey: num === '' ? null : Number(num), timezone: $('ua-dtz').value || null, country: $('ua-dco').value || null, bio: $('ua-dbio').value.trim() || null }).eq('id', UHL.user.id);
       b.disabled = false; b.textContent = 'Save changes';
       if (r.error) { msg.innerHTML = '<div class="ua-note bad">' + esc(r.error.code === '23505' ? 'That gamertag is already registered. If it\'s yours, open a ticket and staff will sort it out.' : 'Could not save: ' + r.error.message) + '</div>'; return; }
       await loadMe(); renderAuth(); renderAccount();
@@ -667,7 +680,7 @@
     var id = decodeURIComponent((location.hash || '').slice(1));
     var bar = $('uhl-claimbar');
     if (!id) { if (bar) bar.remove(); return; }
-    var r = await sb.from('legacy_players').select('id, name, claimed_by, profiles(gamertag, discord_name, avatar_url, platform)').eq('id', id).maybeSingle();
+    var r = await sb.from('legacy_players').select('id, name, claimed_by, profiles(gamertag, discord_name, avatar_url, platform, ea_id, twitch, xbox_gt, psn_id, youtube, x_handle)').eq('id', id).maybeSingle();
     if (seq !== badgeSeq) return;
     var l = r.data;
     bar = $('uhl-claimbar');
@@ -676,7 +689,7 @@
     var p = l.profiles || {};
     window.UHLClaims = window.UHLClaims || {};
     if (l.claimed_by) {
-      window.UHLClaims[l.id] = { discord: p.discord_name || '', gamertag: p.gamertag || '', platform: p.platform || '' };
+      window.UHLClaims[l.id] = { uid: l.claimed_by, discord: p.discord_name || '', gamertag: p.gamertag || '', platform: p.platform || '', ea: p.ea_id || '', twitch: p.twitch || '', xbox: p.xbox_gt || '', psn: p.psn_id || '', youtube: p.youtube || '', x: p.x_handle || '' };
       var mine = UHL.user && UHL.user.id === l.claimed_by;
       bar.className = 'uhl-claimbar ok';
       if (window.UHLMergeTimeline) window.UHLMergeTimeline(l.id, l.claimed_by);

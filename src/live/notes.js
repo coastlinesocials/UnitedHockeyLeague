@@ -31,7 +31,7 @@
   }
   function paint() {
     var b = document.querySelector('#uhl-auth .uhl-bell i');
-    if (b) { b.textContent = N.unread > 9 ? '9+' : N.unread; b.hidden = !N.unread; }
+    if (b) { b.textContent = N.unread > 9 ? '9+' : N.unread; b.hidden = !N.unread; b.style.display = N.unread ? '' : 'none'; }
     var dd = document.getElementById('ddbell-live');
     if (dd) {
       dd.innerHTML = '<div class="uhl-ndh"><b>Notifications</b>' + (N.unread ? '<button type="button" class="uhl-mark" id="nt-all">Mark all read</button>' : '') + '</div>' +
@@ -52,7 +52,7 @@
   window.UHLBell = function (host) {
     if (!U.user || host.querySelector('.uhl-bell')) return;
     host.classList.add('nt-host');
-    host.insertAdjacentHTML('afterbegin', '<div class="uhl-ni nt-ni"><button type="button" class="uhl-ib uhl-bell" data-dd="ddbell-live" aria-expanded="false" aria-label="Notifications">' + BELL + '<i hidden>0</i></button><div class="uhl-dd right uhl-nd" id="ddbell-live" hidden></div></div>');
+    host.insertAdjacentHTML('afterbegin', '<div class="uhl-ni nt-ni"><button type="button" class="uhl-ib uhl-bell" data-dd="ddbell-live" aria-expanded="false" aria-label="Notifications">' + BELL + '<i hidden style="display:none">0</i></button><div class="uhl-dd right uhl-nd" id="ddbell-live" hidden></div></div>');
     var g = document.querySelector('.uhl-dg-auth');
     if (g && !g.querySelector('.nt-dl')) { var a = document.createElement('a'); a.href = 'notifications.html'; a.className = 'nt-dl'; a.textContent = 'Notifications'; var acct = g.querySelector('a[href="account.html"]'); g.insertBefore(a, acct ? acct.nextSibling : null); }
     if (N.loaded) paint(); else load().then(paint);

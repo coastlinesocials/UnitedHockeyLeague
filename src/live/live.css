@@ -414,3 +414,26 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 .nt-list a.new::before{content:"";position:absolute;left:2px;top:21px;width:7px;height:7px;border-radius:50%;background:var(--uhl-accent)}
 </style>
 <style>@media (max-width:640px){#ddbell-live{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:100px;width:auto;max-width:none;transform:none}}</style>
+<style>
+.acc-link input{height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--uhl-line);background:var(--uhl-soft);color:var(--uhl-ink);font:inherit;font-size:13.5px;margin-top:4px;width:100%;min-width:0}
+.acc-link{cursor:text}
+</style>
+<style>
+.pf-grp{display:flex;flex-direction:column}
+.pf-gh{font-size:11px;font-weight:800;letter-spacing:.12em;padding-bottom:6px;border-bottom:1px solid var(--uhl-line)}
+.pf-row{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--uhl-line)}
+.pf-row em{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-row span{display:flex;flex-direction:column;min-width:0}
+.pf-row strong{font-weight:600;font-size:13.5px;line-height:1.35}
+.pf-row small{font-size:12px;color:var(--uhl-muted);overflow-wrap:anywhere}
+.pf-row time{font-size:11.5px;color:var(--uhl-muted);white-space:nowrap}
+.pf-main{gap:16px}
+.pf-acc{gap:4px}
+.pf-arow{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--uhl-line)}
+.pf-arow b{width:40px;height:40px;border-radius:10px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;flex-shrink:0}
+.pf-arow span{display:flex;flex-direction:column;min-width:0;flex:1}
+.pf-arow small{font-size:11.5px;color:var(--uhl-muted)}
+.pf-arow strong{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){.pf-row{grid-template-columns:74px minmax(0,1fr)}.pf-row time{grid-column:2}}
+</style>
+<style>.acc-link{padding:10px 0}.acc-link strong{font-size:13.5px}.acc-link input{height:32px;margin-top:3px}</style>

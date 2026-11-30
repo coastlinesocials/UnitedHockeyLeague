@@ -19,13 +19,14 @@
   };
   var STATUS = { pending: 'Signed up, waiting on staff review', draft_eligible: 'Draft eligible', bidding_eligible: 'Free agent (bidding eligible)', signed: 'On a roster', declined: 'Not playing', withdrawn: 'Withdrew' };
   var POS_NAME = { C: 'Center', LW: 'Left wing', RW: 'Right wing', LD: 'Left defense', RD: 'Right defense', G: 'Goalie' };
+  var short = function (d) { return new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
   var day = function (d) { return new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
 
   async function timeline(uid) {
     var r = await sb.rpc('player_timeline', { uid: uid });
     return (r.data || []).map(function (x) {
       var k = KIND[x.kind] || [x.kind, '#5BB4F0'];
-      return { at: x.at, type: k[0], dot: k[1], title: x.title, detail: x.detail || '' };
+      return { at: x.at, type: k[0], dot: k[1], title: x.title, detail: x.detail || '', season: x.season_name || '' };
     });
   }
 
@@ -36,7 +37,7 @@
     try {
       var rows = await timeline(uid);
       window.UHLLiveMoves[legacyId] = rows.filter(function (x) { return x.type !== 'HISTORY'; }).map(function (x) {
-        return { o: 1000 + new Date(x.at).getTime() / 1e13, when: day(x.at), type: x.type, dot: x.dot, title: x.title, detail: x.detail };
+        return { o: 1000 + new Date(x.at).getTime() / 1e13, grp: x.season ? x.season.toUpperCase() : 'ON THE NEW SITE', date: short(x.at), when: day(x.at), type: x.type, dot: x.dot, title: x.title, detail: x.detail };
       });
       var ps = await sb.rpc('player_season', { uid: uid });
       window.UHLLiveNow = window.UHLLiveNow || {};
@@ -49,10 +50,24 @@
 
 
   function tlHtml(rows) {
-    if (!rows.length) return '<p class="ua-sub">Nothing yet. Signups, roster moves, trades and contracts show up here as they happen.</p>';
-    return '<div class="pf-tl">' + rows.map(function (m) {
-      return '<div class="pf-ev"><span class="pf-when">' + esc(day(m.at)) + '</span><span class="pf-rail"><i style="border-color:' + m.dot + '"></i><b></b></span><span class="pf-what"><em style="color:' + m.dot + '">' + esc(m.type) + '</em><strong>' + esc(m.title) + '</strong>' + (m.detail ? '<small>' + esc(m.detail) + '</small>' : '') + '</span></div>';
-    }).join('') + '</div>';
+    if (!rows.length) return '<p class="ua-sub">Nothing yet. Signups, roster moves, trades, contracts, awards and discipline show up here as they happen.</p>';
+    var groups = [];
+    rows.forEach(function (m) { var label = m.season ? m.season.toUpperCase() : 'ON THE NEW SITE'; var g = groups.filter(function (x) { return x.label === label; })[0]; if (!g) { g = { label: label, rows: [] }; groups.push(g); } g.rows.push(m); });
+    return groups.map(function (g) {
+      return '<div class="pf-grp"><span class="pf-gh">' + esc(g.label) + '</span>' + g.rows.map(function (m) {
+        return '<div class="pf-row"><em style="color:' + m.dot + '">' + esc(m.type) + '</em><span><strong>' + esc(m.title) + '</strong>' + (m.detail ? '<small>' + esc(m.detail) + '</small>' : '') + '</span><time>' + esc(short(m.at)) + '</time></div>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+
+  function accountsCard(p) {
+    var xb = p.xbox_gt || (p.platform === 'xbox' ? p.gamertag : ''), ps = p.psn_id || (p.platform === 'playstation' ? p.gamertag : '');
+    var handle = function (v) { return String(v || '').replace(/^@/, ''); };
+    var A = [['XBOX', '#107C10', 'Xbox gamertag', xb, null], ['PSN', '#0070D1', 'PlayStation ID', ps, null], ['EA', '#E4002B', 'EA ID', p.ea_id, null], ['DC', '#5865F2', 'Discord', p.discord_name, null],
+      ['TW', '#9146FF', 'Twitch', p.twitch, p.twitch ? 'https://twitch.tv/' + encodeURIComponent(handle(p.twitch)) : null], ['YT', '#FF0000', 'YouTube', p.youtube, p.youtube ? 'https://youtube.com/@' + encodeURIComponent(handle(p.youtube)) : null], ['X', '#111111', 'X', p.x_handle, p.x_handle ? 'https://x.com/' + encodeURIComponent(handle(p.x_handle)) : null]];
+    return '<section class="ua-card pf-acc"><h2>Accounts</h2>' + A.filter(function (a) { return a[3]; }).map(function (a) {
+      return '<div class="pf-arow"><b style="background:' + a[1] + '">' + a[0] + '</b><span><small>' + a[2] + '</small><strong>' + (a[4] ? '<a class="ua-link" href="' + esc(a[4]) + '" target="_blank" rel="noopener">' + esc(a[3]) + '</a>' : esc(a[3])) + '</strong></span><button type="button" class="ua-btn ghost small" data-copy="' + esc(a[3]) + '">Copy</button></div>';
+    }).join('') + '</section>';
   }
 
   async function profilePage() {
@@ -61,7 +76,7 @@
     var id = decodeURIComponent((location.hash || '').slice(1));
     if (!id && U.user) id = U.user.id;
     if (!id) { host.innerHTML = '<div class="acc-pad"><section class="ua-card"><h2>Player profiles</h2><p class="ua-sub">Pick a player from a roster, the free agent list or the <a class="ua-link" href="players.html">player archive</a>.</p></section></div>'; return; }
-    var pr = await sb.from('profiles').select('id, gamertag, discord_name, avatar_url, platform, primary_pos, secondary_pos, shoots, jersey, country, bio, twitch, created_at').eq('id', id).maybeSingle();
+    var pr = await sb.from('profiles').select('id, gamertag, discord_name, avatar_url, platform, primary_pos, secondary_pos, shoots, jersey, country, bio, twitch, ea_id, xbox_gt, psn_id, youtube, x_handle, created_at').eq('id', id).maybeSingle();
     var p = pr.data;
     if (!p) { host.innerHTML = '<div class="acc-pad"><section class="ua-card"><h2>Player not found</h2><p class="ua-sub">That profile doesn\'t exist. Try the <a class="ua-link" href="players.html">player archive</a>.</p></section></div>'; return; }
     // Players with UHL history live on their career page, which carries everything
@@ -86,13 +101,14 @@
       ['ON THE SITE SINCE', p.created_at ? esc(day(p.created_at)) : 'Recently', names.length ? names.length + ' gamertag change' + (names.length === 1 ? '' : 's') : 'Same gamertag since joining']
     ];
     var body = '<div class="pf-tiles">' + tiles.map(function (t) { return '<div class="pf-tile"><span>' + t[0] + '</span><strong>' + t[1] + '</strong><small>' + t[2] + '</small></div>'; }).join('') + '</div>' +
-      '<div class="pf-grid"><section class="ua-card pf-main"><h2>Activity</h2><p class="ua-sub" style="margin-top:-10px">Every signup, roster move, contract, trade and title, newest first.</p>' + tlHtml(rows) + '</section>' +
-      '<aside class="pf-side">' +
+      '<div class="pf-grid"><section class="ua-card pf-main"><h2>Career timeline</h2><p class="ua-sub" style="margin-top:-10px">Everything that happens to this player: moves, contracts, titles, awards and discipline.</p>' + tlHtml(rows) + '</section>' +
+      '<aside class="pf-side">' + accountsCard(p) +
         '<section class="ua-card"><h2>About</h2>' + (p.bio ? '<p class="pf-bio">' + esc(p.bio) + '</p>' : '<p class="ua-sub">' + (mine ? 'Add a short bio on <a class="ua-link" href="account.html">My account</a>.' : 'No bio yet.') + '</p>') +
-          '<dl class="pf-dl">' + [['Discord', p.discord_name], ['Platform', plat], ['Shoots', p.shoots], ['Number', p.jersey != null && p.jersey !== '' ? '#' + p.jersey : ''], ['Country', p.country], ['Twitch', p.twitch ? '<a class="ua-link" href="https://twitch.tv/' + encodeURIComponent(p.twitch) + '" target="_blank" rel="noopener">' + esc(p.twitch) + '</a>' : '']].filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + (x[0] === 'Twitch' ? x[1] : esc(x[1])) + '</dd>'; }).join('') + '</dl></section>' +
+          '<dl class="pf-dl">' + [['Platform', plat], ['Shoots', p.shoots], ['Number', p.jersey != null && p.jersey !== '' ? '#' + p.jersey : ''], ['Country', p.country]].filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + (x[0] === 'Twitch' ? x[1] : esc(x[1])) + '</dd>'; }).join('') + '</dl></section>' +
         (names.length ? '<section class="ua-card"><h2>Past gamertags</h2>' + names.map(function (n) { return '<div class="pf-name"><span>' + esc(n.gamertag) + '</span><small>until ' + esc(day(n.changed_at)) + '</small></div>'; }).join('') + '</section>' : '') +
         '<section class="ua-card"><h2>UHL history</h2><p class="ua-sub" style="margin:0">' + (mine ? 'Played in Seasons 1 to 8? <a class="ua-link" href="account.html?claim=1">Link your history</a> and your stats, records held, awards and old transactions join this profile.' : 'No Season 1 to 8 career linked. Stats and records held show here once Season 9 games are played.') + '</p></section>' +
       '</aside></div>';
+    setTimeout(function () { host.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-copy'), done = function () { b.textContent = 'Copied'; }; try { navigator.clipboard.writeText(v).then(done, done); } catch (e) { done(); } }; }); }, 0);
     host.innerHTML = hero.replace('acc-hero', 'acc-hero pf-hero') + '<div class="acc-body pf-body">' + body + '</div>';
   }
 

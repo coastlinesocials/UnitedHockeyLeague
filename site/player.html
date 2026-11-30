@@ -593,6 +593,29 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 .nt-list a.new::before{content:"";position:absolute;left:2px;top:21px;width:7px;height:7px;border-radius:50%;background:var(--uhl-accent)}
 </style>
 <style>@media (max-width:640px){#ddbell-live{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:100px;width:auto;max-width:none;transform:none}}</style>
+<style>
+.acc-link input{height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--uhl-line);background:var(--uhl-soft);color:var(--uhl-ink);font:inherit;font-size:13.5px;margin-top:4px;width:100%;min-width:0}
+.acc-link{cursor:text}
+</style>
+<style>
+.pf-grp{display:flex;flex-direction:column}
+.pf-gh{font-size:11px;font-weight:800;letter-spacing:.12em;padding-bottom:6px;border-bottom:1px solid var(--uhl-line)}
+.pf-row{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--uhl-line)}
+.pf-row em{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-row span{display:flex;flex-direction:column;min-width:0}
+.pf-row strong{font-weight:600;font-size:13.5px;line-height:1.35}
+.pf-row small{font-size:12px;color:var(--uhl-muted);overflow-wrap:anywhere}
+.pf-row time{font-size:11.5px;color:var(--uhl-muted);white-space:nowrap}
+.pf-main{gap:16px}
+.pf-acc{gap:4px}
+.pf-arow{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--uhl-line)}
+.pf-arow b{width:40px;height:40px;border-radius:10px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;flex-shrink:0}
+.pf-arow span{display:flex;flex-direction:column;min-width:0;flex:1}
+.pf-arow small{font-size:11.5px;color:var(--uhl-muted)}
+.pf-arow strong{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){.pf-row{grid-template-columns:74px minmax(0,1fr)}.pf-row time{grid-column:2}}
+</style>
+<style>.acc-link{padding:10px 0}.acc-link strong{font-size:13.5px}.acc-link input{height:32px;margin-top:3px}</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
@@ -785,22 +808,22 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
         </div>
       </section>
 
-      <section id="transactions" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 6px">
-        <h2 style="margin-bottom: 10px">Transaction history</h2>
-        <sc-for list="{{moves}}" as="m" hint-placeholder-count="6">
-          <div style="display: grid; grid-template-columns: 96px 20px minmax(0, 1fr); gap: 14px; align-items: stretch">
-            <div style="font-size: 12px; color: var(--muted); padding-top: 4px; text-align: right">{{m.when}}</div>
-            <div style="display: flex; flex-direction: column; align-items: center">
-              <span style="width: 14px; height: 14px; border-radius: 50%; border: 3px solid {{m.dot}}; background: var(--surface); margin-top: 4px; flex-shrink: 0"></span>
-              <span style="flex: 1; width: 2px; background: var(--line); margin-top: 4px"></span>
-            </div>
-            <div style="padding-bottom: 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0">
-              <span style="font-size: 10px; font-weight: 800; letter-spacing: .12em; color: {{m.dot}}">{{m.type}}</span>
-              <span style="font-weight: 600; line-height: 1.4">{{m.title}}</span>
-              <sc-if value="{{m.detail}}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere">{{m.detail}}</span></sc-if>
-            </div>
+      <section id="timeline" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Career timeline</h2><span style="font-size: 12px; color: var(--muted)">{{tlCount}} · moves, awards, titles and discipline</span></div>
+        <sc-if value="{{noTimeline}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">Nothing on record yet.</span></sc-if>
+        <sc-for list="{{tlShown}}" as="g" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; min-width: 0">
+            <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-bottom: 6px; border-bottom: 1px solid var(--line)"><span style="font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--text); text-transform: uppercase">{{g.label}}</span><span style="font-size: 12px; color: var(--muted)">{{g.sub}}</span></div>
+            <sc-for list="{{g.rows}}" as="m" hint-placeholder-count="3">
+              <div style="display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line)">
+                <span style="font-size: 9.5px; font-weight: 800; letter-spacing: .1em; color: {{m.dot}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.type}}</span>
+                <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; font-size: 13.5px; line-height: 1.35">{{m.title}}</span><sc-if value="{{m.detail}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere">{{m.detail}}</span></sc-if></span>
+                <span style="font-size: 11.5px; color: var(--muted); max-width: 120px; text-align: right">{{m.date}}</span>
+              </div>
+            </sc-for>
           </div>
         </sc-for>
+        <sc-if value="{{tlMore}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{tlToggle}}" style="align-self: flex-start; border: none; background: transparent; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0">{{tlMoreLabel}}</button></sc-if>
       </section>
     </div>
 
@@ -1015,16 +1038,14 @@ class Component extends DCLogic {
       return ['SIGNED', 'Joined ' + tm, 'var(--accent)'];
     };
     p.s.forEach(r => {
-      if (r[2] === 'Management') { moves.push({ o: seasonIdx(r[0]) + 0.02, when: longL(r[0]), type: 'MANAGEMENT', dot: 'var(--gold)', title: 'Named ' + (r[4] || 'management') + ' of the ' + r[1], detail: '' }); return; }
+      if (r[2] === 'Management') { moves.push({ sid: r[0], o: seasonIdx(r[0]) + 0.02, when: longL(r[0]), type: 'MANAGEMENT', dot: 'var(--gold)', title: 'Named ' + (r[4] || 'management') + ' of the ' + r[1], detail: '' }); return; }
       const ev = contractEvent(r);
       if (!ev) return;
-      moves.push({ o: seasonIdx(r[0]) + 0.01, when: longL(r[0]), type: ev[0], dot: ev[2], title: ev[1], detail: [r[4], r[5] != null ? money(r[5]) + ' cap hit' : ''].filter(Boolean).join(' · ') });
+      moves.push({ sid: r[0], o: seasonIdx(r[0]) + 0.01, when: longL(r[0]), type: ev[0], dot: ev[2], title: ev[1], detail: [r[4], r[5] != null ? money(r[5]) + ' cap hit' : ''].filter(Boolean).join(' · ') });
     });
-    p.d.forEach(x => moves.push({ o: seasonIdx(x[0]), when: longL(x[0]), type: 'DRAFTED', dot: 'var(--good)', title: 'Drafted by the ' + x[2] + ', pick ' + x[1], detail: x[3] ? 'Listed as ' + x[3] : '' }));
-    p.t.forEach(t => moves.push({ o: seasonIdx(t[0]) + 0.05, when: short(t[0]) + (t[1] ? ' · ' + t[1] : ''), type: t[2] === 'Trade' ? 'TRADED' : 'WAIVERS', dot: t[2] === 'Trade' ? '#E8A33D' : 'var(--muted)',
+    p.d.forEach(x => moves.push({ sid: x[0], o: seasonIdx(x[0]), when: longL(x[0]), type: 'DRAFTED', dot: 'var(--good)', title: 'Drafted by the ' + x[2] + ', pick ' + x[1], detail: x[3] ? 'Listed as ' + x[3] : '' }));
+    p.t.forEach(t => moves.push({ sid: t[0], date: t[1] || '', o: seasonIdx(t[0]) + 0.05, when: short(t[0]) + (t[1] ? ' · ' + t[1] : ''), type: t[2] === 'Trade' ? 'TRADED' : 'WAIVERS', dot: t[2] === 'Trade' ? '#E8A33D' : 'var(--muted)',
       title: t[2] === 'Trade' ? 'Traded from the ' + (t[3] || 'unknown team') + ' to the ' + (t[4] || 'unknown team') : 'Waived by the ' + t[3] + ' · ' + t[5], detail: t[2] === 'Trade' && t[6] && t[6].length ? 'Deal included ' + t[6].join(', ') : '' }));
-    ((window.UHLLiveMoves || {})[key] || []).forEach(m => moves.push(m));
-    moves.sort((a, b) => b.o - a.o);
 
     // awards from league leading seasons
     const lead = (this.lead[key] || []).slice().sort((a, b) => parseFloat(a.sid) - parseFloat(b.sid));
@@ -1036,6 +1057,25 @@ class Component extends DCLogic {
     const realCards = Object.keys(realGroups).map(l => ({ name: l + (realGroups[l].length > 1 ? ' ×' + realGroups[l].length : ''), when: realGroups[l].map(a => short(a[0]) + (a[5] ? ' · ' + a[5] : '')).join(', '), fg: 'var(--gold)', line: 'var(--gold)' }));
     const teamCups = (d.awards || []).filter(a => /^(Stanley|Calder) Cup$/.test(a[1]) && p.s.some(r => r[0] === a[0] && r[1] === a[5] && r[2] !== 'Not on final roster (removed or left)'));
     if (teamCups.length) realCards.unshift({ name: (teamCups.every(a => a[1] === 'Calder Cup') ? 'Calder Cup champion' : 'Stanley Cup champion') + (teamCups.length > 1 ? ' ×' + teamCups.length : ''), when: teamCups.map(a => short(a[0]) + ' · ' + a[5]).join(', '), fg: 'var(--gold)', line: 'var(--gold)' });
+    // career timeline: everything that happened to this player, grouped by season, newest first
+    real.forEach(a => moves.push({ sid: a[0], o: seasonIdx(a[0]) + 0.9, type: 'AWARD', dot: 'var(--gold)', title: 'Won the ' + a[1], detail: a[5] ? 'With the ' + a[5] : '' }));
+    teamCups.forEach(a => moves.push({ sid: a[0], o: seasonIdx(a[0]) + 0.95, type: 'CHAMPION', dot: 'var(--gold)', title: 'Won the ' + a[1] + ' with the ' + a[5], detail: '' }));
+    lead.forEach(x => moves.push({ sid: x.sid, o: seasonIdx(x.sid) + 0.85, type: 'STAT TITLE', dot: 'var(--accent)', title: x.label.replace(/ leader$/, ' leader') + ' (' + x.v + ')', detail: '' }));
+    ((window.UHLLiveMoves || {})[key] || []).forEach(m => moves.push(m));
+    moves.sort((a, b) => b.o - a.o);
+    const teamIn = {};
+    p.s.forEach(r => { if (r[2] !== 'Management' && r[2] !== 'Not on final roster (removed or left)') (teamIn[r[0]] = teamIn[r[0]] || []).includes(r[1]) || teamIn[r[0]].push(r[1]); });
+    const tlGroups = [];
+    moves.forEach(m => {
+      const label = m.grp || (m.sid ? longL(m.sid) : 'Other');
+      let g = tlGroups.find(x => x.label === label);
+      if (!g) { g = { label, sub: m.sid && teamIn[m.sid] ? teamIn[m.sid].join(', ') : (m.grpSub || ''), rows: [] }; tlGroups.push(g); }
+      g.rows.push({ type: m.type, dot: m.dot, title: m.title, detail: m.detail || '', date: m.date || '' });
+    });
+    const tlOpen = !!s.tlOpen, tlShown = tlOpen ? tlGroups : tlGroups.slice(0, 3);
+    const tlMore = tlGroups.length > 3, tlMoreLabel = tlOpen ? 'Show less' : 'Show full timeline (' + (tlGroups.length - 3) + ' more season' + (tlGroups.length - 3 === 1 ? '' : 's') + ')';
+    const tlToggle = () => set({ tlOpen: !tlOpen });
+    const tlCount = moves.length + (moves.length === 1 ? ' entry' : ' entries');
     const awards = realCards.concat(Object.keys(grouped).map(l => ({ name: l + (grouped[l].length > 1 ? ' ×' + grouped[l].length : ''), when: grouped[l].map(x => short(x.sid) + ' (' + x.v + ')').join(', '), fg: 'var(--accent)', line: 'var(--line)' })));
 
     // career highs
@@ -1120,13 +1160,15 @@ class Component extends DCLogic {
     const copied = s.copied;
     const acc = (key2, label, mark, bg, value, linked) => ({ label, mark, bg, value: linked ? value : 'Not linked', fg: linked ? 'var(--text)' : 'var(--muted)', canCopy: !!linked, copyLabel: copied === key2 ? 'Copied' : 'Copy',
       copy: () => { const done = () => set({ copied: key2 }); try { navigator.clipboard.writeText(value).then(done, done); } catch (e) { done(); } } });
+    const xbv = cl && cl.xbox ? cl.xbox : clX ? cl.gamertag || p.n : p.n, psv = cl && cl.psn ? cl.psn : clP ? cl.gamertag || p.n : p.n;
+    const eav = cl && cl.ea ? cl.ea : ea ? ea[0] : '';
     const accounts = [
-      acc('xbl', 'Xbox gamertag', 'XBOX', '#107C10', clX ? cl.gamertag || p.n : p.n, isX),
-      acc('psn', 'PlayStation ID', 'PSN', '#0070D1', clP ? cl.gamertag || p.n : p.n, isP),
-      acc('ea', 'EA ID', 'EA', '#E4002B', ea ? ea[0] : '', !!ea),
+      acc('xbl', 'Xbox gamertag', 'XBOX', '#107C10', xbv, isX || !!(cl && cl.xbox)),
+      acc('psn', 'PlayStation ID', 'PSN', '#0070D1', psv, isP || !!(cl && cl.psn)),
+      acc('ea', 'EA ID', 'EA', '#E4002B', eav, !!eav),
       acc('dc', 'Discord', 'DC', '#5865F2', cl ? cl.discord || '' : '', !!cl),
-      acc('tw', 'Twitch', 'TW', '#9146FF', '', false)
-    ];
+      acc('tw', 'Twitch', 'TW', '#9146FF', cl ? cl.twitch : '', !!(cl && cl.twitch))
+    ].concat(cl && cl.youtube ? [acc('yt', 'YouTube', 'YT', '#FF0000', cl.youtube, true)] : []).concat(cl && cl.x ? [acc('x', 'X', 'X', '#000000', cl.x, true)] : []);
     const acctTag = cl ? 'VERIFIED' : ea ? (isX ? 'XBOX' : isP ? 'PLAYSTATION' : 'EA LINKED') : 'NOT CLAIMED';
     const badges = [];
     if (mgmt.length) { const m = mgmt.at(-1); badges.push({ label: (m[4] || 'MANAGEMENT').toUpperCase() + ' · ' + m[1].toUpperCase(), bg: '#5BB4F0', line: '#5BB4F0', fg: '#06111F' }); }
@@ -1156,7 +1198,7 @@ class Component extends DCLogic {
       { val: allSeasons.length, label: 'SEASONS' }
     ];
     return Object.assign(base, {
-      jumps: [['stats', 'Stats'], ['accounts', 'Accounts'], ['records', 'Records'], ['contracts', 'Contracts'], ['transactions', 'Transactions'], ['awards', 'Awards']].map(([id, label]) => ({ label, go: () => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })),
+      jumps: [['stats', 'Stats'], ['accounts', 'Accounts'], ['records', 'Records'], ['contracts', 'Contracts'], ['timeline', 'Timeline'], ['awards', 'Awards']].map(([id, label]) => ({ label, go: () => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })),
       recGroups, noRecs: recsHeld.length === 0, recNote: holds ? holds + (holds === 1 ? ' record held outright or shared' : ' records held outright or shared') + ' · ' + recsHeld.length + ' top marks' : recsHeld.length + ' top marks',
       accounts, acctTag, acctFg: (ea || cl) ? 'var(--good)' : 'var(--muted)', acctNote: cl ? 'Claimed and verified by staff. Discord, gamertag and platform come from ' + p.n + '\'s UHL account.' : ea ? 'Platform and EA ID come from the league bot game logs. Discord and Twitch show once ' + p.n + ' claims this profile from My account.' : 'Accounts show once ' + p.n + ' claims this profile from My account. Older seasons did not record platforms or EA IDs.',
       loading: false, loaded: true,
@@ -1177,7 +1219,7 @@ class Component extends DCLogic {
       hasArc: arc.length > 1, arc, arcTitle: kind === 'G' ? 'SAVE PERCENTAGE BY SEASON' : 'POINTS PER GAME BY SEASON',
       contracts, hasContracts: contracts.length > 0, noContracts: contracts.length === 0, contractCards,
       earnLine: paid.length ? 'Total cap hits on record ' + money(paid.reduce((t, r) => t + r[5], 0)) : '',
-      moves, awards, awardCount: awards.length ? (real.length + teamCups.length) + ' awards · ' + lead.length + ' stat titles' : '', noAwards: awards.length === 0,
+      moves, tlShown, tlMore, tlMoreLabel, tlToggle, tlCount, noTimeline: moves.length === 0, awards, awardCount: awards.length ? (real.length + teamCups.length) + ' awards · ' + lead.length + ' stat titles' : '', noAwards: awards.length === 0,
       milestones: highs, noHighs: highs.length === 0, mates, noMates: mates.length === 0
     });
   }
