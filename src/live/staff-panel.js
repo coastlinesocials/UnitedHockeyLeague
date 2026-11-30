@@ -40,7 +40,7 @@
       ['staff', 'Staff and roles', ALL, 'roles', 'Who is on staff, and what each role can see and change.'],
       ['newsc', 'News and media posts', POSTERS, 'news', 'Post news, recaps, highlights and announcements to the site.'],
       ['rulesc', 'Rulebook editor', LEAD, null, 'Edit the public rulebook section by section.'],
-      ['discord', 'Discord bot', LEAD, null, 'Role sync, game reminders and results posts, run from the staff panel.']]]
+      ['discord', 'Discord Bot Management', LEAD, 'discordc', 'Manage Discord roles, channels, announcements, schedules and delivery logs.']]]
   ];
   var ALLITEMS = []; GROUPS.forEach(function (g) { g[1].forEach(function (i) { ALLITEMS.push(i); }); });
   var P = { view: 'overview', q: '', open: {} };
@@ -121,6 +121,26 @@
     return '<div class="sp-title"><div><span class="sp-k">STAFF PANEL · NHL</span><h1>' + esc(i[1]) + '</h1><p>' + esc(i[4]) + '</p></div></div><section class="ua-card"><span class="ua-badge off" style="align-self:flex-start">COMING SOON</span><p class="ua-sub">This tool is designed in the mockup and is on the build list. It goes live as the season pieces are wired to the database.</p></section>';
   }
 
+  // Read-only framework: no live Discord calls, credentials, or writes in the browser.
+  var discordTab = 'Overview';
+  function discordView(host) {
+    var tabs = ['Overview', 'Roles', 'Channels', 'Scheduled messages', 'Automations', 'Logs'];
+    var sections = {
+      'Overview': [['Connection status', 'Heartbeat integration pending. This page cannot yet verify whether the bot is online.'], ['Operating mode', 'Discord actions are not enabled from this panel.'], ['Next steps', 'Connect the bot settings, event queue and delivery logs to Supabase.']],
+      'Roles': [['Player roles', 'Registered player, free agent, team, training camp and waivers.'], ['Management roles', 'Owner, GM and AGM; remove access when appointments end.'], ['Staff and moderation', 'Staff roles and temporary mutes. Only explicitly mapped roles will be managed.']],
+      'Channels': [['League Management', 'management-announcements, owner-chat, management-chat and trade-block.'], ['Permissions', 'Owner chat: owners and authorized staff. Other management chats: owners, GMs, AGMs and authorized staff. Announcements are staff-posted.'], ['Public and staff channels', 'Transactions, announcements and private staff alerts; additional channels can be configured later. No team-specific channels.']],
+      'Scheduled messages': [['One-time announcements', 'Choose a channel, message, date, time and time zone.'], ['Recurring reminders', 'Daily or weekly schedules with an optional end date.'], ['Countdowns and deadlines', 'Schedule reminders relative to league events; preview, pause or cancel before sending.']],
+      'Automations': [['Player DMs', 'Management offers, draft selections, bidding notifications and roster transactions. Confidential bid details remain private.'], ['Public transactions', 'Post confirmed trades, signings, releases, waivers and other approved moves.'], ['Safety', 'Test seasons never trigger production Discord actions.']],
+      'Logs': [['Delivery history', 'Track sent, skipped, failed and retried notifications.'], ['Role reconciliation', 'Record role updates and permission failures.'], ['Audit trail', 'Record staff configuration changes and scheduled actions.']]
+    };
+    function draw() {
+      host.innerHTML = '<section class="ua-card"><span class="ua-badge off" style="align-self:flex-start">FRAMEWORK ONLY</span><h2>Discord control centre</h2><p class="ua-sub">Management interface preview. No settings are saved and no Discord actions are sent.</p><div class="ua-actions" role="group" aria-label="Discord management sections">' + tabs.map(function (t) { return '<button type="button" class="ua-btn ' + (t === discordTab ? '' : 'ghost') + ' small" data-discord-tab="' + esc(t) + '" aria-pressed="' + (t === discordTab) + '">' + esc(t) + '</button>'; }).join('') + '</div></section>' +
+        sections[discordTab].map(function (r) { return '<section class="ua-card" style="margin-top:12px"><h2>' + esc(r[0]) + '</h2><p class="ua-sub">' + esc(r[1]) + '</p></section>'; }).join('');
+      host.querySelectorAll('[data-discord-tab]').forEach(function (b) { b.onclick = function () { discordTab = b.getAttribute('data-discord-tab'); draw(); }; });
+    }
+    draw();
+  }
+
   function render() {
     var host = U.appHost();
     host.classList.add('sp-wide');
@@ -135,8 +155,8 @@
     else {
       main.innerHTML = '<div class="sp-title"><div><span class="sp-k">STAFF PANEL · NHL</span><h1>' + esc(i[1]) + '</h1><p>' + esc(i[4]) + '</p></div></div><div id="sp-tool" class="sp-tool"></div>';
       if (i[0] === 'newsc' && window.UHLStaffNewsKind) window.UHLStaffNewsKind();
-      U.staff.tab = i[3];
-      U.renderStaff();
+      if (i[0] === 'discord') discordView($('sp-tool'));
+      else { U.staff.tab = i[3]; U.renderStaff(); }
     }
     wire();
   }
