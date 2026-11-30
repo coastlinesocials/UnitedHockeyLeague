@@ -327,7 +327,7 @@
     var tabs = [['profile', 'Profile'], ['signup', s ? s.name + ' signup' : 'Season signup'], ['help', 'Applications and tickets']];
     var hero = '<section class="acc-hero"><div class="acc-in"><div class="acc-id">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<b>' + esc((p.gamertag || p.discord_name || 'U').slice(0, 2).toUpperCase()) + '</b>') +
       '<span><span class="acc-k">MY ACCOUNT</span><h1>' + esc(p.gamertag || p.discord_name || 'My account') + '</h1><span class="acc-sub">' + esc(sub) + '</span></span>' +
-      (linked ? '<a class="acc-career" href="player.html#' + esc(linked.id) + '">View my UHL career <span aria-hidden="true">→</span></a>' : '<a class="acc-pub" href="#" data-atab-link="profile">Played before? Link your history</a>') + '</div>' +
+      (linked ? '<a class="acc-career" href="player.html#' + esc(linked.id) + '">View my UHL career <span aria-hidden="true">→</span></a>' : '<span class="acc-links"><a class="acc-career" href="profile.html#' + esc(UHL.user.id) + '">View my profile <span aria-hidden="true">→</span></a><a class="acc-pub" href="#" data-atab-link="profile">Played before? Link your history</a></span>') + '</div>' +
       '<nav class="acc-tabs" aria-label="My account">' + tabs.map(function (x) { return '<button type="button" data-atab="' + x[0] + '" aria-current="' + (tab === x[0] ? 'page' : 'false') + '">' + esc(x[1]) + (x[0] === 'signup' && s && !active ? '<i>!</i>' : '') + '</button>'; }).join('') + '</nav></div></section>';
     var body = tab === 'signup' ? signupTab(p, s, su, active) : tab === 'help' ? '<div id="acc-help"><section class="ua-card"><p class="ua-sub">Loading...</p></section></div>' : profileTab(p);
     var banNote = UHL.banned ? '<div class="ua-note bad">Your account is suspended from the UHL, so you can\'t sign up or apply right now. If you think this is a mistake, <a href="support.html">open a ticket</a> to appeal.</div>' : '';
@@ -678,9 +678,11 @@
       window.UHLClaims[l.id] = { discord: p.discord_name || '', gamertag: p.gamertag || '', platform: p.platform || '' };
       var mine = UHL.user && UHL.user.id === l.claimed_by;
       bar.className = 'uhl-claimbar ok';
+      if (window.UHLMergeTimeline) window.UHLMergeTimeline(l.id, l.claimed_by);
       bar.innerHTML = '<span class="in">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '') + '<span><b>Verified UHL account</b> ' + (mine ? 'This is your career, linked to your Discord.' : 'Linked to ' + esc(p.discord_name || p.gamertag || 'a Discord account') + (p.gamertag && p.gamertag !== l.name ? ' · now plays as ' + esc(p.gamertag) : '')) + '</span></span>';
     } else {
       delete window.UHLClaims[l.id];
+      if (window.UHLMergeTimeline) window.UHLMergeTimeline(l.id, null);
       bar.className = 'uhl-claimbar';
       bar.innerHTML = '<span class="in"><span><b>Is this you?</b> Link this career to your Discord account.</span><a href="account.html?claim=' + encodeURIComponent(l.id) + '">Claim this history</a></span>';
     }

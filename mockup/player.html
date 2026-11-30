@@ -603,6 +603,7 @@ class Component extends DCLogic {
     p.d.forEach(x => moves.push({ o: seasonIdx(x[0]), when: longL(x[0]), type: 'DRAFTED', dot: 'var(--good)', title: 'Drafted by the ' + x[2] + ', pick ' + x[1], detail: x[3] ? 'Listed as ' + x[3] : '' }));
     p.t.forEach(t => moves.push({ o: seasonIdx(t[0]) + 0.05, when: short(t[0]) + (t[1] ? ' · ' + t[1] : ''), type: t[2] === 'Trade' ? 'TRADED' : 'WAIVERS', dot: t[2] === 'Trade' ? '#E8A33D' : 'var(--muted)',
       title: t[2] === 'Trade' ? 'Traded from the ' + (t[3] || 'unknown team') + ' to the ' + (t[4] || 'unknown team') : 'Waived by the ' + t[3] + ' · ' + t[5], detail: t[2] === 'Trade' && t[6] && t[6].length ? 'Deal included ' + t[6].join(', ') : '' }));
+    ((window.UHLLiveMoves || {})[key] || []).forEach(m => moves.push(m));
     moves.sort((a, b) => b.o - a.o);
 
     // awards from league leading seasons
