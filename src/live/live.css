@@ -316,3 +316,20 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 .ua .ua-hrow>span.ua-who{display:flex;flex-direction:row;align-items:center;gap:10px;flex:1 1 auto;min-width:0}
 .ua .ua-hrow>span.ua-who>span{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 </style>
+<style>
+/* rosters, player manager */
+.rs-teams{display:flex;flex-wrap:wrap;gap:6px}
+.rs-tm{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--uhl-line);background:var(--uhl-soft);color:var(--uhl-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.rs-tm i{font-style:normal;font-size:11px;color:var(--uhl-muted);font-weight:600}
+.rs-tm[aria-pressed=true]{border-color:var(--uhl-accent);background:var(--uhl-menu);box-shadow:inset 0 0 0 1px var(--uhl-accent)}
+.rs-dim td{opacity:.65}
+.rs-edit{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.rs-edit label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--uhl-muted)}
+.ua .rs-edit input,.ua .rs-edit select{height:38px;width:auto;min-width:110px;background:var(--uhl-menu)}
+.rs-btns{display:flex;gap:6px;margin-left:auto}
+.ss-thead h2{font-size:26px}
+.pm-av{width:48px;height:48px;border-radius:50%;object-fit:cover}
+.ua-table td .ua-pos small{font:600 11px Inter,sans-serif;color:var(--uhl-muted)}
+.ua-trow .ua-pos{flex:0 0 auto}
+</style>
+<style>.ss-thead>span.ua-badge{flex:0 0 auto;display:inline-block}</style>
