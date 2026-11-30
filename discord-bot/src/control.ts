@@ -30,7 +30,7 @@ export function startControl(guild: Guild, db: SupabaseClient) {
       if(settingsError)throw new Error('Automation settings: '+settingsError.code);
       if(!syncing && Date.now()-lastSync>120000){
         syncing=true;lastSync=Date.now();
-        void reconcileRegistration(guild,db,settings.registration_sync).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).then(()=>reconcileTeams(guild,db,settings.team_sync)).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).finally(()=>{syncing=false;});
+        void reconcileTeams(guild,db,settings.team_sync).catch(e=>console.error('Team reconciliation:',e instanceof Error?e.message:'Error')).then(()=>reconcileRegistration(guild,db,settings.registration_sync)).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).finally(()=>{syncing=false;});
       }
       await provisionManagement(guild,db);
       await deliverLeagueEvent(guild,db,settings.transaction_channel);

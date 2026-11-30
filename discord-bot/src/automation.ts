@@ -11,21 +11,23 @@ export async function reconcileRegistration(guild:Guild,db:SupabaseClient,enable
   const rows=(data||[]) as {discord_id:string;registered:boolean}[];
   // PostgREST has a default row cap. Refuse partial reconciliation.
   if(rows.length>=1000)throw new Error('Registration snapshot needs pagination before sync');
-  const summary={checked:0,add:0,remove:0,missing:0,failed:0,applied:0,at:new Date().toISOString()};
+  const summary={checked:0,add:0,remove:0,missing:0,failed:0,applied:0,at:new Date().toISOString(),details:[] as {player:string;id:string;add:string[];remove:string[];note?:string}[]};
   for(const row of rows){
     try{
       const member=await guild.members.fetch({user:row.discord_id,force:true});
+      if(member.user.bot)continue;
       summary.checked++;
       const has=member.roles.cache.has(registrationRole);
       if(has===row.registered)continue;
       if(row.registered)summary.add++;else summary.remove++;
+      summary.details.push({player:member.displayName,id:row.discord_id,add:row.registered?[role.name]:[],remove:row.registered?[]:[role.name]});
       if(enabled && !config.dryRun && !member.user.bot){
         if(row.registered)await member.roles.add(role,'UHL Season 9 website registration');
         else await member.roles.remove(role,'UHL Season 9 website registration');
         summary.applied++;
       }
     }catch(e){
-      if((e as {code?:number}).code===10007)summary.missing++;else summary.failed++;
+      if((e as {code?:number}).code===10007){summary.missing++;summary.details.push({player:row.discord_id,id:row.discord_id,add:[],remove:[],note:'Not in server'});}else{summary.failed++;summary.details.push({player:row.discord_id,id:row.discord_id,add:[],remove:[],note:'Unable to check or apply role'});}
     }
   }
   const {error:save}=await db.from('discord_bot_state').update({registration_preview:summary}).eq('id',true);
