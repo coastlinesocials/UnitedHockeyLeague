@@ -1,11 +1,15 @@
 // Cloudflare settings for the UHL site.
 // The Worker name must match the project name in the Cloudflare dashboard.
+// Static pages come from site/. Only /api/* runs the small Worker in worker/index.js.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "unitedhockeyleague",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./site",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
   }
 }

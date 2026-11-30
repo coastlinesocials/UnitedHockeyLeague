@@ -212,9 +212,64 @@
       var su = await sb.from('signups').select('*').eq('season_id', acct.season.id).eq('user_id', UHL.user.id).maybeSingle();
       acct.signup = su.data || null;
     }
+    acct.posReqs = [];
+    if (UHL.user) { var prq = await sb.from('position_requests').select('*').eq('user_id', UHL.user.id).order('created_at', { ascending: false }).limit(5); acct.posReqs = prq.data || []; }
     await loadHistory();
     var cq = new URLSearchParams(location.search).get('claim');
     if (cq && hist.q == null) { try { var l0 = (await loadLegacy()).filter(function (x) { return x.id === cq; })[0]; if (l0) hist.q = l0.name; } catch (e) {} }
+  }
+
+  function posPickers(pre, prim, sec) {
+    return '<div class="ua-field"><span class="ua-lbl" id="' + pre + 'ua-ml">' + (pre ? 'New main position' : 'Main position') + '</span><div class="ua-chips" role="radiogroup" aria-labelledby="' + pre + 'ua-ml">' +
+      POS.map(function (x) { return '<label class="ua-chip pos"><input type="radio" name="' + pre + 'prim" value="' + x + '"' + (prim === x ? ' checked' : '') + '><span>' + x + '</span></label>'; }).join('') + '</div></div>' +
+      '<div class="ua-field"><span class="ua-lbl" id="' + pre + 'ua-sl">Can also play</span><span class="ua-hint">Tick every other position you\'re happy to play. Goalies can tick skater spots too.</span><div class="ua-chips" role="group" aria-labelledby="' + pre + 'ua-sl">' +
+      POS.map(function (x) { return '<label class="ua-chip pos"><input type="checkbox" name="' + pre + 'sec" value="' + x + '"' + (sec.indexOf(x) >= 0 && x !== prim ? ' checked' : '') + (x === prim ? ' disabled' : '') + '><span>' + x + '</span></label>'; }).join('') + '</div></div>';
+  }
+  function wirePickers(root, pre) {
+    root.querySelectorAll('input[name=' + pre + 'prim]').forEach(function (r) { r.addEventListener('change', function () {
+      root.querySelectorAll('input[name=' + pre + 'sec]').forEach(function (c) { c.disabled = c.value === r.value; if (c.disabled) c.checked = false; });
+    }); });
+  }
+  function positionsLocked(p) {
+    var pend = (acct.posReqs || []).filter(function (x) { return x.status === 'pending'; })[0];
+    var last = (acct.posReqs || []).filter(function (x) { return x.status !== 'pending' && x.status !== 'cancelled'; })[0];
+    var chips = function (main, also) { return '<span class="ua-pos-lg">' + esc(main || '') + '</span>' + ((also || []).length ? '<span class="ua-fine">Also plays ' + esc(also.join(', ')) + '</span>' : '<span class="ua-fine">No other positions</span>'); };
+    var h = '<div class="ua-field" id="ua-posbox"><span class="ua-lbl">Positions</span><div class="ua-posline">' + chips(p.primary_pos, p.secondary_pos) + '</div>';
+    if (pend) {
+      h += '<div class="ua-note">Position change requested: <strong>' + esc(pend.primary_pos) + '</strong>' + (pend.secondary_pos.length ? ', also ' + esc(pend.secondary_pos.join(', ')) : '') + '. Waiting for staff. <button class="ua-btn ghost small" type="button" id="ua-pcancel">Cancel request</button></div>';
+    } else {
+      if (last && last.reviewed_at && (Date.now() - new Date(last.reviewed_at).getTime()) < 14 * 86400000) h += '<div class="ua-note' + (last.status === 'declined' ? ' bad' : '') + '">Your last position change request was ' + (last.status === 'approved' ? 'approved.' : 'declined. Message staff on Discord if you have questions.') + '</div>';
+      h += '<span class="ua-hint">Positions are locked once you sign up, so teams can plan around them. Need a change? Send a request and staff will review it.</span>' +
+        '<div><button class="ua-btn ghost small" type="button" id="ua-preq">Request a position change</button></div>' +
+        '<div class="ua-preq" id="ua-preqform" hidden>' + posPickers('rq', '', []) +
+        '<div class="ua-field"><label for="ua-preason">Why the change? <span style="font-weight:500;color:var(--uhl-muted)">(optional)</span></label><input type="text" id="ua-preason" maxlength="300" placeholder="e.g. switching to goalie this season"></div>' +
+        '<div id="ua-pmsg"></div><div class="ua-actions"><button class="ua-btn small" type="button" id="ua-psend">Send request</button><button class="ua-btn ghost small" type="button" id="ua-pclose">Never mind</button></div></div>';
+    }
+    return h + '</div>';
+  }
+  function wirePositions() {
+    var box = $('ua-posbox'); if (!box) return;
+    var open = $('ua-preq'), form = $('ua-preqform');
+    if (open) open.onclick = function () { form.hidden = false; open.hidden = true; };
+    var close = $('ua-pclose'); if (close) close.onclick = function () { form.hidden = true; open.hidden = false; };
+    if (form) wirePickers(form, 'rq');
+    var send = $('ua-psend');
+    if (send) send.onclick = async function () {
+      var prim = (form.querySelector('input[name=rqprim]:checked') || {}).value;
+      var sec = Array.prototype.map.call(form.querySelectorAll('input[name=rqsec]:checked'), function (c) { return c.value; });
+      if (!prim) { $('ua-pmsg').innerHTML = '<div class="ua-note bad">Pick the main position you want.</div>'; return; }
+      send.disabled = true; send.textContent = 'Sending...';
+      var r = await sb.from('position_requests').insert({ user_id: UHL.user.id, primary_pos: prim, secondary_pos: sec, reason: $('ua-preason').value.trim() || null });
+      if (r.error) { send.disabled = false; send.textContent = 'Send request'; $('ua-pmsg').innerHTML = '<div class="ua-note bad">' + esc(r.error.code === '23505' ? 'You already have a request waiting.' : 'Could not send: ' + r.error.message) + '</div>'; return; }
+      await loadAccount(); renderAccount();
+    };
+    var cancel = $('ua-pcancel');
+    if (cancel) cancel.onclick = async function () {
+      var pend = acct.posReqs.filter(function (x) { return x.status === 'pending'; })[0];
+      cancel.disabled = true;
+      await sb.from('position_requests').update({ status: 'cancelled' }).eq('id', pend.id);
+      await loadAccount(); renderAccount();
+    };
   }
 
   function renderAccount() {
@@ -233,6 +288,7 @@
     var p = UHL.profile || {}, su = acct.signup, active = su && su.status !== 'withdrawn';
     var nights = su ? su.nights.filter(function (n) { return n === 'mon' || n === 'tue' || n === 'wed'; }) : ['mon', 'tue', 'wed'];
     var zone = p.timezone || guessZone(), prim = p.primary_pos || '', sec = p.secondary_pos || [];
+    var locked = !!p.primary_pos;
     var html = '';
     if (active) {
       html += '<section class="ua-card"><div class="ua-status"><h2>You\'re in for ' + esc(s.name) + '</h2><span class="ua-badge">' + esc(STATUS[su.status] || su.status) + '</span></div>' +
@@ -244,10 +300,7 @@
       '<div class="ua-grid"><div class="ua-field"><label for="ua-gt">Gamertag or PSN ID</label><input type="text" id="ua-gt" maxlength="32" autocomplete="off" value="' + esc(p.gamertag || '') + '"></div>' +
       '<div class="ua-field"><span class="ua-lbl" id="ua-pl">Platform</span><div class="ua-chips" role="radiogroup" aria-labelledby="ua-pl">' +
       [['xbox', 'Xbox'], ['playstation', 'PlayStation']].map(function (o) { return '<label class="ua-chip"><input type="radio" name="plat" value="' + o[0] + '"' + (p.platform === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div></div></div>' +
-      '<div class="ua-field"><span class="ua-lbl" id="ua-ml">Main position</span><div class="ua-chips" role="radiogroup" aria-labelledby="ua-ml">' +
-      POS.map(function (x) { return '<label class="ua-chip pos"><input type="radio" name="prim" value="' + x + '"' + (prim === x ? ' checked' : '') + '><span>' + x + '</span></label>'; }).join('') + '</div></div>' +
-      '<div class="ua-field"><span class="ua-lbl" id="ua-sl">Can also play</span><span class="ua-hint">Tick every other position you\'re happy to play. Goalies can tick skater spots too.</span><div class="ua-chips" role="group" aria-labelledby="ua-sl">' +
-      POS.map(function (x) { return '<label class="ua-chip pos"><input type="checkbox" name="sec" value="' + x + '"' + (sec.indexOf(x) >= 0 && x !== prim ? ' checked' : '') + (x === prim ? ' disabled' : '') + '><span>' + x + '</span></label>'; }).join('') + '</div></div>' +
+      (locked ? positionsLocked(p) : posPickers('', prim, sec)) +
       '<div class="ua-grid"><div class="ua-field"><label for="ua-tz">Time zone</label><select id="ua-tz"><option value="">Choose one</option>' +
       ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (zone === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="ua-field"><span class="ua-lbl" id="ua-nl">Game nights you can usually make</span><div class="ua-chips" role="group" aria-labelledby="ua-nl">' +
@@ -263,9 +316,8 @@
     wireHistory(renderAccount);
     if (new URLSearchParams(location.search).get('claim') && $('ua-hist') && !acct.scrolled) { acct.scrolled = 1; $('ua-hist').scrollIntoView({ block: 'start' }); }
     var f = $('ua-form');
-    f.querySelectorAll('input[name=prim]').forEach(function (r) { r.addEventListener('change', function () {
-      f.querySelectorAll('input[name=sec]').forEach(function (c) { c.disabled = c.value === r.value; if (c.disabled) c.checked = false; });
-    }); });
+    wirePickers(f, '');
+    wirePositions();
     f.addEventListener('submit', function (e) { e.preventDefault(); saveAccount(); });
     var w = $('ua-withdraw'); if (w) w.onclick = withdraw;
   }
@@ -289,11 +341,14 @@
     var notes = q('#ua-notes').value.trim() || null;
     if (!gamertag) return showErr('Add your gamertag or PSN ID.');
     if (!platform) return showErr('Pick your platform.');
-    if (!primary_pos) return showErr('Pick your main position.');
+    var locked = !!(UHL.profile && UHL.profile.primary_pos);
+    if (!locked && !primary_pos) return showErr('Pick your main position.');
     if (!timezone) return showErr('Pick your time zone.');
     if (!nights.length) return showErr('Pick at least one game night you can make.');
     var btn = $('ua-save'); btn.disabled = true; btn.textContent = 'Saving...';
-    var pr = await sb.from('profiles').update({ gamertag: gamertag, platform: platform, primary_pos: primary_pos, secondary_pos: secondary_pos, timezone: timezone }).eq('id', UHL.user.id);
+    var upd = { gamertag: gamertag, platform: platform, timezone: timezone };
+    if (!locked) { upd.primary_pos = primary_pos; upd.secondary_pos = secondary_pos; }
+    var pr = await sb.from('profiles').update(upd).eq('id', UHL.user.id);
     if (pr.error) { btn.disabled = false; btn.textContent = 'Try again'; return showErr(pr.error.code === '23505' ? 'That gamertag is already registered. If it\'s yours, message staff on Discord and we\'ll sort it out.' : 'Could not save your profile: ' + pr.error.message); }
     var fields = { nights: nights, wants_mgmt: wants_mgmt, notes: notes }, res;
     if (acct.signup) {
@@ -320,7 +375,7 @@
   }
 
   // ---------- Staff panel: Season 9 signups ----------
-  var staff = { rows: [], seasons: [], season: 's9', q: '', pos: '', status: '', mgmt: false, err: '', tab: 'signups', claims: [], linked: {}, cmsg: '' };
+  var staff = { rows: [], seasons: [], season: 's9', q: '', pos: '', status: '', mgmt: false, err: '', tab: 'signups', claims: [], linked: {}, cmsg: '', preqs: [] };
   var CAN_EDIT = ['lead', 'founder', 'commish', 'staff'];
   var CAN_SEASON = ['lead', 'founder', 'commish'];
 
@@ -333,6 +388,8 @@
     staff.rows = r.data || [];
     var c = await sb.from('profile_claims').select('id, status, note, created_at, reviewed_at, legacy_id, user_id, profiles!profile_claims_user_id_fkey(gamertag, discord_name, avatar_url, discord_created), legacy_players(id, name, aka, seasons, last_team, claimed_by)').order('created_at', { ascending: false }).limit(200);
     staff.claims = c.data || [];
+    var pq = await sb.from('position_requests').select('*, profiles!position_requests_user_id_fkey(gamertag, discord_name, avatar_url)').order('created_at', { ascending: false }).limit(100);
+    staff.preqs = pq.data || [];
     var lk = await sb.from('legacy_players').select('id, name, claimed_by').not('claimed_by', 'is', null);
     staff.linked = {};
     (lk.data || []).forEach(function (l) { (staff.linked[l.claimed_by] = staff.linked[l.claimed_by] || []).push(l); });
@@ -384,10 +441,33 @@
     if (!UHL.user) { host.innerHTML = loginCard('Staff panel', 'Log in with the Discord account that has a staff role.'); $('ua-login').onclick = login; return; }
     if (!UHL.role) { host.innerHTML = '<section class="ua-card"><h2>Staff only</h2><p class="ua-sub">This area is for UHL league staff. If you should have access, ask the Lead Founder to add your account.</p><div class="ua-actions"><a class="ua-btn" href="account.html">Go to my account</a></div></section>'; return; }
     var pendN = staff.claims.filter(function (c) { return c.status === 'pending'; }).length;
-    var tabs = '<div class="ua-tabs" role="tablist">' + [['signups', 'Season signups'], ['claims', 'Profile claims' + (pendN ? ' (' + pendN + ')' : '')]].map(function (x) { return '<button type="button" role="tab" aria-selected="' + (staff.tab === x[0]) + '" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    var preqN = staff.preqs.filter(function (c) { return c.status === 'pending'; }).length;
+    var tabs = '<div class="ua-tabs" role="tablist">' + [['signups', 'Season signups'], ['claims', 'Profile claims' + (pendN ? ' (' + pendN + ')' : '')], ['positions', 'Position changes' + (preqN ? ' (' + preqN + ')' : '')]].map(function (x) { return '<button type="button" role="tab" aria-selected="' + (staff.tab === x[0]) + '" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
     var wireTabs = function () {
       host.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { staff.tab = b.getAttribute('data-tab'); staff.cmsg = ''; renderStaff(); }; });
     };
+    if (staff.tab === 'positions') {
+      var canE = CAN_EDIT.indexOf(UHL.role) >= 0;
+      var pp = function (m, a) { return '<b class="ua-pos">' + esc(m || '?') + '</b>' + ((a || []).length ? ' <small>+ ' + esc(a.join(' ')) + '</small>' : ''); };
+      var prow = function (q, actions) { var p = q.profiles || {};
+        return '<div class="ua-claim"><span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || '(no gamertag)') + '</strong><small>' + esc(p.discord_name || '') + ' · ' + new Date(q.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</small>' + (q.reason ? '<small class="ua-notes">“' + esc(q.reason) + '”</small>' : '') + '</span></span>' +
+          '<span class="ua-arrow" aria-hidden="true">→</span><div class="ua-pp"><div><em>Now</em>' + pp(q.from_primary, q.from_secondary) + '</div><div><em>Wants</em>' + pp(q.primary_pos, q.secondary_pos) + '</div></div><span class="ua-actions">' + actions + '</span></div>'; };
+      var pend = staff.preqs.filter(function (q) { return q.status === 'pending'; }), done = staff.preqs.filter(function (q) { return q.status === 'approved' || q.status === 'declined'; }).slice(0, 20);
+      host.innerHTML = tabs + '<section class="ua-card"><div class="ua-head"><h2>Position changes</h2><p class="ua-sub">Positions lock once a player signs up. Approving a request updates their positions right away.</p></div>' +
+        (staff.cmsg ? '<div class="ua-note">' + esc(staff.cmsg) + '</div>' : '') +
+        (pend.length ? pend.map(function (q) { return prow(q, canE ? '<button class="ua-btn small" type="button" data-pq="approved" data-id="' + q.id + '">Approve</button><button class="ua-btn ghost small" type="button" data-pq="declined" data-id="' + q.id + '">Decline</button>' : '<span class="ua-badge off">PENDING</span>'); }).join('') : '<p class="ua-sub">No position change requests waiting.</p>') + '</section>' +
+        (done.length ? '<section class="ua-card"><h2>Recently reviewed</h2>' + done.map(function (q) { return prow(q, '<span class="ua-badge' + (q.status === 'approved' ? '' : ' off') + '">' + q.status.toUpperCase() + '</span>'); }).join('') + '</section>' : '');
+      wireTabs();
+      host.querySelectorAll('[data-pq]').forEach(function (b) { b.onclick = async function () {
+        var st = b.getAttribute('data-pq');
+        if (st === 'declined' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to confirm'; return; }
+        b.disabled = true;
+        var r = await sb.from('position_requests').update({ status: st }).eq('id', Number(b.getAttribute('data-id')));
+        staff.cmsg = r.error ? 'Could not update: ' + r.error.message : (st === 'approved' ? 'Approved. Their positions are updated.' : 'Declined.');
+        await loadStaff(); renderStaff();
+      }; });
+      return;
+    }
     if (staff.tab === 'claims') {
       host.innerHTML = tabs + renderClaims(CAN_EDIT.indexOf(UHL.role) >= 0);
       wireTabs();
@@ -474,27 +554,38 @@
   }
 
   // ---------- player page: verified account badge, or a claim link ----------
+  var badgeSeq = 0;
   async function playerBadge() {
+    var seq = ++badgeSeq;
     var id = decodeURIComponent((location.hash || '').slice(1));
     var bar = $('uhl-claimbar');
     if (!id) { if (bar) bar.remove(); return; }
-    var r = await sb.from('legacy_players').select('id, name, claimed_by, profiles(gamertag, discord_name, avatar_url)').eq('id', id).maybeSingle();
+    var r = await sb.from('legacy_players').select('id, name, claimed_by, profiles(gamertag, discord_name, avatar_url, platform)').eq('id', id).maybeSingle();
+    if (seq !== badgeSeq) return;
     var l = r.data;
+    bar = $('uhl-claimbar');
     if (!l) { if (bar) bar.remove(); return; }
     if (!bar) { bar = document.createElement('div'); bar.id = 'uhl-claimbar'; var root = $('dc-root'); root.parentNode.insertBefore(bar, root); }
     var p = l.profiles || {};
+    window.UHLClaims = window.UHLClaims || {};
     if (l.claimed_by) {
+      window.UHLClaims[l.id] = { discord: p.discord_name || '', gamertag: p.gamertag || '', platform: p.platform || '' };
       var mine = UHL.user && UHL.user.id === l.claimed_by;
       bar.className = 'uhl-claimbar ok';
       bar.innerHTML = '<span class="in">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '') + '<span><b>Verified UHL account</b> ' + (mine ? 'This is your career, linked to your Discord.' : 'Linked to ' + esc(p.discord_name || p.gamertag || 'a Discord account') + (p.gamertag && p.gamertag !== l.name ? ' · now plays as ' + esc(p.gamertag) : '')) + '</span></span>';
     } else {
+      delete window.UHLClaims[l.id];
       bar.className = 'uhl-claimbar';
       bar.innerHTML = '<span class="in"><span><b>Is this you?</b> Link this career to your Discord account.</span><a href="account.html?claim=' + encodeURIComponent(l.id) + '">Claim this history</a></span>';
     }
+    try { if (window.__uhlComp) window.__uhlComp.forceUpdate(); } catch (e) {}
   }
 
   // ---------- start ----------
+  var startedOnce = false, starting = null;
   async function start() {
+    if (starting) return starting;
+    starting = (async function () {
     if (!sb) { var h0 = $('uhl-auth'); if (h0) h0.innerHTML = ''; return; }
     try { await loadMe(); } catch (e) { console.error(e); }
     renderAuth();
@@ -502,15 +593,17 @@
     try {
       if (pg === 'account.html') { await loadAccount(); renderAccount(); }
       if (pg === 'admin.html') { if (UHL.role) await loadStaff(); renderStaff(); }
-      if (pg === 'player.html') { playerBadge(); window.addEventListener('hashchange', function () { playerBadge().catch(function () {}); }); }
+      if (pg === 'player.html') { playerBadge(); if (!window.__uhlBadgeHook) { window.__uhlBadgeHook = 1; window.addEventListener('hashchange', function () { playerBadge().catch(function () {}); }); } }
     } catch (e) {
       console.error(e);
       appHost().innerHTML = '<div class="ua-note bad">Could not reach the league database. Refresh in a minute, or let staff know on Discord.</div>';
     }
+    })();
+    try { await starting; } finally { starting = null; startedOnce = true; }
   }
   UHL.ready = new Promise(function (res) {
     var go = function () { if ($('uhl-top') && $('dc-root')) { start().then(res); } else setTimeout(go, 30); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   });
-  if (sb) sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_IN' && !UHL.user) setTimeout(start, 0); });
+  if (sb) sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_IN' && startedOnce && !UHL.user) setTimeout(start, 0); });
 })();

@@ -693,18 +693,20 @@ class Component extends DCLogic {
     // linked accounts: platform and EA ID come from the game logs, the rest from the player's account
     const ea = (p.ea || [])[0] || null;
     const platOf = ea ? ea[1] : null;
-    const isX = platOf && /xb|xbox/i.test(platOf), isP = platOf && /ps/i.test(platOf);
+    const cl = (window.UHLClaims || {})[key] || null;
+    const clX = !!(cl && cl.platform === 'xbox'), clP = !!(cl && cl.platform === 'playstation');
+    const isX = (platOf && /xb|xbox/i.test(platOf)) || clX, isP = (platOf && /ps/i.test(platOf)) || clP;
     const copied = s.copied;
     const acc = (key2, label, mark, bg, value, linked) => ({ label, mark, bg, value: linked ? value : 'Not linked', fg: linked ? 'var(--text)' : 'var(--muted)', canCopy: !!linked, copyLabel: copied === key2 ? 'Copied' : 'Copy',
       copy: () => { const done = () => set({ copied: key2 }); try { navigator.clipboard.writeText(value).then(done, done); } catch (e) { done(); } } });
     const accounts = [
-      acc('xbl', 'Xbox gamertag', 'XBOX', '#107C10', p.n, isX),
-      acc('psn', 'PlayStation ID', 'PSN', '#0070D1', p.n, isP),
+      acc('xbl', 'Xbox gamertag', 'XBOX', '#107C10', clX ? cl.gamertag || p.n : p.n, isX),
+      acc('psn', 'PlayStation ID', 'PSN', '#0070D1', clP ? cl.gamertag || p.n : p.n, isP),
       acc('ea', 'EA ID', 'EA', '#E4002B', ea ? ea[0] : '', !!ea),
-      acc('dc', 'Discord', 'DC', '#5865F2', '', false),
+      acc('dc', 'Discord', 'DC', '#5865F2', cl ? cl.discord || '' : '', !!cl),
       acc('tw', 'Twitch', 'TW', '#9146FF', '', false)
     ];
-    const acctTag = ea ? (isX ? 'XBOX' : isP ? 'PLAYSTATION' : 'EA LINKED') : 'NOT CLAIMED';
+    const acctTag = cl ? 'VERIFIED' : ea ? (isX ? 'XBOX' : isP ? 'PLAYSTATION' : 'EA LINKED') : 'NOT CLAIMED';
     const badges = [];
     if (mgmt.length) { const m = mgmt.at(-1); badges.push({ label: (m[4] || 'MANAGEMENT').toUpperCase() + ' · ' + m[1].toUpperCase(), bg: '#5BB4F0', line: '#5BB4F0', fg: '#06111F' }); }
     if (teamCups.length) badges.push({ label: teamCups.length + '× CHAMPION', bg: 'transparent', line: '#E8B84A', fg: '#E8B84A' });
@@ -735,7 +737,7 @@ class Component extends DCLogic {
     return Object.assign(base, {
       jumps: [['stats', 'Stats'], ['accounts', 'Accounts'], ['records', 'Records'], ['contracts', 'Contracts'], ['transactions', 'Transactions'], ['awards', 'Awards']].map(([id, label]) => ({ label, go: () => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })),
       recGroups, noRecs: recsHeld.length === 0, recNote: holds ? holds + (holds === 1 ? ' record held outright or shared' : ' records held outright or shared') + ' · ' + recsHeld.length + ' top marks' : recsHeld.length + ' top marks',
-      accounts, acctTag, acctFg: ea ? 'var(--good)' : 'var(--muted)', acctNote: ea ? 'Platform and EA ID come from the league bot game logs. Discord and Twitch show once ' + p.n + ' claims this profile from My account.' : 'Accounts show once ' + p.n + ' claims this profile from My account. Older seasons did not record platforms or EA IDs.',
+      accounts, acctTag, acctFg: (ea || cl) ? 'var(--good)' : 'var(--muted)', acctNote: cl ? 'Claimed and verified by staff. Discord, gamertag and platform come from ' + p.n + '\'s UHL account.' : ea ? 'Platform and EA ID come from the league bot game logs. Discord and Twitch show once ' + p.n + ' claims this profile from My account.' : 'Accounts show once ' + p.n + ' claims this profile from My account. Older seasons did not record platforms or EA IDs.',
       loading: false, loaded: true,
       avatar: (window.UHLAvatar ? window.UHLAvatar(key) : '') || '', noAvatar: !(window.UHLAvatar && window.UHLAvatar(key)),
       bigMark: pos || p.n.slice(0, 2), posShort: pos || '-', posLong: posName[pos] || 'PLAYER', name: p.n, badges,

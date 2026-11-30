@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>UHL EA Test</title>
+<link rel="icon" href="logo.jpg">
+<style>
+:root { --bg:#F2F6FB; --card:#FFFFFF; --soft:#EAF1F8; --ink:#0B1A30; --muted:#4A6280; --line:#D3E0EE; --accent:#1D6CB5; --accentInk:#FFFFFF; --good:#17824F; --bad:#B4382B; color-scheme:light }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#070D18; --card:#0E1828; --soft:#142238; --ink:#E8F1FB; --muted:#93A9C4; --line:#1F3150; --accent:#5BB4F0; --accentInk:#06111F; --good:#5DD39E; --bad:#F08A7E; color-scheme:dark } }
+:root[data-theme="dark"] { --bg:#070D18; --card:#0E1828; --soft:#142238; --ink:#E8F1FB; --muted:#93A9C4; --line:#1F3150; --accent:#5BB4F0; --accentInk:#06111F; --good:#5DD39E; --bad:#F08A7E; color-scheme:dark }
+* { box-sizing: border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif }
+.wrap { max-width:1000px; margin:0 auto; padding:28px max(16px, env(safe-area-inset-right, 0px)) 60px max(16px, env(safe-area-inset-left, 0px)); display:flex; flex-direction:column; gap:18px }
+h1 { margin:0; font-size:28px } h2 { margin:0; font-size:18px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; display:flex; flex-direction:column; gap:14px; min-width:0 }
+.row { display:flex; gap:10px; flex-wrap:wrap; align-items:end }
+label { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:700; flex:1 1 200px }
+input, select { height:44px; padding:0 12px; border-radius:10px; border:1px solid var(--line); background:var(--soft); color:var(--ink); font:inherit }
+button { height:44px; padding:0 16px; border-radius:10px; border:none; background:var(--accent); color:var(--accentInk); font:inherit; font-weight:700; cursor:pointer }
+button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line) }
+button:disabled { opacity:.6 }
+.muted { color:var(--muted); font-size:13px }
+.verdict { padding:14px 16px; border-radius:12px; font-weight:700; border:1px solid var(--line); background:var(--soft) }
+.verdict.ok { color:var(--good); border-color:currentColor } .verdict.bad { color:var(--bad); border-color:currentColor }
+.tablewrap { overflow-x:auto }
+table { border-collapse:collapse; width:100%; font-size:13.5px }
+th { text-align:left; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:8px; border-bottom:1px solid var(--line); white-space:nowrap }
+td { padding:8px; border-bottom:1px solid var(--line); white-space:nowrap }
+tr.pick { cursor:pointer } tr.pick:hover td { background:var(--soft) }
+pre { margin:0; max-height:420px; overflow:auto; padding:12px; border-radius:10px; background:var(--soft); font-size:12px; white-space:pre-wrap; word-break:break-word }
+a { color:var(--accent) }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><a href="./">UHL</a> · hidden test page</div>
+  <h1>EA stats connection test</h1>
+  <p class="muted" style="margin:0">Checks whether EA's Pro Clubs stats answer requests from the UHL site (through Cloudflare). Read only. Answers are cached for 2 minutes so we never hammer EA.</p>
+
+  <section class="card">
+    <h2>1. Find the club</h2>
+    <div class="row">
+      <label>Club name<input id="name" value="LG Syracuse Crunch" autocomplete="off"></label>
+      <label style="flex:0 1 220px">Platform<select id="plat">
+        <option value="common-gen5">Current gen crossplay (PS5 and Xbox Series)</option>
+        <option value="common-gen4">Last gen (PS4 and Xbox One)</option>
+      </select></label>
+      <button id="find" type="button">Search EA</button>
+    </div>
+    <div id="findOut"></div>
+  </section>
+
+  <section class="card" id="clubCard" hidden>
+    <h2>2. Recent games for <span id="clubName"></span></h2>
+    <div class="row">
+      <label style="flex:0 1 260px">Game type<select id="mtype">
+        <option value="club_private">Private games (league games)</option>
+        <option value="gameType5">Regular season (EASHL)</option>
+        <option value="gameType10">Playoffs (EASHL)</option>
+      </select></label>
+      <button id="games" type="button">Load games</button>
+      <button id="members" type="button" class="ghost">Load club members</button>
+    </div>
+    <div id="gamesOut"></div>
+  </section>
+
+  <section class="card">
+    <h2>Raw answer from EA</h2>
+    <p class="muted" style="margin:0" id="rawMeta">Nothing yet.</p>
+    <pre id="raw" hidden></pre>
+  </section>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var club = null;
+
+  async function call(params) {
+    var q = new URLSearchParams(params);
+    var res = await fetch('/api/ea?' + q.toString());
+    var j = await res.json();
+    var parsed = null;
+    try { parsed = JSON.parse(j.body); } catch (e) {}
+    $('rawMeta').textContent = 'EA answered ' + (j.status || 'nothing') + (j.ms ? ' in ' + j.ms + ' ms' : '') + (j.cached ? ' (cached copy)' : '') + ' · ' + (j.target || '');
+    $('raw').hidden = false;
+    $('raw').textContent = parsed ? JSON.stringify(parsed, null, 2).slice(0, 60000) : (j.error || j.body || '').slice(0, 20000);
+    return { j: j, data: parsed };
+  }
+  function verdict(j, okText) {
+    if (j.status === 200) return '<div class="verdict ok">Connected. ' + esc(okText) + '</div>';
+    if (j.status === 403) return '<div class="verdict bad">Blocked by EA (403 Access Denied). EA\'s security layer is refusing requests from Cloudflare. Screenshot this for me.</div>';
+    if (j.status === 429) return '<div class="verdict bad">EA says too many requests (429). Wait a few minutes and try once more.</div>';
+    if (j.status === 404) return '<div class="verdict bad">EA says not found (404). The address may have changed for NHL 27. Screenshot the raw answer below for me.</div>';
+    return '<div class="verdict bad">No good answer from EA (' + esc(j.status || j.error || 'no response') + '). Screenshot the raw answer below for me.</div>';
+  }
+  function list(x) { if (!x) return []; if (Array.isArray(x)) return x; return Object.keys(x).map(function (k) { var v = x[k]; if (v && typeof v === 'object' && !v.clubId) v.clubId = k; return v; }); }
+
+  $('find').onclick = async function () {
+    var b = this; b.disabled = true; b.textContent = 'Asking EA...';
+    try {
+      var r = await call({ kind: 'search', name: $('name').value.trim(), platform: $('plat').value });
+      var clubs = list(r.data).filter(function (c) { return c && typeof c === 'object'; });
+      var html = verdict(r.j, clubs.length + (clubs.length === 1 ? ' club' : ' clubs') + ' found.');
+      if (clubs.length) html += '<div class="tablewrap"><table><thead><tr><th>Club</th><th>Club ID</th><th>Region</th><th></th></tr></thead><tbody>' + clubs.map(function (c, i) {
+        var info = c.clubInfo || c;
+        return '<tr class="pick" data-i="' + i + '"><td><strong>' + esc(info.name || c.name) + '</strong></td><td>' + esc(c.clubId || info.clubId) + '</td><td>' + esc(c.regionId || info.regionId || '') + '</td><td><button type="button" class="ghost" data-i="' + i + '">Use this club</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+      else if (r.j.status === 200) html += '<p class="muted">EA answered, but no club matched that exact name. Check the spelling, or try the other platform.</p>';
+      $('findOut').innerHTML = html;
+      $('findOut').querySelectorAll('[data-i]').forEach(function (el) { el.onclick = function (e) {
+        e.stopPropagation(); var c = clubs[Number(el.getAttribute('data-i'))], info = c.clubInfo || c;
+        club = { id: String(c.clubId || info.clubId), name: info.name || c.name };
+        $('clubName').textContent = club.name + ' (' + club.id + ')'; $('clubCard').hidden = false; $('gamesOut').innerHTML = '';
+        $('clubCard').scrollIntoView({ behavior: 'smooth' });
+      }; });
+    } catch (e) { $('findOut').innerHTML = '<div class="verdict bad">The site\'s test bridge did not answer: ' + esc(e.message) + '</div>'; }
+    b.disabled = false; b.textContent = 'Search EA';
+  };
+
+  $('games').onclick = async function () {
+    if (!club) return; var b = this; b.disabled = true; b.textContent = 'Asking EA...';
+    try {
+      var r = await call({ kind: 'matches', club: club.id, platform: $('plat').value, matchType: $('mtype').value });
+      var games = list(r.data).filter(function (m) { return m && m.clubs; });
+      var html = verdict(r.j, games.length + ' recent ' + (games.length === 1 ? 'game' : 'games') + ' found.');
+      if (games.length) html += '<div class="tablewrap"><table><thead><tr><th>When</th><th>Score</th><th>Players with stats</th><th>Match ID</th></tr></thead><tbody>' + games.map(function (m) {
+        var ids = Object.keys(m.clubs), sides = ids.map(function (id) { var c = m.clubs[id] || {}; var nm = (c.details && c.details.name) || (id === club.id ? club.name : 'Club ' + id); return esc(nm) + ' <strong>' + esc(c.score != null ? c.score : c.goals) + '</strong>'; });
+        var np = 0; if (m.players) Object.keys(m.players).forEach(function (k) { np += Object.keys(m.players[k] || {}).length; });
+        var when = m.timestamp ? new Date(Number(m.timestamp) * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+        return '<tr><td>' + esc(when) + '</td><td>' + sides.join(' · ') + '</td><td>' + np + '</td><td>' + esc(m.matchId) + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="muted">If the players column has numbers, EA is giving us full box scores: goals, assists, hits, saves and so on. That\'s everything the stats import needs.</p>';
+      else if (r.j.status === 200) html += '<p class="muted">EA answered, but there are no recent games of this type. Try another game type above.</p>';
+      $('gamesOut').innerHTML = html;
+    } catch (e) { $('gamesOut').innerHTML = '<div class="verdict bad">The site\'s test bridge did not answer: ' + esc(e.message) + '</div>'; }
+    b.disabled = false; b.textContent = 'Load games';
+  };
+
+  $('members').onclick = async function () {
+    if (!club) return; var b = this; b.disabled = true;
+    try {
+      var r = await call({ kind: 'members', club: club.id, platform: $('plat').value });
+      var mem = (r.data && (r.data.members || r.data)) || [];
+      mem = list(mem).filter(function (m) { return m && typeof m === 'object'; });
+      $('gamesOut').innerHTML = verdict(r.j, mem.length + ' club members found.') + (mem.length ? '<div class="tablewrap"><table><thead><tr><th>Player</th><th>Games</th><th>Goals</th><th>Assists</th></tr></thead><tbody>' + mem.map(function (m) { return '<tr><td>' + esc(m.name || m.playername) + '</td><td>' + esc(m.gamesplayed || m.skgp || '') + '</td><td>' + esc(m.skgoals || '') + '</td><td>' + esc(m.skassists || '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '');
+    } catch (e) { $('gamesOut').innerHTML = '<div class="verdict bad">The site\'s test bridge did not answer: ' + esc(e.message) + '</div>'; }
+    b.disabled = false;
+  };
+})();
+</script>
+</body>
+</html>

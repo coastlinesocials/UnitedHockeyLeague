@@ -134,6 +134,7 @@ def build_live():
     out = os.path.join(ROOT, 'site'); os.makedirs(out, exist_ok=True)
     copy_assets(out)
     shutil.copy(os.path.join(ROOT, 'src/live/live.js'), out)
+    shutil.copy(os.path.join(ROOT, 'src/live/ea-test.html'), out)  # hidden EA connection test
     for key, fn in PAGES.items():
         if key in REAL:
             s = open(os.path.join(ROOT, f'src/pages/{key}.dc.html')).read(); t = title_of(key, s)
