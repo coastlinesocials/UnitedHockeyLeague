@@ -48,7 +48,8 @@
     var times = s.game_times || [];
     var perWeek = (s.game_nights || []).length * times.length;
     el.innerHTML = flash() +
-      '<section class="ua-card"><div class="ua-status"><h2>' + esc(s.name) + '</h2><span class="ua-badge' + (s.published ? '' : ' off') + '">' + (s.published ? 'PUBLISHED' : 'NOT PUBLISHED') + '</span><button class="ua-btn ghost small" type="button" id="ss-new" style="margin-left:auto">New season</button></div>' +
+      (s.is_test ? '<div class="ua-note ss-testnote"><strong>This is a test season.</strong> Only staff can see it, it never takes signups and it never goes public. Moves made here stay off player timelines. Try anything; delete it when you\'re done.</div>' : '') +
+      '<section class="ua-card"><div class="ua-status"><h2>' + esc(s.name) + '</h2>' + (s.is_test ? '<span class="ua-badge ss-test">TEST</span>' : '<span class="ua-badge' + (s.published ? '' : ' off') + '">' + (s.published ? 'PUBLISHED' : 'NOT PUBLISHED') + '</span>') + '<span class="ss-newbtns"><button class="ua-btn ghost small" type="button" id="ss-new">New season</button><button class="ua-btn ghost small" type="button" id="ss-newtest">New test season</button></span></div>' +
         '<div class="ua-grid"><div class="ua-field"><label for="ss-name">Season name</label><input type="text" id="ss-name" value="' + esc(s.name) + '"></div>' +
         '<div class="ua-field"><label for="ss-phase">Phase</label><select id="ss-phase">' + PHASES.map(function (p) { return '<option value="' + p[0] + '"' + (s.phase === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></div>' +
         '<div class="ua-field"><label for="ss-start">Target start date</label><input type="date" id="ss-start" value="' + esc(s.start_date || '') + '"></div></div>' +
@@ -59,11 +60,12 @@
         '<div class="ua-field"><label for="ss-series">Playoff series</label><select id="ss-series">' + [1, 3, 5, 7].map(function (n) { return '<option value="' + n + '"' + (s.series_length === n ? ' selected' : '') + '>' + (n === 1 ? 'Single game' : 'Best of ' + n) + '</option>'; }).join('') + '</select></div></div>' +
         '<div class="ua-grid"><div class="ua-field"><label for="ss-roster">Max roster size</label><input type="text" inputmode="numeric" id="ss-roster" value="' + esc(s.roster_max) + '"></div>' +
         '<div class="ua-field"><label for="ss-cap">Salary cap (optional)</label><input type="text" inputmode="numeric" id="ss-cap" value="' + esc(s.salary_cap || '') + '" placeholder="e.g. 30000000"></div></div>' +
-        '<div class="ua-actions"><label class="ua-inline"><input type="checkbox" id="ss-open"' + (s.signups_open ? ' checked' : '') + '> Signups open</label><label class="ua-inline"><input type="checkbox" id="ss-pub"' + (s.published ? ' checked' : '') + '> Published (teams and management show on the public site)</label></div>' +
+        (s.is_test ? '' : '<div class="ua-actions"><label class="ua-inline"><input type="checkbox" id="ss-open"' + (s.signups_open ? ' checked' : '') + '> Signups open</label><label class="ua-inline"><input type="checkbox" id="ss-pub"' + (s.published ? ' checked' : '') + '> Published (teams and management show on the public site)</label></div>') +
         '<div class="ua-actions"><button class="ua-btn" type="button" id="ss-save">Save season</button></div></section>' +
       '<section class="ua-card"><div class="ua-status"><h2>Teams in ' + esc(s.name) + '</h2><span class="ua-fine" style="margin-left:auto">' + T.teams.length + ' teams</span></div><p class="ua-sub" style="margin-top:-8px">Tick the NHL franchises playing this season. Unticking a team removes it and its management.</p>' +
         NHL.map(function (d) { return '<div class="ss-div"><span class="ua-lbl">' + d[0] + ' · ' + d[1] + '</span><div class="ss-teams">' + d[2].map(function (t) { var on = !!have[t[0]]; return '<label class="ss-team' + (on ? ' on' : '') + '"><input type="checkbox" data-team="' + esc(t[0]) + '" data-abbr="' + t[1] + '" data-conf="' + d[0] + '" data-div="' + d[1] + '"' + (on ? ' checked' : '') + '>' + logo(t[0], 26) + '<span>' + esc(t[0]) + '</span></label>'; }).join('') + '</div></div>'; }).join('') +
-        '<div class="ua-actions"><button class="ua-btn ghost small" type="button" id="ss-all">Select all 32</button><button class="ua-btn" type="button" id="ss-tsave">Save teams</button></div></section>';
+        '<div class="ua-actions"><button class="ua-btn ghost small" type="button" id="ss-all">Select all 32</button><button class="ua-btn" type="button" id="ss-tsave">Save teams</button></div></section>' +
+      (s.is_test ? '<section class="ua-card ss-danger"><h2>Delete this test season</h2><p class="ua-sub" style="margin:0">Wipes ' + esc(s.name) + ' and everything in it: teams, management, rosters, offers and its change log. Real seasons are never touched.</p><div class="ua-actions"><button class="ua-btn ss-del" type="button" id="ss-deltest">Delete ' + esc(s.name) + '</button></div></section>' : '');
     var timesNow = function () { return Array.prototype.map.call(el.querySelectorAll('[data-ti]'), function (i) { return i.value; }).filter(Boolean); };
     $('ss-tadd').onclick = function () { var s2 = season(); s2.game_times = timesNow().concat(['23:30']); renderSeason(el, rerender); };
     el.querySelectorAll('[data-tdel]').forEach(function (b) { b.onclick = function () { var ts = timesNow(); ts.splice(Number(b.getAttribute('data-tdel')), 1); season().game_times = ts; renderSeason(el, rerender); }; });
@@ -74,7 +76,7 @@
       var row = { name: $('ss-name').value.trim() || s.name, phase: $('ss-phase').value, start_date: $('ss-start').value || null,
         game_nights: Array.prototype.map.call(el.querySelectorAll('input[name=ss-night]:checked'), function (c) { return c.value; }),
         game_times: timesNow(), weeks: num('ss-weeks') || s.weeks, playoff_teams: Number($('ss-po').value), series_length: Number($('ss-series').value),
-        roster_max: num('ss-roster') || s.roster_max, salary_cap: num('ss-cap'), signups_open: $('ss-open').checked, published: $('ss-pub').checked };
+        roster_max: num('ss-roster') || s.roster_max, salary_cap: num('ss-cap'), signups_open: s.is_test ? false : $('ss-open').checked, published: s.is_test ? false : $('ss-pub').checked };
       var r = await sb.from('seasons').update(row).eq('id', s.id);
       if (r.error) T.err = 'Could not save: ' + r.error.message; else T.msg = 'Season saved.';
       await refresh(rerender);
@@ -89,6 +91,23 @@
       if (add.length) { var r1 = await sb.from('teams').insert(add); if (r1.error) T.err = r1.error.message; }
       if (drop.length) { var r2 = await sb.from('teams').delete().in('id', drop.map(function (t) { return t.id; })); if (r2.error) T.err = r2.error.message; }
       if (!T.err) T.msg = 'Teams saved: ' + wantNames.length + ' in ' + s.name + '.';
+      await refresh(rerender);
+    };
+    $('ss-newtest').onclick = async function () {
+      var b = this;
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to create a test season'; return; }
+      var tests = (U.staff.seasons || []).filter(function (x) { return x.is_test; }).length;
+      var id = 'test' + Date.now().toString(36), name = 'Test Season' + (tests ? ' ' + (tests + 1) : '');
+      var r = await sb.from('seasons').insert({ id: id, name: name, is_test: true, signups_open: false });
+      if (r.error) T.err = 'Could not create: ' + r.error.message;
+      else { await sb.from('seasons').update({ phase: 'setup', game_nights: s.game_nights, game_times: s.game_times, weeks: s.weeks, playoff_teams: s.playoff_teams, series_length: s.series_length, roster_max: s.roster_max, salary_cap: s.salary_cap, settings: s.settings }).eq('id', id); U.staff.season = id; T.msg = name + ' created with ' + s.name + '\'s settings. Pick a few teams below, then use Teams and management and Rosters to fill them.'; }
+      await refresh(rerender);
+    };
+    var dt = $('ss-deltest');
+    if (dt) dt.onclick = async function () {
+      if (dt.dataset.sure !== '1') { dt.dataset.sure = '1'; dt.textContent = 'Tap again to delete it for good'; return; }
+      var r = await sb.rpc('delete_test_season', { sid: s.id });
+      if (r.error) T.err = r.error.message; else { T.msg = s.name + ' deleted.'; U.staff.season = null; }
       await refresh(rerender);
     };
     $('ss-new').onclick = async function () {

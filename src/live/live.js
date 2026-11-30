@@ -480,7 +480,7 @@
   async function loadStaff() {
     var se = await sb.from('seasons').select('*').order('created_at', { ascending: false });
     staff.seasons = se.data || [];
-    if (staff.seasons.length && !staff.seasons.some(function (x) { return x.id === staff.season; })) staff.season = staff.seasons[0].id;
+    if (staff.seasons.length && !staff.seasons.some(function (x) { return x.id === staff.season; })) staff.season = (staff.seasons.filter(function (x) { return !x.is_test; })[0] || staff.seasons[0]).id;
     var r = await sb.from('signups').select('*, profiles(gamertag, discord_name, discord_id, discord_created, avatar_url, platform, primary_pos, secondary_pos, timezone)').eq('season_id', staff.season).order('created_at', { ascending: true });
     staff.err = r.error ? r.error.message : '';
     staff.rows = r.data || [];
@@ -604,7 +604,7 @@
       '<span class="ua-fine" style="margin-left:auto">You\'re ' + esc(ROLE_NAME[UHL.role]) + '</span></div>' +
       '<div class="ua-tiles">' + tiles.map(function (t) { return '<div class="ua-tile"><b>' + t[1] + '</b><span>' + esc(t[0]) + '</span></div>'; }).join('') + '</div>' +
       '<p class="ua-fine" style="margin:0">Can make: ' + esc(nightCount) + (rows.length - live.length ? ' · ' + (rows.length - live.length) + ' withdrawn' : '') + '</p>' +
-      '<div class="ua-actions">' + (canSeason && season ? '<button class="ua-btn ghost" type="button" id="ua-toggle">' + (season.signups_open ? 'Close signups' : 'Open signups') + '</button>' : '') +
+      '<div class="ua-actions">' + (canSeason && season && !season.is_test ? '<button class="ua-btn ghost" type="button" id="ua-toggle">' + (season.signups_open ? 'Close signups' : 'Open signups') + '</button>' : '') +
       '<button class="ua-btn ghost" type="button" id="ua-csv">Download as spreadsheet (CSV)</button><button class="ua-btn ghost" type="button" id="ua-refresh">Refresh</button></div></section>';
     html += '<section class="ua-card"><div class="ua-filters">' +
       '<input type="text" id="ua-q" placeholder="Search gamertag or Discord name" value="' + esc(staff.q) + '" aria-label="Search signups">' +
