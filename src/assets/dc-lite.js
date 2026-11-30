@@ -268,7 +268,7 @@
     evt: [['FINAL', 'RIP', 6, 'ORC', 4, ''], ['FINAL', 'TID', 2, 'SUR', 3, 'OT'], ['7:30 PM', 'ORC', '2-1-0', 'TID', '1-2-0', ''], ['8:10 PM', 'SUR', '2-0-1', 'RIP', '3-0-0', '']]
   };
   function buildTicker() {
-    if (LIVE) { if (document.getElementById('uhl-livebar')) return; var a = document.createElement('a'); a.id = 'uhl-livebar'; a.className = 'uhl-live-bar'; a.href = 'account.html'; a.innerHTML = '<b>SEASON 9</b><span>Signups are open<i> · Targeting a late January 2027 start · Games Mon, Tue and Wed at 10:30 and 11:00 PM ET</i></span><em>Sign up</em>'; document.body.insertBefore(a, document.body.firstChild); return; }
+    if (LIVE) { if (document.getElementById('uhl-livebar')) return; var a = document.createElement('a'); a.id = 'uhl-livebar'; a.className = 'uhl-live-bar'; a.href = 'account.html'; a.innerHTML = '<b>SEASON 9</b><span>Signups are open<i> · Anticipated start January 27, 2027 · Games Wed, Thu and Fri at 9:00, 9:30 and 10:00 PM ET</i></span><em>Sign up</em>'; document.body.insertBefore(a, document.body.firstChild); return; }
     if (document.getElementById('uhl-tick')) return;
     var lg = curLeague(), list = TICK[lg[0]] || [];
     var item = function (g) {

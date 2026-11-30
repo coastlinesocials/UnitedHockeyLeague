@@ -893,7 +893,7 @@ body:not(.uhl-is-staff) .uhl-fc a[href="admin.html"],body:not(.uhl-is-staff) .uh
         <aside class="clock" aria-label="Season 9 countdown">
           <span class="live"><i></i>SEASON 9 SIGNUPS ARE OPEN</span>
           <div style="display: flex; align-items: flex-end; gap: 12px"><span class="big">{{days}}</span><span class="unit">DAYS TO<br>PUCK DROP</span></div>
-          <span style="font-size: 14px; color: #B9CCE2">Targeting a {{startLabel}} start. Exact dates in the Discord.</span>
+          <span style="font-size: 14px; color: #B9CCE2">Anticipated start {{startLabel}}. Draft and other dates to be announced.</span>
           <div class="row"><b>{{signups}}</b><span>players signed up so far</span></div>
           <div class="row"><b>{{managers}}</b><span>want to own or manage a team</span></div>
         </aside>
@@ -915,15 +915,15 @@ body:not(.uhl-is-staff) .uhl-fc a[href="admin.html"],body:not(.uhl-is-staff) .uh
         <div class="stop done"><span class="n">01</span><strong>New site goes live</strong><small>You're looking at it. Your Discord account is your UHL account.</small><span class="tag" style="background: rgba(93,211,158,.15); color: var(--good)">DONE</span></div>
         <div class="stop now"><span class="n">02</span><strong>Signups open</strong><small>Tell us your positions, platform and the nights you can make.</small><span class="tag" style="background: rgba(91,180,240,.16); color: var(--accent)">NOW</span></div>
         <div class="stop"><span class="n">03</span><strong>Owners and GMs named</strong><small>Want to run a team? <a href="apply.html" style="color: var(--accent); font-weight: 600">Apply to own or GM</a>.</small></div>
-        <div class="stop"><span class="n">04</span><strong>Draft night, then puck drop</strong><small>Targeting late January 2027. Watch the draft live on the site.</small></div>
+        <div class="stop"><span class="n">04</span><strong>Draft night, then puck drop</strong><small>Anticipated start January 27, 2027. Draft and other dates to be announced.</small></div>
       </div>
     </section>
 
     <section class="card">
-      <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap"><h2>Back to our roots: late night hockey</h2><span style="font-size: 13px; color: var(--muted)">Two games a night, every game its own matchup</span></div>
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap"><h2>Back to our roots: late night hockey</h2><span style="font-size: 13px; color: var(--muted)">Three games a night, every game its own matchup</span></div>
       <div class="nights">
         <sc-for list="{{nights}}" as="n" hint-placeholder-count="3">
-          <div class="night"><b>{{n.day}}</b><span>10:30 PM and 11:00 PM ET</span><small>{{n.local}}</small></div>
+          <div class="night"><b>{{n.day}}</b><span>9:00, 9:30 and 10:00 PM ET</span><small>{{n.local}}</small></div>
         </sc-for>
       </div>
       <a href="account.html" style="font-weight: 700; color: var(--accent)">Sign up and pick your nights →</a>
@@ -958,25 +958,24 @@ class Component extends DCLogic {
     const s = this.state || {};
     const dark = s.dark !== undefined ? s.dark : !!this.props.dark;
     const st = window.UHLHomeStats || {};
-    const start = new Date((st.start_date || '2027-01-25') + 'T23:00:00-05:00');
+    const start = new Date((st.start_date || '2027-01-27') + 'T21:00:00-05:00');
     const days = Math.max(0, Math.ceil((start - Date.now()) / 86400000));
-    const startLabel = start.getDate() <= 10 ? 'early ' : start.getDate() <= 20 ? 'mid ' : 'late ';
-    const month = start.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const startLabel = start.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
     // Show each game night in the viewer's own time zone
     const localFor = (dow) => {
       try {
-        const base = new Date(Date.UTC(2027, 0, 25 + dow, 3, 30));
+        const base = new Date(Date.UTC(2027, 0, 25 + dow, 2, 0));
         const fmt = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
         const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(base).filter(p => p.type === 'timeZoneName').map(p => p.value)[0] || '';
         if (/^E[SD]T$/.test(zone)) return 'Your time zone';
-        return 'Your time: ' + fmt(base) + ' and ' + fmt(new Date(base.getTime() + 1800000)) + ' ' + zone + (base.getDay() !== dow ? ' (next day)' : '');
+        return 'Your time: ' + fmt(base) + ', ' + fmt(new Date(base.getTime() + 1800000)) + ' and ' + fmt(new Date(base.getTime() + 3600000)) + ' ' + zone + (base.getDay() !== dow ? ' (next day)' : '');
       } catch (e) { return ''; }
     };
     return {
       mode: dark ? '' : 'light',
-      days: String(days), startLabel: startLabel + month,
+      days: String(days), startLabel: startLabel,
       signups: st.signups != null ? String(st.signups) : '…', managers: st.managers_wanted != null ? String(st.managers_wanted) : '…',
-      nights: [{ day: 'Monday', local: localFor(1) }, { day: 'Tuesday', local: localFor(2) }, { day: 'Wednesday', local: localFor(3) }]
+      nights: [{ day: 'Wednesday', local: localFor(3) }, { day: 'Thursday', local: localFor(4) }, { day: 'Friday', local: localFor(5) }]
     };
   }
 }

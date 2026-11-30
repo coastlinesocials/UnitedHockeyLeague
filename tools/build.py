@@ -9,8 +9,8 @@ REAL = ['History', 'Records', 'Franchises', 'Players', 'Player', 'Box']
 
 # Pages that need a live season. On the live site they show a "coming with Season 9" page instead of sample data.
 COMING = {
-  'Matchups': ('LEAGUE', 'Matchups', 'Game night previews, lineups and results.', ['Every game night: who plays who at 10:30 and 11:00 PM ET', 'Lineups go public 24 hours before puck drop', 'Live scores and finals with box scores']),
-  'Schedule': ('LEAGUE', 'Schedule', 'Every game, every night, in your time zone.', ['Monday, Tuesday and Wednesday at 10:30 and 11:00 PM ET', 'Filter by team, add games to your calendar', 'Playoff bracket']),
+  'Matchups': ('LEAGUE', 'Matchups', 'Game night previews, lineups and results.', ['Every game night: who plays who at 9:00, 9:30 and 10:00 PM ET', 'Lineups go public 24 hours before puck drop', 'Live scores and finals with box scores']),
+  'Schedule': ('LEAGUE', 'Schedule', 'Every game, every night, in your time zone.', ['Wednesday, Thursday and Friday at 9:00, 9:30 and 10:00 PM ET', 'Filter by team, add games to your calendar', 'Playoff bracket']),
   'Standings': ('LEAGUE', 'Standings', 'Season 9 standings, updated after every game.', ['Points, record, goal differential and streaks', 'Playoff race and clinch markers']),
   'Stats': ('LEAGUE', 'Stats', 'Season 9 leaders for skaters and goalies.', ['Goals, assists, points, plus/minus, hits', 'Save percentage, goals against and wins']),
   'Lineup': ('LEAGUE', 'Lineups', 'Tap the positions you can play; your GM sets the lines.', ['Players pick which games and positions they can play', 'Your own team sees its lines right away; other teams see them 24 hours before puck drop']),

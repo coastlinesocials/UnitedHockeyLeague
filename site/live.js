@@ -6,7 +6,7 @@
   var DISCORD = 'https://discord.gg/fSBU8FTW59';
 
   var POS = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
-  var NIGHTS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday']];
+  var NIGHTS = [['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday']];
   var ZONES = [['ET', 'Eastern (ET)'], ['CT', 'Central (CT)'], ['MT', 'Mountain (MT)'], ['PT', 'Pacific (PT)'], ['AT', 'Atlantic (AT)'], ['NT', 'Newfoundland (NT)'], ['Other', 'Somewhere else']];
   var STATUS = { pending: 'PENDING REVIEW', draft_eligible: 'DRAFT ELIGIBLE', bidding_eligible: 'BIDDING ELIGIBLE', signed: 'SIGNED', declined: 'NOT ACCEPTED', withdrawn: 'WITHDRAWN' };
   var ROLE_NAME = { lead: 'Lead Founder', founder: 'Founder', commish: 'NHL Commissioner', staff: 'League Staff', media: 'Media' };
@@ -400,14 +400,14 @@
 
   function signupTab(p, s, su, active) {
     if (!s) return '<section class="ua-card"><h2>Signups are closed</h2><p class="ua-sub">We\'ll announce the next signup window in the Discord.</p></section>';
-    var nights = su ? su.nights.filter(function (n) { return n === 'mon' || n === 'tue' || n === 'wed'; }) : ['mon', 'tue', 'wed'];
+    var nights = su ? su.nights.filter(function (n) { return n === 'wed' || n === 'thu' || n === 'fri'; }) : ['wed', 'thu', 'fri'];
     var zone = p.timezone || guessZone(), prim = p.primary_pos || '', sec = p.secondary_pos || [];
     var locked = !!p.primary_pos, needBasics = !p.gamertag || !p.platform || !p.timezone;
     var html = '';
     if (active) html += '<section class="ua-card"><div class="ua-status"><h2>You\'re in for ' + esc(s.name) + '</h2><span class="ua-badge">' + esc(STATUS[su.status] || su.status) + '</span></div>' +
-      '<p class="ua-sub">Signed up ' + new Date(su.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '. Staff review every signup; your status changes here when you\'re draft or bidding eligible. Season 9 is targeting a late January 2027 start.</p>' +
+      '<p class="ua-sub">Signed up ' + new Date(su.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '. Staff review every signup; your status changes here when you\'re draft or bidding eligible. Season 9 is targeting a January 27, 2027 start. Draft and other dates are still to be announced.</p>' +
       (acct.msg ? '<div class="ua-note">' + esc(acct.msg) + '</div>' : '') + '</section>';
-    html += '<form class="ua-card" id="ua-form" novalidate><div class="ua-head"><h2>' + (active ? 'Your signup' : 'Sign up for ' + esc(s.name)) + '</h2><p class="ua-sub">' + (active ? 'Update your nights or notes any time until signups close.' : 'Takes about a minute. Season 9 is targeting a late January 2027 start.') + '</p></div>' +
+    html += '<form class="ua-card" id="ua-form" novalidate><div class="ua-head"><h2>' + (active ? 'Your signup' : 'Sign up for ' + esc(s.name)) + '</h2><p class="ua-sub">' + (active ? 'Update your nights or notes any time until signups close.' : 'Takes about a minute. Season 9 is targeting a January 27, 2027 start. Draft and other dates are still to be announced.') + '</p></div>' +
       (needBasics ? '<div class="ua-grid"><div class="ua-field"><label for="ua-gt">Gamertag or PSN ID</label><input type="text" id="ua-gt" maxlength="32" autocomplete="off" value="' + esc(p.gamertag || '') + '"></div>' +
         '<div class="ua-field"><span class="ua-lbl" id="ua-pl">Platform</span><div class="ua-chips" role="radiogroup" aria-labelledby="ua-pl">' + [['xbox', 'Xbox'], ['playstation', 'PlayStation']].map(function (o) { return '<label class="ua-chip"><input type="radio" name="plat" value="' + o[0] + '"' + (p.platform === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div></div>' +
         '<div class="ua-field"><label for="ua-tz">Time zone</label><select id="ua-tz"><option value="">Choose one</option>' + ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (zone === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div></div>'
@@ -415,7 +415,7 @@
       (locked ? positionsLocked(p) : posPickers('', prim, sec)) +
       '<div class="ua-field"><span class="ua-lbl" id="ua-nl">Game nights you can usually make</span><div class="ua-chips" role="group" aria-labelledby="ua-nl">' +
       NIGHTS.map(function (n) { return '<label class="ua-chip"><input type="checkbox" name="night" value="' + n[0] + '"' + (nights.indexOf(n[0]) >= 0 ? ' checked' : '') + '><span>' + n[1] + '</span></label>'; }).join('') +
-      '</div><span class="ua-hint">Games are Monday, Tuesday and Wednesday at 10:30 and 11:00 PM ET (7:30 and 8:00 PM PT).</span></div>' +
+      '</div><span class="ua-hint">Games are Wednesday, Thursday and Friday at 9:00, 9:30 and 10:00 PM ET (6:00, 6:30 and 7:00 PM PT).</span></div>' +
       '<label class="ua-check"><input type="checkbox" id="ua-mgmt"' + (su && su.wants_mgmt ? ' checked' : '') + '><span><strong>I\'d be interested in owning or managing a team</strong><br><span class="ua-fine">You can also apply on the Apply page.</span></span></label>' +
       '<div class="ua-field"><label for="ua-notes">Anything else? <span style="font-weight:500;color:var(--uhl-muted)">(optional)</span></label><textarea id="ua-notes" maxlength="500" placeholder="Past UHL teams, friends you play with, anything staff should know">' + esc(su ? su.notes || '' : '') + '</textarea></div>' +
       '<div id="ua-msg" aria-live="polite">' + (acct.err ? '<div class="ua-note bad">' + esc(acct.err) + '</div>' : (acct.msg && !active) ? '<div class="ua-note">' + esc(acct.msg) + '</div>' : '') + '</div>' +

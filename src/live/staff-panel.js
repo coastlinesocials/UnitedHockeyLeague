@@ -100,7 +100,7 @@
     if (season) coming.push([season.name + ' signups are ' + (season.signups_open ? 'open' : 'closed'), live + ' players signed up so far', 'View signups', 'signups']);
     var nTeams = (window.UHLSeasonTeams ? window.UHLSeasonTeams() : 0);
     if (can('season')) coming.push([nTeams ? nTeams + ' teams set for ' + (season ? season.name : 'the season') : 'No teams picked for ' + (season ? season.name : 'the season') + ' yet', nTeams ? 'Assign owners, GMs and AGMs next' : 'Pick the franchises in the Season creator', nTeams ? 'Teams and management' : 'Season creator', nTeams ? 'teams' : 'season']);
-    coming.push(['Season 9 targets a late January 2027 start', 'The schedule creator comes next on the build list', '', '']);
+    coming.push(['Season 9 has an anticipated January 27, 2027 start', 'The schedule creator comes next on the build list', '', '']);
     var n = urgent.length + review.length;
     var block = function (title, cls, rows) {
       if (!rows.length) return '';
@@ -109,11 +109,11 @@
       }).join('') + '</section>';
     };
     var qa = [['Post news', 'newsc'], ['Applications', 'apps'], ['Open tickets', 'support'], ['Signups', 'signups'], ['Profile claims', 'claims'], ['Staff and roles', 'staff']].filter(function (x) { return can(x[1]); });
-    var weeks = Math.max(0, Math.round((new Date('2027-01-25T00:00:00') - Date.now()) / (7 * 86400000)));
+    var weeks = Math.max(0, Math.round((new Date('2027-01-27T00:00:00') - Date.now()) / (7 * 86400000)));
     return '<div class="sp-title"><div><span class="sp-k">STAFF PANEL · NHL</span><h1>' + (n ? n + (n === 1 ? ' thing needs' : ' things need') + ' a decision' : 'All caught up') + '</h1><p>' + (urgent.length ? urgent.length + ' urgent. Start with those.' : n ? 'Nothing urgent. Work through the reviews when you can.' : 'Nothing waiting on staff right now.') + '</p></div><a href="index.html" class="ua-link">View public site</a></div>' +
       '<div class="sp-cols"><div class="sp-colmain">' + block('URGENT', 'bad', urgent) + block('TO REVIEW', 'acc', review) + block('COMING UP', 'mut', coming) + '</div>' +
       '<div class="sp-colside"><section class="ua-card"><h2>Quick actions</h2><div class="sp-qa">' + qa.map(function (x) { return '<button type="button" data-go="' + x[1] + '">' + esc(x[0]) + '</button>'; }).join('') + '</div></section>' +
-      '<section class="ua-card"><h2>Season clock</h2><div class="sp-clock"><div class="sp-ch"><strong>NHL · ' + esc(season ? season.name : 'Season 9') + '</strong><span>' + (season && season.signups_open ? 'Signups open' : 'Preseason') + '</span></div><div class="sp-bar"><i style="width:' + Math.min(100, Math.max(6, 100 - weeks * 12)) + '%"></i></div><small>Target start late January 2027 · about ' + weeks + ' weeks away</small></div>' +
+      '<section class="ua-card"><h2>Season clock</h2><div class="sp-clock"><div class="sp-ch"><strong>NHL · ' + esc(season ? season.name : 'Season 9') + '</strong><span>' + (season && season.signups_open ? 'Signups open' : 'Preseason') + '</span></div><div class="sp-bar"><i style="width:' + Math.min(100, Math.max(6, 100 - weeks * 12)) + '%"></i></div><small>Target start January 27, 2027 · about ' + weeks + ' weeks away</small></div>' +
       '<div class="sp-clock"><div class="sp-ch"><strong>Signups</strong><span>' + live + ' players</span></div><small>' + (st.rows || []).filter(function (r) { return r.wants_mgmt && r.status !== 'withdrawn'; }).length + ' want to manage a team</small></div></section></div></div>';
   }
 

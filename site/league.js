@@ -31,7 +31,7 @@
     return h;
   }
   function noSeason(host, what) {
-    host.innerHTML = '<section class="ua-card"><span class="ua-badge off" style="align-self:flex-start">COMING WITH SEASON 9</span><h2>' + esc(what) + ' arrive once Season 9 teams are set</h2><p class="ua-sub">Staff are setting up teams and management now. Signups are open on <a class="ua-link" href="account.html">My account</a>, targeting a late January 2027 start.</p>' +
+    host.innerHTML = '<section class="ua-card"><span class="ua-badge off" style="align-self:flex-start">COMING WITH SEASON 9</span><h2>' + esc(what) + ' arrive once Season 9 teams are set</h2><p class="ua-sub">Staff are setting up teams and management now. Signups are open on <a class="ua-link" href="account.html">My account</a>, targeting a January 27, 2027 start.</p>' +
       (U.role ? '<p class="ua-fine" style="margin:0">Staff: nothing is published yet. Create a test season in the Season creator to preview this page.</p>' : '') + '</section>';
   }
 
@@ -158,7 +158,7 @@
       '<div class="pf-grid"><section class="ua-card pf-main"><h2>Roster</h2>' + rosterTable(D, t, s) + '</section>' +
       '<aside class="pf-side"><section class="ua-card"><h2>Management</h2>' + mgmtLine(D, t).replace('lg-mgmt', 'lg-mgmt col') + '</section>' +
       '<section class="ua-card"><h2>Recent moves</h2>' + (moves.length ? moves.map(function (m) { return '<div class="lg-mv"><span>' + esc(m.detail) + '</span><small>' + new Date(m.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</small></div>'; }).join('') + '<a class="ua-link" href="transactions.html">All transactions</a>' : '<p class="ua-sub" style="margin:0">No moves yet.</p>') + '</section>' +
-      '<section class="ua-card"><h2>Schedule</h2><p class="ua-sub" style="margin:0">Games show here once the schedule is built. Mon, Tue and Wed at 10:30 and 11:00 PM ET.</p></section></aside></div></div>';
+      '<section class="ua-card"><h2>Schedule</h2><p class="ua-sub" style="margin:0">Games show here once the schedule is built. Wed, Thu and Fri at 9:00, 9:30 and 10:00 PM ET.</p></section></aside></div></div>';
   }
 
   // ---------- Free agents ----------
