@@ -1,5 +1,6 @@
 import { ChannelType, PermissionFlagsBits, type Guild } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { reconcileTeams } from './teams.js';
 import { reconcileRegistration, deliverLeagueEvent } from './automation.js';
 import { config } from './config.js';
 
@@ -27,7 +28,7 @@ export function startControl(guild: Guild, db: SupabaseClient) {
       if(settingsError)throw new Error('Automation settings: '+settingsError.code);
       if(!syncing && Date.now()-lastSync>120000){
         syncing=true;lastSync=Date.now();
-        void reconcileRegistration(guild,db,settings.registration_sync).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).finally(()=>{syncing=false;});
+        void reconcileRegistration(guild,db,settings.registration_sync).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).then(()=>reconcileTeams(guild,db,settings.team_sync)).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).finally(()=>{syncing=false;});
       }
       await deliverLeagueEvent(guild,db,settings.transaction_channel);
       // Explicit staff messages are allowed only in the known test channel during dry run.
