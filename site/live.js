@@ -103,6 +103,104 @@
       '<p class="ua-fine">We use your Discord name, picture and ID for your UHL profile and team roles in the server. We never see your Discord password.</p></section>';
   }
 
+  // ---------- Season 1 to 8 history: find and claim your old profile ----------
+  var legacyCache = null;
+  async function loadLegacy() {
+    if (legacyCache) return legacyCache;
+    var all = [];
+    for (var from = 0; from < 20000; from += 1000) {
+      var r = await sb.from('legacy_players').select('id, name, aka, seasons, last_team, claimed_by').order('id').range(from, from + 999);
+      if (r.error) throw r.error;
+      all = all.concat(r.data || []);
+      if (!r.data || r.data.length < 1000) break;
+    }
+    legacyCache = all;
+    return all;
+  }
+  function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function seasonsText(a) { return (a || []).map(function (s) { return s === '8-AHL' ? 'S8 AHL' : 'S' + s; }).join(', '); }
+  function searchLegacy(list, q, limit) {
+    var n = norm(q); if (n.length < 2) return [];
+    var out = [];
+    list.forEach(function (l) {
+      var names = [l.name].concat(l.aka || []).map(norm), sc = 0;
+      names.forEach(function (x) { if (x === n) sc = Math.max(sc, 3); else if (x.indexOf(n) === 0) sc = Math.max(sc, 2); else if (x.indexOf(n) >= 0 || (x.length > 3 && n.indexOf(x) >= 0)) sc = Math.max(sc, 1); });
+      if (sc) out.push([sc, l]);
+    });
+    out.sort(function (a, b) { return b[0] - a[0] || a[1].name.localeCompare(b[1].name); });
+    return out.slice(0, limit || 8).map(function (x) { return x[1]; });
+  }
+
+  var hist = { linked: [], claims: [], q: null, msg: '', err: '' };
+  async function loadHistory() {
+    hist.linked = []; hist.claims = [];
+    if (!UHL.user) return;
+    var a = await sb.from('legacy_players').select('id, name, aka, seasons, last_team').eq('claimed_by', UHL.user.id);
+    hist.linked = a.data || [];
+    var c = await sb.from('profile_claims').select('id, status, created_at, legacy_id, legacy_players(id, name, seasons, last_team)').eq('user_id', UHL.user.id).order('created_at', { ascending: false });
+    hist.claims = c.data || [];
+  }
+
+  function historyCard() {
+    var pend = hist.claims.filter(function (c) { return c.status === 'pending'; });
+    var dec = hist.claims.filter(function (c) { return c.status === 'declined'; }).slice(0, 2);
+    var h = '<section class="ua-card" id="ua-hist"><div class="ua-head"><h2>Your UHL history</h2><p class="ua-sub">' +
+      (hist.linked.length ? 'Your Season 1 to 8 career is linked to this account.' : 'Played in Seasons 1 to 8? Find your old player profile and link it to this account. Staff confirm every claim.') + '</p></div>';
+    hist.linked.forEach(function (l) {
+      h += '<div class="ua-hrow"><span><a href="player.html#' + esc(l.id) + '"><strong>' + esc(l.name) + '</strong></a><small>' + esc(seasonsText(l.seasons)) + (l.last_team ? ' · last with ' + esc(l.last_team) : '') + '</small></span><span class="ua-badge">LINKED</span><a class="ua-btn ghost small" href="player.html#' + esc(l.id) + '">View career</a></div>';
+    });
+    pend.forEach(function (c) {
+      var l = c.legacy_players || {};
+      h += '<div class="ua-hrow"><span><strong>' + esc(l.name || c.legacy_id) + '</strong><small>' + esc(seasonsText(l.seasons)) + '</small></span><span class="ua-badge off">WAITING FOR STAFF</span><button class="ua-btn ghost small" type="button" data-cancel="' + c.id + '">Cancel</button></div>';
+    });
+    dec.forEach(function (c) {
+      var l = c.legacy_players || {};
+      h += '<div class="ua-note">Staff couldn\'t confirm <strong>' + esc(l.name || c.legacy_id) + '</strong>. If that\'s you, message staff in the Discord.</div>';
+    });
+    if (hist.msg) h += '<div class="ua-note">' + esc(hist.msg) + '</div>';
+    if (hist.err) h += '<div class="ua-note bad">' + esc(hist.err) + '</div>';
+    h += '<div class="ua-field"><label for="ua-hq">' + (hist.linked.length ? 'Played under another name too? Search it' : 'Search your old gamertag') + '</label>' +
+      '<input type="text" id="ua-hq" autocomplete="off" placeholder="Any name you played under in the UHL" value="' + esc(hist.q || '') + '"></div>' +
+      '<div id="ua-hres" class="ua-hres"></div></section>';
+    return h;
+  }
+
+  function wireHistory(rerender) {
+    var input = $('ua-hq'); if (!input) return;
+    var paint = function () {
+      var box = $('ua-hres'); if (!box || !legacyCache) return;
+      var p = UHL.profile || {};
+      var q = hist.q, auto = false;
+      if (q == null || q === '') { q = p.gamertag || p.discord_name || ''; auto = true; }
+      var res = searchLegacy(legacyCache, q, auto ? 3 : 8);
+      if (auto) res = res.filter(function (l) { return !l.claimed_by; });
+      var open = {}; hist.claims.forEach(function (c) { if (c.status === 'pending') open[c.legacy_id] = 1; });
+      if (!res.length) { box.innerHTML = (hist.q ? '<p class="ua-fine">No past players match that name. Try another spelling, or message staff in the Discord.</p>' : ''); return; }
+      box.innerHTML = (auto ? '<span class="ua-lbl">Is this you?</span>' : '') + res.map(function (l) {
+        var mine = l.claimed_by === UHL.user.id, taken = l.claimed_by && !mine;
+        var act = mine ? '<span class="ua-badge">YOURS</span>' : open[l.id] ? '<span class="ua-badge off">CLAIM SENT</span>' : taken ? '<span class="ua-fine">Linked to another account</span>' : '<button class="ua-btn small" type="button" data-claim="' + esc(l.id) + '">That\'s me</button>';
+        return '<div class="ua-hrow"><span><a href="player.html#' + esc(l.id) + '" target="_blank" rel="noopener"><strong>' + esc(l.name) + '</strong></a><small>' + esc(seasonsText(l.seasons)) + (l.last_team ? ' · ' + esc(l.last_team) : '') + ((l.aka || []).length ? ' · also played as ' + esc(l.aka.join(', ')) : '') + '</small></span>' + act + '</div>';
+      }).join('');
+    };
+    input.oninput = function () { hist.q = input.value; paint(); };
+    $('ua-hist').onclick = async function (e) {
+      var b = e.target.closest('[data-claim]'), cb = e.target.closest('[data-cancel]');
+      if (b) {
+        b.disabled = true; b.textContent = 'Sending...';
+        var r = await sb.from('profile_claims').insert({ user_id: UHL.user.id, legacy_id: b.getAttribute('data-claim') });
+        hist.err = r.error ? (r.error.code === '23505' ? 'You already have a claim in for that profile.' : 'Could not send the claim: ' + r.error.message) : '';
+        hist.msg = r.error ? '' : 'Claim sent. Staff will confirm it, usually within a day.';
+        hist.q = null; legacyCache = null; await loadLegacy(); await loadHistory(); rerender();
+      }
+      if (cb) {
+        cb.disabled = true;
+        await sb.from('profile_claims').update({ status: 'cancelled' }).eq('id', Number(cb.getAttribute('data-cancel')));
+        hist.msg = 'Claim cancelled.'; hist.err = ''; await loadHistory(); rerender();
+      }
+    };
+    if (legacyCache) paint(); else loadLegacy().then(paint).catch(function () {});
+  }
+
   // ---------- My account: Season 9 signup ----------
   var acct = { season: null, signup: null, msg: '', err: '' };
 
@@ -114,6 +212,9 @@
       var su = await sb.from('signups').select('*').eq('season_id', acct.season.id).eq('user_id', UHL.user.id).maybeSingle();
       acct.signup = su.data || null;
     }
+    await loadHistory();
+    var cq = new URLSearchParams(location.search).get('claim');
+    if (cq && hist.q == null) { try { var l0 = (await loadLegacy()).filter(function (x) { return x.id === cq; })[0]; if (l0) hist.q = l0.name; } catch (e) {} }
   }
 
   function renderAccount() {
@@ -125,7 +226,8 @@
       return;
     }
     if (!s) {
-      host.innerHTML = '<section class="ua-card"><h2>You\'re logged in</h2><p class="ua-sub">Signups aren\'t open right now. We\'ll announce the next window in the Discord.</p></section>';
+      host.innerHTML = '<section class="ua-card"><h2>You\'re logged in</h2><p class="ua-sub">Signups aren\'t open right now. We\'ll announce the next window in the Discord.</p></section>' + historyCard();
+      wireHistory(renderAccount);
       return;
     }
     var p = UHL.profile || {}, su = acct.signup, active = su && su.status !== 'withdrawn';
@@ -136,6 +238,7 @@
       html += '<section class="ua-card"><div class="ua-status"><h2>You\'re in for ' + esc(s.name) + '</h2><span class="ua-badge">' + esc(STATUS[su.status] || su.status) + '</span></div>' +
         '<p class="ua-sub">Signed up ' + new Date(su.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '. Staff review every signup; your status changes here when you\'re draft or bidding eligible. You can update your details below until signups close.</p>' +
         (acct.msg ? '<div class="ua-note">' + esc(acct.msg) + '</div>' : '') + '</section>';
+      html += historyCard();
     }
     html += '<form class="ua-card" id="ua-form" novalidate><div class="ua-head"><h2>' + (active ? 'Your details' : 'Sign up for ' + esc(s.name)) + '</h2><p class="ua-sub">Takes about a minute. Use the gamertag you play under in EA NHL.</p></div>' +
       '<div class="ua-grid"><div class="ua-field"><label for="ua-gt">Gamertag or PSN ID</label><input type="text" id="ua-gt" maxlength="32" autocomplete="off" value="' + esc(p.gamertag || '') + '"></div>' +
@@ -155,7 +258,10 @@
       '<div id="ua-msg" aria-live="polite">' + (acct.err ? '<div class="ua-note bad">' + esc(acct.err) + '</div>' : (acct.msg && !active) ? '<div class="ua-note">' + esc(acct.msg) + '</div>' : '') + '</div>' +
       '<div class="ua-actions"><button class="ua-btn" id="ua-save" type="submit">' + (active ? 'Save changes' : 'Sign up for ' + esc(s.name)) + '</button>' +
       (active ? '<button class="ua-btn ghost" id="ua-withdraw" type="button">Withdraw my signup</button>' : '') + '</div></form>';
+    if (!active) html += historyCard();
     host.innerHTML = html;
+    wireHistory(renderAccount);
+    if (new URLSearchParams(location.search).get('claim') && $('ua-hist') && !acct.scrolled) { acct.scrolled = 1; $('ua-hist').scrollIntoView({ block: 'start' }); }
     var f = $('ua-form');
     f.querySelectorAll('input[name=prim]').forEach(function (r) { r.addEventListener('change', function () {
       f.querySelectorAll('input[name=sec]').forEach(function (c) { c.disabled = c.value === r.value; if (c.disabled) c.checked = false; });
@@ -214,7 +320,7 @@
   }
 
   // ---------- Staff panel: Season 9 signups ----------
-  var staff = { rows: [], seasons: [], season: 's9', q: '', pos: '', status: '', mgmt: false, err: '' };
+  var staff = { rows: [], seasons: [], season: 's9', q: '', pos: '', status: '', mgmt: false, err: '', tab: 'signups', claims: [], linked: {}, cmsg: '' };
   var CAN_EDIT = ['lead', 'founder', 'commish', 'staff'];
   var CAN_SEASON = ['lead', 'founder', 'commish'];
 
@@ -225,6 +331,32 @@
     var r = await sb.from('signups').select('*, profiles(gamertag, discord_name, discord_id, discord_created, avatar_url, platform, primary_pos, secondary_pos, timezone)').eq('season_id', staff.season).order('created_at', { ascending: true });
     staff.err = r.error ? r.error.message : '';
     staff.rows = r.data || [];
+    var c = await sb.from('profile_claims').select('id, status, note, created_at, reviewed_at, legacy_id, user_id, profiles!profile_claims_user_id_fkey(gamertag, discord_name, avatar_url, discord_created), legacy_players(id, name, aka, seasons, last_team, claimed_by)').order('created_at', { ascending: false }).limit(200);
+    staff.claims = c.data || [];
+    var lk = await sb.from('legacy_players').select('id, name, claimed_by').not('claimed_by', 'is', null);
+    staff.linked = {};
+    (lk.data || []).forEach(function (l) { (staff.linked[l.claimed_by] = staff.linked[l.claimed_by] || []).push(l); });
+  }
+
+  function renderClaims(canEdit) {
+    var pend = staff.claims.filter(function (c) { return c.status === 'pending'; });
+    var done = staff.claims.filter(function (c) { return c.status === 'approved' || c.status === 'declined'; }).slice(0, 30);
+    var row = function (c, actions) {
+      var p = c.profiles || {}, l = c.legacy_players || {};
+      var young = p.discord_created && (Date.now() - new Date(p.discord_created).getTime()) < 90 * 86400000;
+      return '<div class="ua-claim"><span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || '(no gamertag yet)') + '</strong><small>' + esc(p.discord_name || '') + (p.discord_created ? ' · Discord ' + age(p.discord_created) + ' old' : '') + '</small>' + (young ? '<small class="ua-flag">New Discord account</small>' : '') + '</span></span>' +
+        '<span class="ua-arrow" aria-hidden="true">→</span>' +
+        '<span class="ua-who"><span><a href="player.html#' + esc(l.id || c.legacy_id) + '" target="_blank" rel="noopener"><strong>' + esc(l.name || c.legacy_id) + '</strong></a><small>' + esc(seasonsText(l.seasons)) + (l.last_team ? ' · ' + esc(l.last_team) : '') + '</small>' + ((l.aka || []).length ? '<small>Also: ' + esc(l.aka.join(', ')) + '</small>' : '') + '</span></span>' +
+        '<span class="ua-actions">' + actions + '</span></div>';
+    };
+    var h = '<section class="ua-card"><div class="ua-head"><h2>Profile claims</h2><p class="ua-sub">Players asking to link their Season 1 to 8 history to their account. Check the old name matches their Discord or gamertag before approving.</p></div>' +
+      (staff.cmsg ? '<div class="ua-note">' + esc(staff.cmsg) + '</div>' : '') +
+      (pend.length ? pend.map(function (c) { return row(c, canEdit ? '<button class="ua-btn small" type="button" data-rv="approved" data-id="' + c.id + '">Approve</button><button class="ua-btn ghost small" type="button" data-rv="declined" data-id="' + c.id + '">Decline</button>' : '<span class="ua-badge off">PENDING</span>'); }).join('')
+        : '<p class="ua-sub">No claims waiting. New ones show up here as players link their history.</p>') + '</section>';
+    if (done.length) h += '<section class="ua-card"><h2>Recently reviewed</h2>' + done.map(function (c) {
+      return row(c, '<span class="ua-badge' + (c.status === 'approved' ? '' : ' off') + '">' + c.status.toUpperCase() + '</span>' + (canEdit && c.status === 'approved' ? '<button class="ua-btn ghost small" type="button" data-rv="declined" data-id="' + c.id + '">Unlink</button>' : ''));
+    }).join('') + '</section>';
+    return h;
   }
 
   function age(d) {
@@ -251,6 +383,24 @@
     var host = appHost();
     if (!UHL.user) { host.innerHTML = loginCard('Staff panel', 'Log in with the Discord account that has a staff role.'); $('ua-login').onclick = login; return; }
     if (!UHL.role) { host.innerHTML = '<section class="ua-card"><h2>Staff only</h2><p class="ua-sub">This area is for UHL league staff. If you should have access, ask the Lead Founder to add your account.</p><div class="ua-actions"><a class="ua-btn" href="account.html">Go to my account</a></div></section>'; return; }
+    var pendN = staff.claims.filter(function (c) { return c.status === 'pending'; }).length;
+    var tabs = '<div class="ua-tabs" role="tablist">' + [['signups', 'Season signups'], ['claims', 'Profile claims' + (pendN ? ' (' + pendN + ')' : '')]].map(function (x) { return '<button type="button" role="tab" aria-selected="' + (staff.tab === x[0]) + '" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    var wireTabs = function () {
+      host.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { staff.tab = b.getAttribute('data-tab'); staff.cmsg = ''; renderStaff(); }; });
+    };
+    if (staff.tab === 'claims') {
+      host.innerHTML = tabs + renderClaims(CAN_EDIT.indexOf(UHL.role) >= 0);
+      wireTabs();
+      host.querySelectorAll('[data-rv]').forEach(function (b) { b.onclick = async function () {
+        var st = b.getAttribute('data-rv');
+        if (st === 'declined' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to confirm'; return; }
+        b.disabled = true;
+        var r = await sb.from('profile_claims').update({ status: st }).eq('id', Number(b.getAttribute('data-id')));
+        staff.cmsg = r.error ? 'Could not update: ' + r.error.message : (st === 'approved' ? 'Approved. Their history is now linked to their account.' : 'Done.');
+        await loadStaff(); renderStaff();
+      }; });
+      return;
+    }
     var rows = staff.rows, live = rows.filter(function (r) { return r.status !== 'withdrawn'; });
     var cnt = function (fn) { return live.filter(fn).length; };
     var season = staff.seasons.filter(function (x) { return x.id === staff.season; })[0];
@@ -263,7 +413,7 @@
       ['Want to manage', cnt(function (r) { return r.wants_mgmt; })]
     ].concat(POS.map(function (x) { return [x + ' main', cnt(function (r) { return (r.profiles || {}).primary_pos === x; })]; }));
     var nightCount = NIGHTS.map(function (n) { return n[1].slice(0, 3) + ' ' + cnt(function (r) { return (r.nights || []).indexOf(n[0]) >= 0; }); }).join(' · ');
-    var html = '<section class="ua-card"><div class="ua-status"><h2>' + esc(season ? season.name : 'Season') + ' signups</h2>' +
+    var html = tabs + '<section class="ua-card"><div class="ua-status"><h2>' + esc(season ? season.name : 'Season') + ' signups</h2>' +
       (season ? '<span class="ua-badge' + (season.signups_open ? '' : ' off') + '">' + (season.signups_open ? 'SIGNUPS OPEN' : 'SIGNUPS CLOSED') + '</span>' : '') +
       '<span class="ua-fine" style="margin-left:auto">You\'re ' + esc(ROLE_NAME[UHL.role]) + '</span></div>' +
       '<div class="ua-tiles">' + tiles.map(function (t) { return '<div class="ua-tile"><b>' + t[1] + '</b><span>' + esc(t[0]) + '</span></div>'; }).join('') + '</div>' +
@@ -276,12 +426,12 @@
       '<select id="ua-fst" aria-label="Status"><option value="">Any status</option>' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (staff.status === k ? ' selected' : '') + '>' + esc(STATUS[k].charAt(0) + STATUS[k].slice(1).toLowerCase()) + '</option>'; }).join('') + '</select>' +
       '<label class="ua-inline"><input type="checkbox" id="ua-fm"' + (staff.mgmt ? ' checked' : '') + '> Wants to manage</label></div>' +
       (staff.err ? '<div class="ua-note bad">' + esc(staff.err) + '</div>' : '') +
-      (f.length ? '<div class="ua-tablewrap"><table class="ua-table"><thead><tr><th>Player</th><th>Platform</th><th>Pos</th><th>Also</th><th>Nights</th><th>TZ</th><th>Manage</th><th title="Discord account age">Discord</th><th>Signed up</th><th>Status</th></tr></thead><tbody>' +
+      (f.length ? '<div class="ua-tablewrap"><table class="ua-table"><thead><tr><th>Player</th><th>Platform</th><th>Pos</th><th>Also</th><th>Nights</th><th>TZ</th><th>History</th><th>Manage</th><th title="Discord account age">Discord</th><th>Signed up</th><th>Status</th></tr></thead><tbody>' +
         f.map(function (r) {
           var p = r.profiles || {}, young = p.discord_created && (Date.now() - new Date(p.discord_created).getTime()) < 90 * 86400000;
           return '<tr><td><span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || '(no gamertag)') + '</strong><small>' + esc(p.discord_name || '') + '</small>' + (r.notes ? '<small class="ua-notes" title="' + esc(r.notes) + '">“' + esc(r.notes) + '”</small>' : '') + '</span></span></td>' +
             '<td>' + (p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PS' : '') + '</td><td><b class="ua-pos">' + esc(p.primary_pos || '') + '</b></td><td>' + esc((p.secondary_pos || []).join(' ')) + '</td>' +
-            '<td>' + esc((r.nights || []).map(function (n) { return n.charAt(0).toUpperCase() + n.slice(1); }).join(' ')) + '</td><td>' + esc(p.timezone || '') + '</td><td>' + (r.wants_mgmt ? 'Yes' : '') + '</td>' +
+            '<td>' + esc((r.nights || []).map(function (n) { return n.charAt(0).toUpperCase() + n.slice(1); }).join(' ')) + '</td><td>' + esc(p.timezone || '') + '</td><td>' + (staff.linked[r.user_id] || []).map(function (l) { return '<a class="ua-link" href="player.html#' + esc(l.id) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>'; }).join(', ') + '</td><td>' + (r.wants_mgmt ? 'Yes' : '') + '</td>' +
             '<td' + (young ? ' class="ua-flag" title="Discord account under 90 days old"' : '') + '>' + age(p.discord_created) + '</td>' +
             '<td>' + new Date(r.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</td>' +
             '<td>' + (canEdit ? '<select class="ua-st" data-id="' + r.id + '" aria-label="Status for ' + esc(p.gamertag || '') + '">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (r.status === k ? ' selected' : '') + '>' + esc(STATUS[k].charAt(0) + STATUS[k].slice(1).toLowerCase()) + '</option>'; }).join('') + '</select>' : esc(STATUS[r.status] || r.status)) + '</td></tr>';
@@ -289,6 +439,7 @@
         : '<p class="ua-sub">' + (rows.length ? 'No signups match those filters.' : 'No signups yet. Share the site in the Discord to get things rolling.') + '</p>') +
       '<p class="ua-fine">Showing ' + f.length + ' of ' + rows.length + '. Discord ages under 90 days are flagged for a duplicate account check.</p></section>';
     host.innerHTML = html;
+    wireTabs();
     var rerender = function () { var pos = $('ua-q') && $('ua-q').selectionStart; renderStaff(); var qi = $('ua-q'); if (qi && document.activeElement !== qi && pos != null) { qi.focus(); qi.setSelectionRange(pos, pos); } };
     $('ua-q').oninput = function () { staff.q = this.value; rerender(); };
     $('ua-fpos').onchange = function () { staff.pos = this.value; renderStaff(); };
@@ -322,6 +473,26 @@
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
+  // ---------- player page: verified account badge, or a claim link ----------
+  async function playerBadge() {
+    var id = decodeURIComponent((location.hash || '').slice(1));
+    var bar = $('uhl-claimbar');
+    if (!id) { if (bar) bar.remove(); return; }
+    var r = await sb.from('legacy_players').select('id, name, claimed_by, profiles(gamertag, discord_name, avatar_url)').eq('id', id).maybeSingle();
+    var l = r.data;
+    if (!l) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'uhl-claimbar'; var root = $('dc-root'); root.parentNode.insertBefore(bar, root); }
+    var p = l.profiles || {};
+    if (l.claimed_by) {
+      var mine = UHL.user && UHL.user.id === l.claimed_by;
+      bar.className = 'uhl-claimbar ok';
+      bar.innerHTML = '<span class="in">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '') + '<span><b>Verified UHL account</b> ' + (mine ? 'This is your career, linked to your Discord.' : 'Linked to ' + esc(p.discord_name || p.gamertag || 'a Discord account') + (p.gamertag && p.gamertag !== l.name ? ' · now plays as ' + esc(p.gamertag) : '')) + '</span></span>';
+    } else {
+      bar.className = 'uhl-claimbar';
+      bar.innerHTML = '<span class="in"><span><b>Is this you?</b> Link this career to your Discord account.</span><a href="account.html?claim=' + encodeURIComponent(l.id) + '">Claim this history</a></span>';
+    }
+  }
+
   // ---------- start ----------
   async function start() {
     if (!sb) { var h0 = $('uhl-auth'); if (h0) h0.innerHTML = ''; return; }
@@ -331,6 +502,7 @@
     try {
       if (pg === 'account.html') { await loadAccount(); renderAccount(); }
       if (pg === 'admin.html') { if (UHL.role) await loadStaff(); renderStaff(); }
+      if (pg === 'player.html') { playerBadge(); window.addEventListener('hashchange', function () { playerBadge().catch(function () {}); }); }
     } catch (e) {
       console.error(e);
       appHost().innerHTML = '<div class="ua-note bad">Could not reach the league database. Refresh in a minute, or let staff know on Discord.</div>';

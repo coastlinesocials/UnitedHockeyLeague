@@ -36,7 +36,7 @@ git push
 
 ## Setup checklist
 
-1. Supabase: SQL Editor, New query, paste `supabase/migrations/0001_accounts_and_signups.sql`, Run.
+1. Supabase: SQL Editor, New query, paste each file in `supabase/migrations/` in order (0001, 0002, 0003...), Run each one.
 2. Cloudflare: Compute, Workers & Pages, Create application, import this repo. Project name `unitedhockeyleague`, build command empty, deploy command `npx wrangler deploy`.
 3. Supabase: Authentication, URL Configuration. Set Site URL to the Cloudflare address (later the real domain) and add it under Redirect URLs.
 4. Log in on the live site once, then make yourself Lead Founder (SQL Editor):
@@ -56,3 +56,7 @@ update public.seasons set signups_open = true  where id = 's9';  -- open
 ## Seeing signups
 
 Supabase, Table Editor, `signups` (or ask Claude for a query that joins in gamertags and positions). A staff screen for this comes next.
+
+## History claims
+
+Every Season 1 to 8 player is in `legacy_players` (built from `history.json` by `tools/build_legacy_sql.py`, which writes `0003_legacy_players.sql`). Players search their old name on My account and press "That's me"; staff approve it under Staff panel, Profile claims. Approving links the old career to the account, and the player page shows a Verified badge.
