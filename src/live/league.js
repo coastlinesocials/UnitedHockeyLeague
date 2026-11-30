@@ -24,7 +24,7 @@
   function season() { return L.seasons.filter(function (s) { return s.id === L.sid; })[0]; }
   function seasonBar(rerender) {
     var s = season();
-    var pick = L.seasons.length > 1 ? '<select id="lg-season" aria-label="Season">' + L.seasons.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === L.sid ? ' selected' : '') + '>' + (x.is_test ? 'TEST · ' : '') + esc(x.name) + '</option>'; }).join('') + '</select>' : '';
+    var pick = L.seasons.length ? '<label class="lg-sw"><span>Season</span><select id="lg-season" aria-label="Season">' + L.seasons.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === L.sid ? ' selected' : '') + '>' + (x.is_test ? 'TEST · ' : '') + esc(x.name) + '</option>'; }).join('') + '</select></label>' : '';
     var h = (s && s.is_test ? '<div class="lg-test"><b>TEST</b><span>You\'re previewing <strong>' + esc(s.name) + '</strong>. Only staff can see this; players never do.</span></div>' : '') +
       (pick ? '<div class="lg-sbar">' + pick + '</div>' : '');
     setTimeout(function () { var sel = document.getElementById('lg-season'); if (sel) sel.onchange = function () { L.sid = sel.value; try { sessionStorage.setItem('uhl-league-season', L.sid); } catch (e) {} rerender(); }; }, 0);
@@ -43,10 +43,21 @@
     var teams = res[0].data || [], spots = res[1].data || [];
     var ids = teams.map(function (t) { return t.id; }), mg = [];
     if (ids.length) { var m = await sb.from('team_staff').select('team_id, user_id, role, profiles(id, gamertag, discord_name, avatar_url)').in('team_id', ids); mg = m.data || []; }
+    await loadCareers(spots.map(function (x) { return x.user_id; }).concat(mg.map(function (m) { return m.user_id; })));
     return { teams: teams, spots: spots, mgmt: mg };
   }
 
-  function who(p, uid) { p = p || {}; return '<a class="lg-who" href="profile.html#' + esc(uid || p.id || '') + '">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i>' + esc((p.gamertag || p.discord_name || '?').slice(0, 2).toUpperCase()) + '</i>') + '<span>' + esc(p.gamertag || p.discord_name || 'Player') + '</span></a>'; }
+  var CAREER = {};
+  function playerHref(uid) { return CAREER[uid] ? 'player.html#' + encodeURIComponent(CAREER[uid]) : 'profile.html#' + encodeURIComponent(uid || ''); }
+  async function loadCareers(ids) {
+    ids = ids.filter(function (id) { return id && !(id in CAREER); });
+    if (!ids.length) return;
+    ids.forEach(function (id) { CAREER[id] = null; });
+    var r = await sb.from('legacy_players').select('id, claimed_by').in('claimed_by', ids);
+    (r.data || []).forEach(function (l) { if (!CAREER[l.claimed_by]) CAREER[l.claimed_by] = l.id; });
+  }
+  window.UHLPlayerHref = playerHref; window.UHLLoadCareers = loadCareers;
+  function who(p, uid) { p = p || {}; return '<a class="lg-who" href="' + playerHref(uid || p.id) + '">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i>' + esc((p.gamertag || p.discord_name || '?').slice(0, 2).toUpperCase()) + '</i>') + '<span>' + esc(p.gamertag || p.discord_name || 'Player') + '</span></a>'; }
   function mgmtLine(D, t) {
     var ms = D.mgmt.filter(function (m) { return m.team_id === t.id; });
     return '<div class="lg-mgmt">' + [['owner', 'OWNER'], ['gm', 'GM'], ['agm', 'AGM']].map(function (r) {
@@ -85,7 +96,7 @@
     var show = function (x) { var p = x.profiles || {}; return (!R.grp || GRP_OF[p.primary_pos] === R.grp) && (!q || teamHit || (p.gamertag || '').toLowerCase().indexOf(q) >= 0); };
     var sortP = function (a, b) { var ra = { owner: 0, gm: 1, agm: 2 }[title[a.user_id]], rb = { owner: 0, gm: 1, agm: 2 }[title[b.user_id]]; return (ra == null ? 9 : ra) - (rb == null ? 9 : rb) || POS_ORDER.indexOf((a.profiles || {}).primary_pos) - POS_ORDER.indexOf((b.profiles || {}).primary_pos) || ((a.profiles || {}).gamertag || '').localeCompare((b.profiles || {}).gamertag || ''); };
     var row = function (x, camp) { var p = x.profiles || {}, r = title[x.user_id];
-      return '<a class="rc-row' + (camp ? ' camp' : '') + (x.status === 'ir' ? ' ir' : '') + '" href="profile.html#' + esc(x.user_id) + '"><span class="rc-no">' + (camp ? '<b class="rc-tc">TC</b>' : esc(p.jersey != null ? p.jersey : '')) + '</span><span class="rc-nm">' + esc(p.gamertag || p.discord_name || 'Player') +
+      return '<a class="rc-row' + (camp ? ' camp' : '') + (x.status === 'ir' ? ' ir' : '') + '" href="' + playerHref(x.user_id) + '"><span class="rc-no">' + (camp ? '<b class="rc-tc">TC</b>' : esc(p.jersey != null ? p.jersey : '')) + '</span><span class="rc-nm">' + esc(p.gamertag || p.discord_name || 'Player') +
         (r ? '<b class="rc-r ' + r + '">' + (r === 'owner' ? 'OWN' : r.toUpperCase()) + '</b>' : '') + (x.status === 'ir' ? '<b class="rc-r ir">IR</b>' : '') + '</span><span class="rc-pos">' + esc(p.primary_pos || '?') + '</span><span class="rc-c">' + (x.contract_amount != null ? '$' + (x.contract_amount / 1e6).toFixed(1) + 'M' : '') + '</span></a>'; };
     var active = mine.filter(function (x) { return x.status !== 'camp'; }), camp = mine.filter(function (x) { return x.status === 'camp'; });
     var body = POS_GROUPS.map(function (g) {

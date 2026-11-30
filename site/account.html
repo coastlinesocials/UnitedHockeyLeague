@@ -712,6 +712,14 @@ a.acc-tk{text-decoration:none;color:var(--uhl-ink)}
 @media (max-width:760px){.rc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rc-tools{width:100%}.rc-search{flex:1}}
 </style>
 <style>@media (min-width:761px){.rc-tools{flex-wrap:nowrap}}.rc-row{grid-template-columns:24px minmax(0,1fr) 30px 48px}</style>
+<style>
+.lg-sbar{display:flex;justify-content:flex-end}
+.lg-sw{display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 6px 0 14px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-menu);box-shadow:var(--uhl-shadow)}
+.lg-sw span{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--uhl-muted);text-transform:uppercase}
+.lg-sw select{border:none!important;background:transparent!important;height:36px!important;font-weight:700;color:var(--uhl-ink);padding:0 8px!important;cursor:pointer}
+/* Staff panel links only show for staff */
+body:not(.uhl-is-staff) .uhl-fc a[href="admin.html"],body:not(.uhl-is-staff) .uhl-dg a[href="admin.html"]{display:none}
+</style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>

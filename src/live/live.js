@@ -43,6 +43,7 @@
 
   // ---------- header account menu ----------
   function renderAuth() {
+    document.body.classList.toggle('uhl-is-staff', !!UHL.role);
     var host = $('uhl-auth');
     if (!host) return;
     if (!UHL.user) {
