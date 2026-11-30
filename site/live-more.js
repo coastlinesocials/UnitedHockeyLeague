@@ -13,39 +13,6 @@
   var host = function () { return U.appHost(); };
   var need = function (title, text) { host().innerHTML = U.loginCard(title, text); $('ua-login').onclick = U.login; };
 
-  // ---------------- My account: more about you ----------------
-  var COUNTRIES = ['Canada', 'United States', 'United Kingdom', 'Other'];
-  window.UHLAfterAccount = function (h) {
-    if (!U.user) return;
-    var p = U.profile || {};
-    var card = document.createElement('section');
-    card.className = 'ua-card';
-    card.innerHTML = '<div class="ua-head"><h2>More about you</h2><p class="ua-sub">Shown on your UHL profile. All optional.</p></div>' +
-      '<div class="ua-grid">' +
-        '<div class="ua-field"><span class="ua-lbl" id="ua-shl">Shoots</span><div class="ua-chips" role="radiogroup" aria-labelledby="ua-shl">' + [['L', 'Left'], ['R', 'Right']].map(function (o) { return '<label class="ua-chip"><input type="radio" name="shoots" value="' + o[0] + '"' + (p.shoots === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div></div>' +
-        '<div class="ua-field"><label for="ua-num">Preferred number</label><input type="text" inputmode="numeric" id="ua-num" maxlength="2" value="' + esc(p.jersey != null ? p.jersey : '') + '"></div>' +
-        '<div class="ua-field"><label for="ua-country">Country</label><select id="ua-country"><option value="">Choose one</option>' + COUNTRIES.map(function (c) { return '<option' + (p.country === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
-      '</div><div class="ua-grid">' +
-        '<div class="ua-field"><label for="ua-ea">EA ID</label><input type="text" id="ua-ea" maxlength="40" value="' + esc(p.ea_id || '') + '"></div>' +
-        '<div class="ua-field"><label for="ua-tw">Twitch name</label><input type="text" id="ua-tw" maxlength="40" value="' + esc(p.twitch || '') + '" placeholder="For live alerts later"></div>' +
-      '</div><div class="ua-field"><label for="ua-bio">Short bio</label><textarea id="ua-bio" maxlength="300" placeholder="A line or two about you as a player">' + esc(p.bio || '') + '</textarea></div>' +
-      '<div id="ua-xmsg"></div><div class="ua-actions"><button class="ua-btn" type="button" id="ua-xsave">Save profile</button></div>';
-    h.appendChild(card);
-    var links = document.createElement('section');
-    links.className = 'ua-card ua-quick';
-    links.innerHTML = '<a href="apply.html"><strong>Apply for management or staff</strong><span>Season 9 owner, GM and staff applications</span></a><a href="support.html"><strong>Need help?</strong><span>Open a support ticket with league staff</span></a>';
-    h.appendChild(links);
-    $('ua-xsave').onclick = async function () {
-      var b = this, num = $('ua-num').value.trim();
-      if (num && !/^\d{1,2}$/.test(num)) { $('ua-xmsg').innerHTML = '<div class="ua-note bad">Number should be 0 to 99.</div>'; return; }
-      b.disabled = true; b.textContent = 'Saving...';
-      var r = await sb.from('profiles').update({ shoots: (card.querySelector('input[name=shoots]:checked') || {}).value || null, jersey: num === '' ? null : Number(num), country: $('ua-country').value || null, ea_id: $('ua-ea').value.trim() || null, twitch: $('ua-tw').value.trim().replace(/^@/, '') || null, bio: $('ua-bio').value.trim() || null }).eq('id', U.user.id);
-      b.disabled = false; b.textContent = 'Save profile';
-      $('ua-xmsg').innerHTML = r.error ? '<div class="ua-note bad">Could not save: ' + esc(r.error.message) + '</div>' : '<div class="ua-note">Saved.</div>';
-      if (!r.error) Object.assign(U.profile, { bio: $('ua-bio').value.trim() });
-    };
-  };
-
   // ---------------- Apply ----------------
   var apply = { forms: [], mine: [], msg: '', open: null };
   async function loadApply() {
@@ -82,26 +49,34 @@
   }
   function renderApply() {
     if (!U.user) return need('Applications', 'Log in with Discord to apply for management or staff.');
-    var h = '';
-    if (apply.msg) h += '<div class="ua-note">' + esc(apply.msg) + '</div>';
-    if (apply.mine.length) h += '<section class="ua-card"><h2>Your applications</h2>' + apply.mine.map(function (a) {
-      var st = APP_STATUS[a.status] || [a.status, ''];
-      return '<div class="ua-hrow"><span><strong>' + esc((a.app_forms || {}).name || a.form_id) + '</strong><small>Sent ' + day(a.created_at) + '</small></span><span class="ua-badge' + st[1] + '">' + st[0] + '</span>' +
-        (a.status === 'new' || a.status === 'reviewing' ? '<button class="ua-btn ghost small" type="button" data-wd="' + a.id + '">Withdraw</button>' : '') + '</div>';
-    }).join('') + '<p class="ua-fine">Staff reach out on Discord about next steps.</p></section>';
-    var done = {}; apply.mine.forEach(function (a) { if (a.status !== 'withdrawn') done[a.form_id] = 1; });
-    var avail = apply.forms.filter(function (f) { return !done[f.id]; });
+    var p = U.profile || {};
+    var mineBy = {}; apply.mine.forEach(function (a) { if (a.status !== 'withdrawn') mineBy[a.form_id] = a; });
+    if (!apply.open || !apply.forms.some(function (f) { return f.id === apply.open; })) apply.open = apply.forms[0] ? apply.forms[0].id : null;
+    var closes = function (f) { return f.closes_on ? 'Closes ' + new Date(f.closes_on + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Open now'; };
+    var h = apply.msg ? '<div class="ua-note">' + esc(apply.msg) + '</div>' : '';
     if (!apply.forms.length) h += '<section class="ua-card"><h2>No applications open</h2><p class="ua-sub">Nothing is open right now. Keep an eye on the Discord.</p></section>';
-    avail.forEach(function (f) {
-      var isOpen = apply.open === f.id;
-      h += '<section class="ua-card"><div class="ua-head"><h2>' + esc(f.name) + '</h2>' + (f.intro ? '<p class="ua-sub">' + esc(f.intro) + '</p>' : '') + '</div>' +
-        (isOpen ? '<form id="ua-appform" data-form="' + esc(f.id) + '" class="ua-appform" novalidate>' + (f.questions || []).map(function (q) { return qInput(q); }).join('') +
-          '<div id="ua-amsg"></div><div class="ua-actions"><button class="ua-btn" type="submit">Send application</button><button class="ua-btn ghost" type="button" id="ua-acancel">Cancel</button></div></form>'
-          : '<div class="ua-actions"><button class="ua-btn" type="button" data-start="' + esc(f.id) + '">Apply</button></div>') + '</section>';
-    });
+    else h += '<div class="ap-pick" role="tablist">' + apply.forms.map(function (f) { var mine = mineBy[f.id];
+      return '<button type="button" role="tab" class="ap-card" data-form="' + esc(f.id) + '" aria-selected="' + (apply.open === f.id) + '"><strong>' + esc(f.name) + '</strong><span>' + esc((f.intro || '').slice(0, 140)) + '</span><em>' + (mine ? 'Applied · ' + esc((APP_STATUS[mine.status] || [mine.status])[0].toLowerCase()) : esc(closes(f))) + '</em></button>'; }).join('') + '</div>';
+    var f = apply.forms.filter(function (x) { return x.id === apply.open; })[0];
+    if (f) {
+      var mine = mineBy[f.id];
+      h += '<section class="ua-card"><h2>' + esc(f.name) + '</h2>';
+      if (mine) {
+        var st = APP_STATUS[mine.status] || [mine.status, ''];
+        h += '<div class="ua-status"><span class="ua-badge' + st[1] + '">' + st[0] + '</span><span class="ua-fine">Sent ' + day(mine.created_at) + '. Staff reach out on Discord about next steps.</span></div>' +
+          ((mine.status === 'new' || mine.status === 'reviewing') ? '<div class="ua-actions"><button class="ua-btn ghost small" type="button" data-wd="' + mine.id + '">Withdraw this application</button></div>' : '');
+      } else {
+        h += (f.intro ? '<p class="ua-sub" style="margin-top:-6px">' + esc(f.intro) + '</p>' : '') +
+          '<div class="ap-basics"><span><small>Gamertag</small><strong>' + esc(p.gamertag || 'Not set') + '</strong></span><span><small>Discord</small><strong>' + esc(p.discord_name || '') + '</strong></span><span><small>Platform</small><strong>' + (p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PlayStation' : 'Not set') + '</strong></span><span><small>Time zone</small><strong>' + esc(p.timezone || 'Not set') + '</strong></span><a class="ua-link" href="account.html">Change on My account</a></div>' +
+          '<form id="ua-appform" data-form="' + esc(f.id) + '" class="ua-appform" novalidate>' + (f.questions || []).map(function (q) { return qInput(q); }).join('') +
+          '<div id="ua-amsg"></div><div class="ap-foot"><span class="ua-fine">Your application is only seen by league staff.</span><button class="ua-btn" type="submit">Send application</button></div></form>';
+      }
+      h += '</section>';
+    }
+    h += '<section class="ua-card"><h2>Your applications</h2>' + (apply.mine.length ? apply.mine.map(function (a) { var st = APP_STATUS[a.status] || [a.status, ''];
+      return '<div class="ua-hrow"><span><strong>' + esc((a.app_forms || {}).name || a.form_id) + '</strong><small>Sent ' + day(a.created_at) + '</small></span><span class="ua-badge' + st[1] + '">' + st[0] + '</span></div>'; }).join('') : '<p class="ua-sub">Nothing sent yet.</p>') + '</section>';
     host().innerHTML = h;
-    host().querySelectorAll('[data-start]').forEach(function (b) { b.onclick = function () { apply.open = b.getAttribute('data-start'); apply.msg = ''; renderApply(); $('ua-appform').scrollIntoView({ block: 'start' }); }; });
-    var c = $('ua-acancel'); if (c) c.onclick = function () { apply.open = null; renderApply(); };
+    host().querySelectorAll('[data-form].ap-card').forEach(function (b) { b.onclick = function () { apply.open = b.getAttribute('data-form'); apply.msg = ''; renderApply(); }; });
     host().querySelectorAll('[data-wd]').forEach(function (b) { b.onclick = async function () {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to withdraw'; return; }
       await sb.from('applications').update({ status: 'withdrawn' }).eq('id', Number(b.getAttribute('data-wd')));
@@ -110,22 +85,23 @@
     var form = $('ua-appform');
     if (form) form.onsubmit = async function (e) {
       e.preventDefault();
-      var f = apply.forms.filter(function (x) { return x.id === form.getAttribute('data-form'); })[0];
       var r = readAnswers(form, f.questions || []);
       if (r.missing) { $('ua-amsg').innerHTML = '<div class="ua-note bad">Please answer: ' + esc(r.missing) + '</div>'; return; }
+      r.answers._basics = { gamertag: p.gamertag || '', discord: p.discord_name || '', platform: p.platform || '', timezone: p.timezone || '' };
       var btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending...';
       var prev = apply.mine.filter(function (a) { return a.form_id === f.id; })[0];
-      var res = prev ? await sb.from('applications').update({ answers: r.answers }).eq('id', prev.id) : await sb.from('applications').insert({ form_id: f.id, user_id: U.user.id, answers: r.answers });
+      var res = prev ? await sb.from('applications').update({ answers: r.answers, status: 'new' }).eq('id', prev.id) : await sb.from('applications').insert({ form_id: f.id, user_id: U.user.id, answers: r.answers });
       if (res.error) { btn.disabled = false; btn.textContent = 'Send application'; $('ua-amsg').innerHTML = '<div class="ua-note bad">Could not send: ' + esc(res.error.message) + '</div>'; return; }
-      apply.open = null; apply.msg = 'Application sent. Staff will reach out on Discord.'; await loadApply(); renderApply(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      apply.msg = 'Application sent. Staff will reach out on Discord.'; await loadApply(); renderApply(); window.scrollTo({ top: 0, behavior: 'smooth' });
     };
   }
 
   // ---------------- Support tickets ----------------
-  var CATS = [['account', 'Account help'], ['dispute', 'Game or stats dispute'], ['report', 'Report a player'], ['position', 'Position or signup'], ['question', 'General question'], ['other', 'Something else']];
+  var CATS = [['question', 'Question', 'Rules, signups, how things work'], ['dispute', 'Game dispute', 'Score, stats or a result'], ['complaint', 'Complaint', 'Something that was not fair'], ['report', 'Report a player', 'Conduct, cheating, alt accounts'], ['trade', 'Trade or contract', 'Approvals, bids, cap'], ['account', 'Account', 'Gamertag, history, access'], ['bug', 'Site bug', 'Something broken on the website'], ['other', 'Something else', 'Anything not listed'], ['position', 'Position or signup', '']];
   var catName = function (k) { var c = CATS.filter(function (x) { return x[0] === k; })[0]; return c ? c[1] : k; };
   var TSTAT = { open: ['WITH STAFF', ''], waiting: ['WAITING ON PLAYER', ''], closed: ['CLOSED', ' off'] };
-  var sup = { list: [], open: null, msgs: [], msg: '', creating: false };
+  var PSTAT = { open: ['WAITING ON STAFF', 'warn'], waiting: ['STAFF REPLIED', 'acc'], closed: ['RESOLVED', 'good'] };
+  var sup = { list: [], open: null, msgs: [], msg: '', cat: 'question' };
   async function loadSupport() {
     sup.list = [];
     if (!U.user) return;
@@ -154,42 +130,47 @@
     after();
   }
   function renderSupport() {
-    if (!U.user) return need('Support', 'Log in with Discord to open a ticket with league staff.');
-    var h = '';
-    if (sup.msg) h += '<div class="ua-note">' + esc(sup.msg) + '</div>';
-    if (sup.open) {
-      var t = sup.list.filter(function (x) { return x.id === sup.open; })[0];
-      h += '<div><button class="ua-btn ghost small" type="button" id="ua-back">All my tickets</button></div><section class="ua-card">' + thread(t, sup.msgs, false) + '</section>';
-      host().innerHTML = h;
-      $('ua-back').onclick = function () { sup.open = null; sup.msg = ''; renderSupport(); };
-      $('ua-send').onclick = function () { sendReply(t, async function () { await loadSupport(); sup.msgs = await loadThread(t.id); renderSupport(); }); };
-      var cl = $('ua-close'); if (cl) cl.onclick = async function () { await sb.from('tickets').update({ status: 'closed' }).eq('id', t.id); await loadSupport(); renderSupport(); };
-      return;
-    }
-    h += '<section class="ua-card"><div class="ua-status"><h2>Your tickets</h2><button class="ua-btn small" type="button" id="ua-new" style="margin-left:auto">Open a ticket</button></div>';
-    if (sup.creating) h += '<form class="ua-preq" id="ua-tform" novalidate><div class="ua-grid"><div class="ua-field"><label for="ua-tcat">What\'s it about?</label><select id="ua-tcat">' + CATS.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('') + '</select></div>' +
-      '<div class="ua-field"><label for="ua-tsub">Subject</label><input type="text" id="ua-tsub" maxlength="120" placeholder="A short summary"></div></div>' +
-      '<div class="ua-field"><label for="ua-tbody">Details</label><textarea id="ua-tbody" maxlength="4000" placeholder="Game, date, players involved, links to clips or screenshots"></textarea></div><div id="ua-tfmsg"></div>' +
-      '<div class="ua-actions"><button class="ua-btn small" type="submit">Send to staff</button><button class="ua-btn ghost small" type="button" id="ua-tcancel">Cancel</button></div></form>';
-    h += sup.list.length ? sup.list.map(function (t) { var st = TSTAT[t.status] || [t.status, ''];
-      return '<button type="button" class="ua-trow" data-t="' + t.id + '"><span><strong>' + esc(t.subject) + '</strong><small>#' + t.id + ' · ' + esc(catName(t.category)) + ' · updated ' + day(t.updated_at) + '</small></span><span class="ua-badge' + st[1] + '">' + (t.status === 'waiting' ? 'STAFF REPLIED' : t.status === 'open' ? 'WAITING FOR STAFF' : 'CLOSED') + '</span></button>'; }).join('')
-      : (sup.creating ? '' : '<p class="ua-sub">No tickets yet. Open one any time you need staff: account problems, game disputes, reports or questions.</p>');
-    h += '</section>';
-    host().innerHTML = h;
-    $('ua-new').onclick = function () { sup.creating = true; sup.msg = ''; renderSupport(); $('ua-tsub').focus(); };
-    var tc = $('ua-tcancel'); if (tc) tc.onclick = function () { sup.creating = false; renderSupport(); };
+    if (!U.user) return need('Help and tickets', 'Log in with Discord to open a ticket with league staff.');
+    host().classList.add('ua-wide2');
+    var open = sup.list.filter(function (t) { return t.status !== 'closed'; }).length;
+    var left = '<section class="ua-card"><h2>New ticket</h2><form id="ua-tform" class="ua-appform" novalidate><div class="tk-cats" role="radiogroup" aria-label="What is it about?">' + CATS.slice(0, 8).map(function (c) {
+        return '<label class="tk-cat"><input type="radio" name="tkcat" value="' + c[0] + '"' + (sup.cat === c[0] ? ' checked' : '') + '><span><strong>' + esc(c[1]) + '</strong><small>' + esc(c[2]) + '</small></span></label>'; }).join('') + '</div>' +
+      '<div class="ua-field"><label for="ua-tsub">Subject</label><input type="text" id="ua-tsub" maxlength="120" placeholder="A short summary"></div>' +
+      '<div class="ua-field"><label for="ua-tbody">Details</label><textarea id="ua-tbody" maxlength="4000" placeholder="What happened, when, and what you\'d like staff to do"></textarea><span class="ua-hint">Got screenshots or clips? Paste links (Discord, Imgur, YouTube, Twitch). Uploads are coming soon.</span></div>' +
+      '<div id="ua-tfmsg"></div><button class="ua-btn tk-send" type="submit">Send ticket</button></form></section>';
+    var right = '<section class="ua-card"><div class="ua-status"><h2>My tickets</h2><span class="ua-fine" style="margin-left:auto">' + open + ' open · ' + sup.list.length + ' total</span></div>' + (sup.msg ? '<div class="ua-note">' + esc(sup.msg) + '</div>' : '') +
+      (sup.list.length ? sup.list.map(function (t) {
+        var st = PSTAT[t.status] || [t.status, ''], isOpen = sup.open === t.id;
+        var head = '<button type="button" class="tk-head" data-t="' + t.id + '" aria-expanded="' + isOpen + '"><span><small>#' + t.id + ' · ' + esc(catName(t.category)) + ' · ' + day(t.created_at) + '</small><strong>' + esc(t.subject) + '</strong></span><span class="tk-chip ' + st[1] + '">' + st[0] + '</span></button>';
+        if (!isOpen) return '<div class="tk-item">' + head + '</div>';
+        return '<div class="tk-item open">' + head + '<div class="tk-thread">' + sup.msgs.map(function (m) { var mine = m.author === U.user.id, pr = m.profiles || {};
+          return '<div class="tk-msg' + (mine ? ' mine' : '') + '"><small>' + (mine ? 'You' : esc(pr.gamertag || pr.discord_name || 'Staff') + (m.from_staff ? ' (staff)' : '')) + ' · ' + when(m.created_at) + '</small>' + paras(m.body) + '</div>'; }).join('') +
+          '<div class="tk-reply"><input type="text" id="ua-reply" maxlength="4000" placeholder="' + (t.status === 'closed' ? 'Reply to reopen this ticket' : 'Reply to staff') + '" aria-label="Reply"><button class="ua-btn" type="button" id="ua-send">Reply</button></div><div id="ua-tmsg"></div>' +
+          (t.status !== 'closed' ? '<button type="button" class="ua-link tk-done" id="ua-close">It\'s sorted, mark resolved</button>' : '') + '</div></div>';
+      }).join('') : '<p class="ua-sub">No tickets yet. Open one any time you need staff.</p>') + '</section>';
+    host().innerHTML = '<div class="tk-cols">' + left + right + '</div>';
+    host().querySelectorAll('input[name=tkcat]').forEach(function (r) { r.onchange = function () { sup.cat = r.value; var d = $('ua-tbody'); if (d) d.placeholder = r.value === 'bug' ? 'Which page, what you clicked, what you expected, and what happened instead' : 'What happened, when, and what you\'d like staff to do'; }; });
+    host().querySelectorAll('[data-t]').forEach(function (b) { b.onclick = async function () { var id = Number(b.getAttribute('data-t')); sup.msg = ''; if (sup.open === id) { sup.open = null; } else { sup.open = id; sup.msgs = await loadThread(id); } renderSupport(); }; });
     var tf = $('ua-tform');
-    if (tf) tf.onsubmit = async function (e) {
+    tf.onsubmit = async function (e) {
       e.preventDefault();
       var subject = $('ua-tsub').value.trim(), body = $('ua-tbody').value.trim();
       if (subject.length < 3 || !body) { $('ua-tfmsg').innerHTML = '<div class="ua-note bad">Add a subject and some details.</div>'; return; }
-      var b = tf.querySelector('button[type=submit]'); b.disabled = true;
-      var r = await sb.from('tickets').insert({ user_id: U.user.id, category: $('ua-tcat').value, subject: subject }).select().single();
-      if (r.error) { b.disabled = false; $('ua-tfmsg').innerHTML = '<div class="ua-note bad">' + esc(r.error.message) + '</div>'; return; }
+      var b = tf.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Sending...';
+      if (sup.cat === 'bug') body += '\n\n(Sent from ' + (document.referrer || location.href) + ' · ' + navigator.userAgent.slice(0, 180) + ' · screen ' + screen.width + 'x' + screen.height + ')';
+      var r = await sb.from('tickets').insert({ user_id: U.user.id, category: sup.cat, subject: subject }).select().single();
+      if (r.error) { b.disabled = false; b.textContent = 'Send ticket'; $('ua-tfmsg').innerHTML = '<div class="ua-note bad">' + esc(r.error.message) + '</div>'; return; }
       await sb.from('ticket_messages').insert({ ticket_id: r.data.id, author: U.user.id, body: body });
-      sup.creating = false; sup.msg = 'Ticket sent. You\'ll see staff replies here.'; await loadSupport(); sup.open = r.data.id; sup.msgs = await loadThread(r.data.id); renderSupport();
+      sup.msg = 'Ticket sent. Staff replies show up right here.'; await loadSupport(); sup.open = r.data.id; sup.msgs = await loadThread(r.data.id); renderSupport();
     };
-    host().querySelectorAll('[data-t]').forEach(function (b) { b.onclick = async function () { sup.open = Number(b.getAttribute('data-t')); sup.msg = ''; sup.msgs = await loadThread(sup.open); renderSupport(); }; });
+    var send = $('ua-send');
+    if (send) {
+      var t0 = sup.list.filter(function (x) { return x.id === sup.open; })[0];
+      var doSend = function () { var body = $('ua-reply').value.trim(); if (!body) return; send.disabled = true; sb.from('ticket_messages').insert({ ticket_id: t0.id, author: U.user.id, body: body }).then(async function (r) { if (r.error) { send.disabled = false; $('ua-tmsg').innerHTML = '<div class="ua-note bad">' + esc(r.error.message) + '</div>'; return; } await loadSupport(); sup.msgs = await loadThread(t0.id); renderSupport(); }); };
+      send.onclick = doSend;
+      $('ua-reply').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); doSend(); } };
+      var cl = $('ua-close'); if (cl) cl.onclick = async function () { await sb.from('tickets').update({ status: 'closed' }).eq('id', t0.id); await loadSupport(); renderSupport(); };
+    }
   }
 
   // ---------------- News ----------------
@@ -220,7 +201,7 @@
     'news.html': function () { return renderNews('news'); },
     'media.html': function () { return renderNews('media'); },
     'apply.html': async function () { await loadApply(); renderApply(); },
-    'support.html': async function () { await loadSupport(); renderSupport(); }
+    'support.html': async function () { await loadSupport(); var m = /^#t(\d+)$/.exec(location.hash); if (m) { sup.open = Number(m[1]); sup.msgs = await loadThread(sup.open); } renderSupport(); }
   };
 
   // ================= Staff panel tabs =================
@@ -240,7 +221,7 @@
     var list = S.apps.filter(function (a) { return (!S.appForm || a.form_id === S.appForm) && (S.appStatus === 'all' || (S.appStatus === 'active' ? ['new', 'reviewing', 'interview'].indexOf(a.status) >= 0 : a.status === S.appStatus)); });
     var h = tabMsg() + '<section class="ua-card"><div class="ua-head"><h2>Application forms</h2><p class="ua-sub">Open a form and it shows on the public Apply page. Close it to stop new applications.</p></div>' +
       S.forms.map(function (f) { var n = S.apps.filter(function (a) { return a.form_id === f.id; }).length;
-        return '<div class="ua-hrow"><span><strong>' + esc(f.name) + '</strong><small>' + esc(f.kind) + ' · ' + (f.questions || []).length + ' questions · ' + n + ' applications</small></span><span class="ua-badge' + (f.is_open ? '' : ' off') + '">' + (f.is_open ? 'OPEN' : 'CLOSED') + '</span>' +
+        return '<div class="ua-hrow"><span><strong>' + esc(f.name) + '</strong><small>' + esc(f.kind) + ' · ' + (f.questions || []).length + ' questions · ' + n + ' applications' + (f.closes_on ? ' · closes ' + esc(f.closes_on) : '') + '</small></span><span class="ua-badge' + (f.is_open ? '' : ' off') + '">' + (f.is_open ? 'OPEN' : 'CLOSED') + '</span>' +
           '<button class="ua-btn ghost small" type="button" data-ftoggle="' + esc(f.id) + '">' + (f.is_open ? 'Close' : 'Open') + '</button><button class="ua-btn ghost small" type="button" data-fedit="' + esc(f.id) + '">Edit</button><button class="ua-btn ghost small" type="button" data-fcopy="' + esc(f.id) + '">Copy</button></div>'; }).join('') +
       '<div class="ua-actions"><button class="ua-btn small" type="button" id="ua-fnew">New form</button></div></section>';
     h += '<section class="ua-card"><div class="ua-filters"><select id="ua-af"><option value="">All forms</option>' + S.forms.map(function (f) { return '<option value="' + esc(f.id) + '"' + (S.appForm === f.id ? ' selected' : '') + '>' + esc(f.name) + '</option>'; }).join('') + '</select>' +
@@ -278,11 +259,12 @@
     el.innerHTML = '<section class="ua-card"><h2>' + (f.isNew ? 'New application form' : 'Edit ' + esc(f.name)) + '</h2>' +
       '<div class="ua-grid"><div class="ua-field"><label for="fe-name">Form name</label><input type="text" id="fe-name" value="' + esc(f.name) + '" placeholder="Season 10 Management"></div>' +
       '<div class="ua-field"><label for="fe-kind">Type</label><select id="fe-kind">' + [['management', 'Management'], ['staff', 'Staff'], ['other', 'Other']].map(function (o) { return '<option value="' + o[0] + '"' + (f.kind === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="ua-field"><label for="fe-closes">Closes on (optional)</label><input type="date" id="fe-closes" value="' + esc(f.closes_on || '') + '"></div>' +
       '<div class="ua-field"><label for="fe-intro">Intro shown to applicants</label><textarea id="fe-intro" maxlength="1000">' + esc(f.intro || '') + '</textarea></div>' +
       '<div class="ua-field"><span class="ua-lbl">Questions</span><span class="ua-hint">Gamertag, Discord and platform come from the player\'s account automatically.</span>' + (f.questions || []).map(qRow).join('') + '<div><button class="ua-btn ghost small" type="button" id="fe-addq">Add a question</button></div></div>' +
       '<div id="fe-msg"></div><div class="ua-actions"><button class="ua-btn" type="button" id="fe-save">Save form</button><button class="ua-btn ghost" type="button" id="fe-cancel">Cancel</button>' + (!f.isNew ? '<button class="ua-btn ghost" type="button" id="fe-del" style="margin-left:auto">Delete form</button>' : '') + '</div></section>';
     var sync = function () {
-      f.name = $('fe-name').value; f.kind = $('fe-kind').value; f.intro = $('fe-intro').value;
+      f.name = $('fe-name').value; f.kind = $('fe-kind').value; f.intro = $('fe-intro').value; f.closes_on = $('fe-closes').value || null;
       el.querySelectorAll('.ua-qedit').forEach(function (row) { var q = f.questions[Number(row.getAttribute('data-qi'))];
         q.label = row.querySelector('[data-k=label]').value; q.type = row.querySelector('[data-k=type]').value; q.required = row.querySelector('[data-k=required]').checked;
         q.options = row.querySelector('[data-k=options]').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); });
@@ -297,7 +279,7 @@
       sync();
       if (!f.name.trim()) { $('fe-msg').innerHTML = '<div class="ua-note bad">Give the form a name.</div>'; return; }
       if (f.questions.some(function (q) { return !q.label.trim() || ((q.type === 'choice' || q.type === 'check') && !q.options.length); })) { $('fe-msg').innerHTML = '<div class="ua-note bad">Every question needs text, and pick questions need options.</div>'; return; }
-      var row = { name: f.name.trim(), kind: f.kind, intro: f.intro.trim() || null, questions: f.questions };
+      var row = { name: f.name.trim(), kind: f.kind, intro: f.intro.trim() || null, questions: f.questions, closes_on: $('fe-closes').value || null };
       var r;
       if (f.isNew) { row.id = f.name.toLowerCase().replace(/season\s*(\d+)/, 's$1').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + Date.now().toString(36).slice(-4); row.is_open = false; r = await sb.from('app_forms').insert(row); }
       else r = await sb.from('app_forms').update(row).eq('id', f.id);
@@ -323,11 +305,12 @@
       $('ua-tcat2').onchange = async function () { await sb.from('tickets').update({ category: this.value }).eq('id', t.id); await loadTickets(); };
       return;
     }
-    var list = S.tickets.filter(function (t) { return S.tFilter === 'all' || t.status === S.tFilter; });
+    var list = S.tickets.filter(function (t) { return (S.tFilter === 'all' || t.status === S.tFilter) && (!S.tCat || t.category === S.tCat); });
     el.innerHTML = tabMsg() + '<section class="ua-card"><div class="ua-head"><h2>Support tickets</h2><p class="ua-sub">"With staff" needs a reply from us. Replying moves it to "Waiting on player" until they answer.</p></div>' +
-      '<div class="ua-filters"><select id="ua-tf">' + [['open', 'With staff'], ['waiting', 'Waiting on player'], ['closed', 'Closed'], ['all', 'Everything']].map(function (o) { return '<option value="' + o[0] + '"' + (S.tFilter === o[0] ? ' selected' : '') + '>' + o[1] + ' (' + (o[0] === 'all' ? S.tickets.length : S.tickets.filter(function (t) { return t.status === o[0]; }).length) + ')</option>'; }).join('') + '</select></div>' +
+      '<div class="ua-filters"><select id="ua-tf">' + [['open', 'With staff'], ['waiting', 'Waiting on player'], ['closed', 'Closed'], ['all', 'Everything']].map(function (o) { return '<option value="' + o[0] + '"' + (S.tFilter === o[0] ? ' selected' : '') + '>' + o[1] + ' (' + (o[0] === 'all' ? S.tickets.length : S.tickets.filter(function (t) { return t.status === o[0]; }).length) + ')</option>'; }).join('') + '</select><select id="ua-tcf" aria-label="Category"><option value="">All categories</option>' + CATS.map(function (c) { var n = S.tickets.filter(function (t) { return t.category === c[0] && t.status !== 'closed'; }).length; return '<option value="' + c[0] + '"' + (S.tCat === c[0] ? ' selected' : '') + '>' + esc(c[1]) + (n ? ' (' + n + ' open)' : '') + '</option>'; }).join('') + '</select></div>' +
       (list.length ? list.map(function (t) { var st = TSTAT[t.status] || [t.status, '']; return '<button type="button" class="ua-trow" data-tk="' + t.id + '">' + who(t.profiles) + '<span><strong>' + esc(t.subject) + '</strong><small>#' + t.id + ' · ' + esc(catName(t.category)) + ' · ' + day(t.updated_at) + '</small></span><span class="ua-badge' + st[1] + '">' + st[0] + '</span></button>'; }).join('') : '<p class="ua-sub">Nothing here.</p>') + '</section>';
     $('ua-tf').onchange = function () { S.tFilter = this.value; rerender(); };
+    $('ua-tcf').onchange = function () { S.tCat = this.value; rerender(); };
     el.querySelectorAll('[data-tk]').forEach(function (b) { b.onclick = async function () { S.tOpen = Number(b.getAttribute('data-tk')); S.tMsgs = await loadThread(S.tOpen); rerender(); }; });
   }
 
@@ -400,6 +383,65 @@
       '<section class="ua-card"><div class="ua-head"><h2>New Discord accounts</h2><p class="ua-sub">Signed up with a Discord account under 90 days old.</p></div>' + (young.length ? young.map(function (p) { return '<div class="ua-hrow">' + who(p) + '<span class="ua-flag" style="margin-left:auto">Discord ' + U.age(p.discord_created) + ' old</span></div>'; }).join('') : '<p class="ua-sub">None this season.</p>') + '</section>';
   }
 
+  // ---- All accounts (and bans) ----
+  var A = { rows: [], bans: {}, seen: {}, signups: {}, staffBy: {}, linked: {}, q: '', show: 'all', banFor: null, msg: '', err: '' };
+  async function loadAccounts() {
+    var all = [];
+    for (var from = 0; from < 20000; from += 1000) {
+      var r = await sb.from('profiles').select('id, gamertag, discord_name, discord_id, discord_created, avatar_url, platform, primary_pos, created_at').order('created_at', { ascending: false }).range(from, from + 999);
+      all = all.concat(r.data || []); if (!r.data || r.data.length < 1000) break;
+    }
+    A.rows = all;
+    var b = await sb.from('bans').select('*'); A.bans = {}; (b.data || []).forEach(function (x) { A.bans[x.user_id] = x; });
+    var s = await sb.from('account_seen').select('user_id, last_seen').order('last_seen', { ascending: false }).limit(5000); A.seen = {}; (s.data || []).forEach(function (x) { if (!A.seen[x.user_id]) A.seen[x.user_id] = x.last_seen; });
+    A.signups = {}; (U.staff.rows || []).forEach(function (x) { A.signups[x.user_id] = x.status; });
+    var st = await sb.from('staff').select('user_id, role'); A.staffBy = {}; (st.data || []).forEach(function (x) { A.staffBy[x.user_id] = x.role; });
+    var lk = await sb.from('legacy_players').select('id, name, claimed_by').not('claimed_by', 'is', null); A.linked = {}; (lk.data || []).forEach(function (x) { (A.linked[x.claimed_by] = A.linked[x.claimed_by] || []).push(x); });
+  }
+  function renderAccounts(el, rerender) {
+    var weekAgo = Date.now() - 7 * 86400000;
+    var young = function (p) { return p.discord_created && Date.now() - new Date(p.discord_created).getTime() < 90 * 86400000; };
+    var sname = ((U.staff.seasons || []).filter(function (s) { return s.id === U.staff.season; })[0] || {}).name || 'Season';
+    var signed = A.rows.filter(function (p) { var s = A.signups[p.id]; return s && s !== 'withdrawn'; });
+    var tiles = [['Accounts', A.rows.length], ['Signed up for ' + sname, signed.length], ['Not signed up yet', A.rows.length - signed.length], ['New this week', A.rows.filter(function (p) { return new Date(p.created_at).getTime() > weekAgo; }).length], ['Linked to old history', Object.keys(A.linked).length], ['Banned', Object.keys(A.bans).length]];
+    var q = A.q.toLowerCase();
+    var list = A.rows.filter(function (p) {
+      if (q && ((p.gamertag || '') + ' ' + (p.discord_name || '') + ' ' + (p.discord_id || '')).toLowerCase().indexOf(q) < 0) return false;
+      var s = A.signups[p.id];
+      if (A.show === 'signed') return s && s !== 'withdrawn';
+      if (A.show === 'not') return !s || s === 'withdrawn';
+      if (A.show === 'banned') return !!A.bans[p.id];
+      if (A.show === 'new') return young(p);
+      if (A.show === 'staff') return !!A.staffBy[p.id];
+      return true;
+    });
+    var SL = { pending: 'Pending', draft_eligible: 'Draft eligible', bidding_eligible: 'Bidding eligible', signed: 'Signed', declined: 'Declined', withdrawn: 'Withdrawn' };
+    el.innerHTML = (A.msg ? '<div class="ua-note">' + esc(A.msg) + '</div>' : '') + (A.err ? '<div class="ua-note bad">' + esc(A.err) + '</div>' : '') +
+      '<section class="ua-card"><div class="ua-tiles">' + tiles.map(function (x) { return '<div class="ua-tile"><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('') + '</div><p class="ua-fine" style="margin:0">Everyone who has logged in with Discord. A banned account can still log in and open a ticket to appeal, but can\'t sign up, apply or claim history.</p></section>' +
+      '<section class="ua-card"><div class="ua-filters"><input type="text" id="ac-q" placeholder="Search gamertag, Discord name or Discord ID" value="' + esc(A.q) + '" aria-label="Search accounts"><select id="ac-show" aria-label="Show">' + [['all', 'Everyone'], ['signed', 'Signed up'], ['not', 'Not signed up'], ['new', 'Discord under 90 days'], ['staff', 'Staff'], ['banned', 'Banned']].map(function (o) { return '<option value="' + o[0] + '"' + (A.show === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><button class="ua-btn ghost small" type="button" id="ac-csv">Download CSV</button></div>' +
+      (list.length ? '<div class="ua-tablewrap"><table class="ua-table"><thead><tr><th>Account</th><th>Joined</th><th>Discord age</th><th>' + esc(sname) + '</th><th>History</th><th>Last seen</th><th></th></tr></thead><tbody>' + list.map(function (p) {
+        var ban = A.bans[p.id], role = A.staffBy[p.id], s = A.signups[p.id];
+        var action = role ? '<span class="ua-badge">' + esc((U.ROLE_NAME[role] || role).toUpperCase()) + '</span>' : ban ? '<span class="ua-badge off" title="' + esc(ban.reason || '') + '">BANNED</span> <button class="ua-btn ghost small" type="button" data-unban="' + p.id + '">Unban</button>' : '<button class="ua-btn ghost small" type="button" data-ban="' + p.id + '">Ban</button>';
+        var row = '<tr' + (ban ? ' class="ac-banned"' : '') + '><td>' + who(p) + '</td><td>' + day(p.created_at) + '</td><td' + (young(p) ? ' class="ua-flag"' : '') + '>' + (p.discord_created ? U.age(p.discord_created) : '') + '</td><td>' + (s ? esc(SL[s] || s) : '<span class="ua-fine">Not signed up</span>') + '</td>' +
+          '<td>' + (A.linked[p.id] || []).map(function (l) { return '<a class="ua-link" href="player.html#' + esc(l.id) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>'; }).join(', ') + '</td><td>' + (A.seen[p.id] ? day(A.seen[p.id]) : '') + '</td><td class="ac-act">' + action + '</td></tr>';
+        if (A.banFor === p.id) row += '<tr class="ac-banrow"><td colspan="7"><div class="ss-add"><input type="text" id="ac-reason" maxlength="300" placeholder="Reason (staff only see this), e.g. alt account of ..."><button class="ua-btn small" type="button" id="ac-confirm">Ban ' + esc(p.gamertag || p.discord_name || 'account') + '</button><button class="ua-btn ghost small" type="button" id="ac-cancel">Cancel</button></div></td></tr>';
+        return row;
+      }).join('') + '</tbody></table></div>' : '<p class="ua-sub">No accounts match.</p>') + '<p class="ua-fine">Showing ' + list.length + ' of ' + A.rows.length + '.</p></section>';
+    A.msg = A.err = '';
+    var qi = $('ac-q'), timer;
+    qi.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { A.q = qi.value; var pos = qi.selectionStart; rerender(); var n = $('ac-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); };
+    $('ac-show').onchange = function () { A.show = this.value; rerender(); };
+    $('ac-csv').onclick = function () {
+      var cell = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var lines = [['Gamertag', 'Discord name', 'Discord ID', 'Joined', 'Discord created', sname, 'Staff role', 'Banned', 'Ban reason', 'Last seen'].map(cell).join(',')].concat(list.map(function (p) { var b = A.bans[p.id]; return [p.gamertag, p.discord_name, p.discord_id, (p.created_at || '').slice(0, 10), (p.discord_created || '').slice(0, 10), A.signups[p.id] || '', A.staffBy[p.id] || '', b ? 'Yes' : '', b ? b.reason : '', (A.seen[p.id] || '').slice(0, 10)].map(cell).join(','); }));
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' })); a.download = 'uhl-accounts.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500);
+    };
+    el.querySelectorAll('[data-ban]').forEach(function (b) { b.onclick = function () { A.banFor = b.getAttribute('data-ban'); rerender(); var r = $('ac-reason'); if (r) r.focus(); }; });
+    var cc = $('ac-cancel'); if (cc) cc.onclick = function () { A.banFor = null; rerender(); };
+    var cf = $('ac-confirm'); if (cf) cf.onclick = async function () { cf.disabled = true; var r = await sb.rpc('set_ban', { target: A.banFor, ban: true, why: $('ac-reason').value.trim() || null }); if (r.error) A.err = r.error.message; else A.msg = 'Account banned. Their signup is declined and they can\'t sign up or apply. They can still open a ticket to appeal.'; A.banFor = null; await loadAccounts(); rerender(); };
+    el.querySelectorAll('[data-unban]').forEach(function (b) { b.onclick = async function () { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap to confirm'; return; } var r = await sb.rpc('set_ban', { target: b.getAttribute('data-unban'), ban: false }); if (r.error) A.err = r.error.message; else A.msg = 'Unbanned. They can sign up again (their old signup stays declined until they re-submit or staff change it).'; await loadAccounts(); rerender(); }; });
+  }
+
   window.UHLStaffCounts = function () {
     return { apps: S.apps.filter(function (a) { return a.status === 'new'; }).length, tickets: S.tickets.filter(function (x) { return x.status === 'open'; }).length,
       oldTickets: S.tickets.filter(function (x) { return x.status === 'open' && Date.now() - new Date(x.updated_at).getTime() > 86400000; }).length, security: S.seen.length ? sharedGroups().length : 0 };
@@ -409,6 +451,7 @@
     { id: 'tickets', label: 'Tickets', roles: SUPPORT, load: loadTickets, count: function () { return S.tickets.filter(function (t) { return t.status === 'open'; }).length; }, render: renderTickets },
     { id: 'news', label: 'News', roles: POSTERS, load: loadStaffPosts, render: renderPosts },
     { id: 'roles', label: 'Staff and roles', roles: ALL, load: loadStaffRows, render: renderStaffRoles },
+    { id: 'accounts', label: 'All accounts', roles: LEAD, load: loadAccounts, render: renderAccounts },
     { id: 'security', label: 'Security', roles: LEAD, load: loadSeen, count: function () { return sharedGroups().length; }, render: renderSecurity }
   ]);
 })();

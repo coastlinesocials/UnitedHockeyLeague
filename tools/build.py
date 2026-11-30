@@ -26,9 +26,10 @@ COMING = {
   'Notifications': ('MY UHL', 'Notifications', 'Game times, offers, trades and replies.', ['Arrives with the season, along with Discord DMs from the UHL bot']),
 }
 LIVE_EXTRA = {'Main': 'live/Home.dc.html'}
-HERO = {'Account': ('MY UHL', 'My account', 'Your UHL profile and Season 9 signup.'),
+HERO = {
         'News': ('NEWS', 'News', 'League announcements, recaps and updates.'), 'Media': ('NEWS', 'Media', 'Highlights, streams, graphics and podcasts.'),
-        'Apply': ('MY UHL', 'Apply', 'Season 9 management and staff applications.'), 'Support': ('MY UHL', 'Support', 'Open a ticket with league staff: account help, disputes, reports and questions.')}
+        'Apply': ('UHL · LEAGUE OFFICE', 'Apply to help run the UHL', 'Own or manage a team, or join the staff. Applications go straight to the league office, and you can follow yours below.'),
+        'Support': ('MY UHL · SUPPORT', 'Help and tickets', 'Questions, complaints, game disputes or reports. Staff answer every ticket here, and you can follow the conversation below.')}
 
 THEME = """<style>
 body{margin:0}
@@ -41,9 +42,9 @@ FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href
 LOGIC = "class Component extends DCLogic {\n  renderVals() {\n    const s = this.state || {};\n    const dark = s.dark !== undefined ? s.dark : !!this.props.dark;\n    return { mode: dark ? '' : 'light' };\n  }\n}"
 e = html.escape
 
-def hero(kick, title, sub, inner=''):
+def hero(kick, title, sub, inner='', wide=False):
     return ('<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif">'
-      '<section style="background: var(--navy); color: #E8F1FB"><div class="wrap" style="padding-top: 34px; padding-bottom: 30px; display: flex; flex-direction: column; gap: 8px">'
+      '<section style="background: var(--navy); color: #E8F1FB"><div class="wrap" style="' + ('max-width: 1232px; ' if wide else '') + 'padding-top: 34px; padding-bottom: 30px; display: flex; flex-direction: column; gap: 8px">'
       f'<span style="font-size: 12px; font-weight: 800; letter-spacing: .16em; color: #8EC9F2">{e(kick)}</span>'
       f'<h1 style="margin: 0; font-family: \'Barlow Condensed\', sans-serif; font-weight: 800; font-size: clamp(40px, 7vw, 56px); line-height: 1; text-transform: uppercase">{e(title)}</h1>'
       f'<span style="font-size: 15px; color: #B9CCE2; max-width: 62ch">{e(sub)}</span></div></section>'
@@ -141,10 +142,10 @@ def build_live():
             s = open(os.path.join(ROOT, f'src/pages/{key}.dc.html')).read(); t = title_of(key, s)
         elif key in LIVE_EXTRA:
             s = open(os.path.join(ROOT, 'src', LIVE_EXTRA[key])).read(); t = 'United Hockey League'
-        elif key == 'Admin':
-            s, t = synth('UHL Staff Panel', '<div class="uhl {{mode}}"></div>')
+        elif key in ('Admin', 'Account'):
+            s, t = synth('UHL Staff Panel' if key == 'Admin' else 'UHL My Account', '<div class="uhl {{mode}}"></div>')
         elif key in HERO:
-            k, ti, sub = HERO[key]; s, t = synth('UHL ' + ti, hero(k, ti, sub))
+            k, ti, sub = HERO[key]; s, t = synth('UHL ' + {'Apply': 'Apply', 'Support': 'Support'}.get(key, ti), hero(k, ti, sub, wide=(key == 'Support')))
         elif key in COMING:
             k, ti, sub, items = COMING[key]; s, t = synth('UHL ' + ti, coming(k, ti, sub, items, key))
         else:

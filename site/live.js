@@ -38,6 +38,7 @@
     UHL.profile = p.data || null;
     var r = await sb.from('staff').select('role').eq('user_id', session.user.id).maybeSingle();
     UHL.role = r.data ? r.data.role : null;
+    try { var bn = await sb.from('bans').select('reason').eq('user_id', session.user.id).maybeSingle(); UHL.banned = bn.data || null; } catch (e) { UHL.banned = null; }
   }
 
   // ---------- header account menu ----------
@@ -272,56 +273,116 @@
     };
   }
 
+  var COUNTRIES = ['Canada', 'United States', 'United Kingdom', 'Other'];
+  function acctTab() {
+    if (acct.tab) return acct.tab;
+    try { var v = sessionStorage.getItem('uhl-acct-tab'); if (v) return v; } catch (e) {}
+    if (new URLSearchParams(location.search).get('claim')) return 'profile';
+    var su = acct.signup; return (acct.season && (!su || su.status === 'withdrawn')) ? 'signup' : 'profile';
+  }
   function renderAccount() {
     var host = appHost();
+    host.classList.add('acc-wide');
     var s = acct.season;
     if (!UHL.user) {
-      host.innerHTML = loginCard(s ? 'Sign up for ' + s.name : 'Get ready for Season 9', 'Your Discord account is your UHL account. No passwords, nothing new to remember. One Discord account per player.');
+      host.innerHTML = '<div class="acc-pad">' + loginCard(s ? 'Sign up for ' + s.name : 'Get ready for Season 9', 'Your Discord account is your UHL account. No passwords, nothing new to remember. One Discord account per player.') + '</div>';
       $('ua-login').onclick = login;
       return;
     }
-    if (!s) {
-      host.innerHTML = '<section class="ua-card"><h2>You\'re logged in</h2><p class="ua-sub">Signups aren\'t open right now. We\'ll announce the next window in the Discord.</p></section>' + historyCard();
-      wireHistory(renderAccount);
-      if (window.UHLAfterAccount) window.UHLAfterAccount(host);
-      return;
-    }
     var p = UHL.profile || {}, su = acct.signup, active = su && su.status !== 'withdrawn';
+    var tab = acctTab();
+    var plat = p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PlayStation' : 'Platform not set';
+    var sub = [plat, p.primary_pos ? p.primary_pos + (p.secondary_pos && p.secondary_pos.length ? ' (also ' + p.secondary_pos.join(', ') + ')' : '') : '', active ? s.name + ': ' + (STATUS[su.status] || su.status).toLowerCase() : ''].filter(Boolean).join(' · ');
+    var linked = (hist.linked || [])[0];
+    var tabs = [['profile', 'Profile'], ['signup', s ? s.name + ' signup' : 'Season signup'], ['help', 'Applications and tickets']];
+    var hero = '<section class="acc-hero"><div class="acc-in"><div class="acc-id">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<b>' + esc((p.gamertag || p.discord_name || 'U').slice(0, 2).toUpperCase()) + '</b>') +
+      '<span><span class="acc-k">MY ACCOUNT</span><h1>' + esc(p.gamertag || p.discord_name || 'My account') + '</h1><span class="acc-sub">' + esc(sub) + '</span></span>' +
+      (linked ? '<a class="acc-pub" href="player.html#' + esc(linked.id) + '">View my UHL career</a>' : '') + '</div>' +
+      '<nav class="acc-tabs" aria-label="My account">' + tabs.map(function (x) { return '<button type="button" data-atab="' + x[0] + '" aria-current="' + (tab === x[0] ? 'page' : 'false') + '">' + esc(x[1]) + (x[0] === 'signup' && s && !active ? '<i>!</i>' : '') + '</button>'; }).join('') + '</nav></div></section>';
+    var body = tab === 'signup' ? signupTab(p, s, su, active) : tab === 'help' ? '<div id="acc-help"><section class="ua-card"><p class="ua-sub">Loading...</p></section></div>' : profileTab(p);
+    var banNote = UHL.banned ? '<div class="ua-note bad">Your account is suspended from the UHL, so you can\'t sign up or apply right now. If you think this is a mistake, <a href="support.html">open a ticket</a> to appeal.</div>' : '';
+    host.innerHTML = hero + '<div class="acc-body">' + banNote + body + '</div>';
+    host.querySelectorAll('[data-atab]').forEach(function (b) { b.onclick = function () { acct.tab = b.getAttribute('data-atab'); acct.msg = ''; acct.err = ''; try { sessionStorage.setItem('uhl-acct-tab', acct.tab); } catch (e) {} renderAccount(); }; });
+    if (tab === 'profile') { wireHistory(renderAccount); wireDetails(); if (new URLSearchParams(location.search).get('claim') && $('ua-hist') && !acct.scrolled) { acct.scrolled = 1; $('ua-hist').scrollIntoView({ block: 'start' }); } }
+    if (tab === 'signup' && s) {
+      var f = $('ua-form');
+      wirePickers(f, ''); wirePositions();
+      f.addEventListener('submit', function (e) { e.preventDefault(); saveAccount(); });
+      var w = $('ua-withdraw'); if (w) w.onclick = withdraw;
+    }
+    if (tab === 'help') helpTab();
+  }
+
+  function profileTab(p) {
+    var zone = p.timezone || guessZone();
+    var conn = [['DC', 'Discord', p.discord_name || '', 'CONNECTED', true], [p.platform === 'playstation' ? 'PSN' : 'XBL', p.platform === 'playstation' ? 'PlayStation Network' : p.platform === 'xbox' ? 'Xbox' : 'Console', p.gamertag || 'Set your gamertag and platform', p.gamertag && p.platform ? 'SET' : 'ADD', !!(p.gamertag && p.platform)], ['EA', 'EA ID', p.ea_id || 'Helps match your stats from EA', p.ea_id ? 'SET' : 'ADD', !!p.ea_id], ['TW', 'Twitch', p.twitch || 'Show when you are live', p.twitch ? 'SET' : 'ADD', !!p.twitch]];
+    return '<section class="ua-card acc-pic">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<span class="acc-nopic">No picture</span>') + '<span><h2>Profile picture</h2><p class="ua-sub">Uses your Discord picture. It shows on your player profile, rosters and your account. Picture uploads are coming soon.</p></span></section>' +
+      '<div class="acc-cols"><form class="ua-card" id="ua-dform" novalidate><h2>Player details</h2>' +
+      '<div class="ua-grid3"><div class="ua-field"><label for="ua-dgt">Gamertag (as it appears in EA)</label><input type="text" id="ua-dgt" maxlength="32" value="' + esc(p.gamertag || '') + '"></div>' +
+      '<div class="ua-field"><label for="ua-dpl">Platform</label><select id="ua-dpl"><option value="">Choose one</option><option value="xbox"' + (p.platform === 'xbox' ? ' selected' : '') + '>Xbox</option><option value="playstation"' + (p.platform === 'playstation' ? ' selected' : '') + '>PlayStation</option></select></div>' +
+      '<div class="ua-field"><label for="ua-dsh">Shoots</label><select id="ua-dsh"><option value="">Not set</option><option value="L"' + (p.shoots === 'L' ? ' selected' : '') + '>Left</option><option value="R"' + (p.shoots === 'R' ? ' selected' : '') + '>Right</option></select></div>' +
+      '<div class="ua-field"><label for="ua-dnum">Preferred number</label><input type="text" inputmode="numeric" id="ua-dnum" maxlength="2" value="' + esc(p.jersey != null ? p.jersey : '') + '"></div>' +
+      '<div class="ua-field"><label for="ua-dtz">Time zone</label><select id="ua-dtz"><option value="">Choose one</option>' + ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (zone === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="ua-field"><label for="ua-dco">Country</label><select id="ua-dco"><option value="">Choose one</option>' + COUNTRIES.map(function (c) { return '<option' + (p.country === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
+      '<div class="ua-field"><label for="ua-dea">EA ID</label><input type="text" id="ua-dea" maxlength="40" value="' + esc(p.ea_id || '') + '"></div>' +
+      '<div class="ua-field"><label for="ua-dtw">Twitch name</label><input type="text" id="ua-dtw" maxlength="40" value="' + esc(p.twitch || '') + '"></div></div>' +
+      '<div class="ua-field"><label for="ua-dbio">Short bio (shown on your profile)</label><input type="text" id="ua-dbio" maxlength="300" value="' + esc(p.bio || '') + '"></div>' +
+      '<div class="ua-note">Changing your gamertag here doesn\'t break your stats. Your history stays attached to your account, and staff can see your past names.</div>' +
+      '<div id="ua-dmsg" aria-live="polite"></div><div class="ua-actions" style="justify-content:flex-end"><button class="ua-btn" type="submit">Save changes</button></div></form>' +
+      '<div class="acc-side"><section class="ua-card"><h2>Connected accounts</h2>' + conn.map(function (c) { return '<div class="acc-conn"><b>' + c[0] + '</b><span><strong>' + esc(c[1]) + '</strong><small>' + esc(c[2]) + '</small></span><em class="' + (c[4] ? 'on' : '') + '">' + c[3] + '</em></div>'; }).join('') + '</section>' + historyCard() + '</div></div>';
+  }
+  function wireDetails() {
+    var f = $('ua-dform'); if (!f) return;
+    f.onsubmit = async function (e) {
+      e.preventDefault();
+      var num = $('ua-dnum').value.trim(), gt = $('ua-dgt').value.trim(), msg = $('ua-dmsg');
+      if (!gt) { msg.innerHTML = '<div class="ua-note bad">Add your gamertag.</div>'; return; }
+      if (num && !/^\d{1,2}$/.test(num)) { msg.innerHTML = '<div class="ua-note bad">Number should be 0 to 99.</div>'; return; }
+      var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Saving...';
+      var r = await sb.from('profiles').update({ gamertag: gt, platform: $('ua-dpl').value || null, shoots: $('ua-dsh').value || null, jersey: num === '' ? null : Number(num), timezone: $('ua-dtz').value || null, country: $('ua-dco').value || null, ea_id: $('ua-dea').value.trim() || null, twitch: $('ua-dtw').value.trim().replace(/^@/, '') || null, bio: $('ua-dbio').value.trim() || null }).eq('id', UHL.user.id);
+      b.disabled = false; b.textContent = 'Save changes';
+      if (r.error) { msg.innerHTML = '<div class="ua-note bad">' + esc(r.error.code === '23505' ? 'That gamertag is already registered. If it\'s yours, open a ticket and staff will sort it out.' : 'Could not save: ' + r.error.message) + '</div>'; return; }
+      await loadMe(); renderAuth(); renderAccount();
+      var m2 = $('ua-dmsg'); if (m2) m2.innerHTML = '<div class="ua-note">Saved.</div>';
+    };
+  }
+
+  function signupTab(p, s, su, active) {
+    if (!s) return '<section class="ua-card"><h2>Signups are closed</h2><p class="ua-sub">We\'ll announce the next signup window in the Discord.</p></section>';
     var nights = su ? su.nights.filter(function (n) { return n === 'mon' || n === 'tue' || n === 'wed'; }) : ['mon', 'tue', 'wed'];
     var zone = p.timezone || guessZone(), prim = p.primary_pos || '', sec = p.secondary_pos || [];
-    var locked = !!p.primary_pos;
+    var locked = !!p.primary_pos, needBasics = !p.gamertag || !p.platform || !p.timezone;
     var html = '';
-    if (active) {
-      html += '<section class="ua-card"><div class="ua-status"><h2>You\'re in for ' + esc(s.name) + '</h2><span class="ua-badge">' + esc(STATUS[su.status] || su.status) + '</span></div>' +
-        '<p class="ua-sub">Signed up ' + new Date(su.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '. Staff review every signup; your status changes here when you\'re draft or bidding eligible. You can update your details below until signups close.</p>' +
-        (acct.msg ? '<div class="ua-note">' + esc(acct.msg) + '</div>' : '') + '</section>';
-      html += historyCard();
-    }
-    html += '<form class="ua-card" id="ua-form" novalidate><div class="ua-head"><h2>' + (active ? 'Your details' : 'Sign up for ' + esc(s.name)) + '</h2><p class="ua-sub">Takes about a minute. Use the gamertag you play under in EA NHL. Season 9 is targeting a late January 2027 start.</p></div>' +
-      '<div class="ua-grid"><div class="ua-field"><label for="ua-gt">Gamertag or PSN ID</label><input type="text" id="ua-gt" maxlength="32" autocomplete="off" value="' + esc(p.gamertag || '') + '"></div>' +
-      '<div class="ua-field"><span class="ua-lbl" id="ua-pl">Platform</span><div class="ua-chips" role="radiogroup" aria-labelledby="ua-pl">' +
-      [['xbox', 'Xbox'], ['playstation', 'PlayStation']].map(function (o) { return '<label class="ua-chip"><input type="radio" name="plat" value="' + o[0] + '"' + (p.platform === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div></div></div>' +
+    if (active) html += '<section class="ua-card"><div class="ua-status"><h2>You\'re in for ' + esc(s.name) + '</h2><span class="ua-badge">' + esc(STATUS[su.status] || su.status) + '</span></div>' +
+      '<p class="ua-sub">Signed up ' + new Date(su.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '. Staff review every signup; your status changes here when you\'re draft or bidding eligible. Season 9 is targeting a late January 2027 start.</p>' +
+      (acct.msg ? '<div class="ua-note">' + esc(acct.msg) + '</div>' : '') + '</section>';
+    html += '<form class="ua-card" id="ua-form" novalidate><div class="ua-head"><h2>' + (active ? 'Your signup' : 'Sign up for ' + esc(s.name)) + '</h2><p class="ua-sub">' + (active ? 'Update your nights or notes any time until signups close.' : 'Takes about a minute. Season 9 is targeting a late January 2027 start.') + '</p></div>' +
+      (needBasics ? '<div class="ua-grid"><div class="ua-field"><label for="ua-gt">Gamertag or PSN ID</label><input type="text" id="ua-gt" maxlength="32" autocomplete="off" value="' + esc(p.gamertag || '') + '"></div>' +
+        '<div class="ua-field"><span class="ua-lbl" id="ua-pl">Platform</span><div class="ua-chips" role="radiogroup" aria-labelledby="ua-pl">' + [['xbox', 'Xbox'], ['playstation', 'PlayStation']].map(function (o) { return '<label class="ua-chip"><input type="radio" name="plat" value="' + o[0] + '"' + (p.platform === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div></div>' +
+        '<div class="ua-field"><label for="ua-tz">Time zone</label><select id="ua-tz"><option value="">Choose one</option>' + ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (zone === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div></div>'
+        : '<p class="ua-fine" style="margin:0">Signing up as <strong>' + esc(p.gamertag) + '</strong> on ' + (p.platform === 'xbox' ? 'Xbox' : 'PlayStation') + '. Change these on the Profile tab.</p>') +
       (locked ? positionsLocked(p) : posPickers('', prim, sec)) +
-      '<div class="ua-grid"><div class="ua-field"><label for="ua-tz">Time zone</label><select id="ua-tz"><option value="">Choose one</option>' +
-      ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (zone === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="ua-field"><span class="ua-lbl" id="ua-nl">Game nights you can usually make</span><div class="ua-chips" role="group" aria-labelledby="ua-nl">' +
       NIGHTS.map(function (n) { return '<label class="ua-chip"><input type="checkbox" name="night" value="' + n[0] + '"' + (nights.indexOf(n[0]) >= 0 ? ' checked' : '') + '><span>' + n[1] + '</span></label>'; }).join('') +
-      '</div><span class="ua-hint">Games are Monday, Tuesday and Wednesday at 10:30 and 11:00 PM ET (7:30 and 8:00 PM PT).</span></div></div>' +
-      '<label class="ua-check"><input type="checkbox" id="ua-mgmt"' + (su && su.wants_mgmt ? ' checked' : '') + '><span><strong>I\'d be interested in owning or managing a team</strong><br><span class="ua-fine">Staff will reach out about applications.</span></span></label>' +
+      '</div><span class="ua-hint">Games are Monday, Tuesday and Wednesday at 10:30 and 11:00 PM ET (7:30 and 8:00 PM PT).</span></div>' +
+      '<label class="ua-check"><input type="checkbox" id="ua-mgmt"' + (su && su.wants_mgmt ? ' checked' : '') + '><span><strong>I\'d be interested in owning or managing a team</strong><br><span class="ua-fine">You can also apply on the Apply page.</span></span></label>' +
       '<div class="ua-field"><label for="ua-notes">Anything else? <span style="font-weight:500;color:var(--uhl-muted)">(optional)</span></label><textarea id="ua-notes" maxlength="500" placeholder="Past UHL teams, friends you play with, anything staff should know">' + esc(su ? su.notes || '' : '') + '</textarea></div>' +
       '<div id="ua-msg" aria-live="polite">' + (acct.err ? '<div class="ua-note bad">' + esc(acct.err) + '</div>' : (acct.msg && !active) ? '<div class="ua-note">' + esc(acct.msg) + '</div>' : '') + '</div>' +
       '<div class="ua-actions"><button class="ua-btn" id="ua-save" type="submit">' + (active ? 'Save changes' : 'Sign up for ' + esc(s.name)) + '</button>' +
       (active ? '<button class="ua-btn ghost" id="ua-withdraw" type="button">Withdraw my signup</button>' : '') + '</div></form>';
-    if (!active) html += historyCard();
-    host.innerHTML = html;
-    wireHistory(renderAccount);
-    if (new URLSearchParams(location.search).get('claim') && $('ua-hist') && !acct.scrolled) { acct.scrolled = 1; $('ua-hist').scrollIntoView({ block: 'start' }); }
-    var f = $('ua-form');
-    wirePickers(f, '');
-    wirePositions();
-    if (window.UHLAfterAccount) window.UHLAfterAccount(host);
-    f.addEventListener('submit', function (e) { e.preventDefault(); saveAccount(); });
-    var w = $('ua-withdraw'); if (w) w.onclick = withdraw;
+    return html;
+  }
+
+  async function helpTab() {
+    var a = await sb.from('applications').select('id, status, created_at, app_forms(name)').eq('user_id', UHL.user.id).order('created_at', { ascending: false });
+    var t = await sb.from('tickets').select('id, subject, status, updated_at').eq('user_id', UHL.user.id).order('updated_at', { ascending: false }).limit(5);
+    var box = $('acc-help'); if (!box) return;
+    var AS = { new: 'RECEIVED', reviewing: 'STAFF REVIEWING', interview: 'INTERVIEW', accepted: 'ACCEPTED', declined: 'NOT THIS TIME', withdrawn: 'WITHDRAWN' };
+    var TS = { open: 'WAITING ON STAFF', waiting: 'STAFF REPLIED', closed: 'RESOLVED' };
+    box.innerHTML = '<div class="acc-cols even"><section class="ua-card"><div class="ua-status"><h2>Applications</h2><a class="ua-btn small" href="apply.html" style="margin-left:auto">Apply</a></div>' +
+      ((a.data || []).length ? a.data.map(function (x) { return '<div class="ua-hrow"><span><strong>' + esc((x.app_forms || {}).name || '') + '</strong><small>Sent ' + new Date(x.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</small></span><span class="ua-badge' + (x.status === 'declined' || x.status === 'withdrawn' ? ' off' : '') + '">' + (AS[x.status] || x.status) + '</span></div>'; }).join('') : '<p class="ua-sub">No applications yet. Want to own, manage or help run the league? Season 9 forms are open.</p>') + '</section>' +
+      '<section class="ua-card"><div class="ua-status"><h2>Support tickets</h2><a class="ua-btn small" href="support.html" style="margin-left:auto">Open a ticket</a></div>' +
+      ((t.data || []).length ? t.data.map(function (x) { return '<a class="ua-hrow acc-tk" href="support.html#t' + x.id + '"><span><strong>' + esc(x.subject) + '</strong><small>#' + x.id + ' · updated ' + new Date(x.updated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</small></span><span class="ua-badge' + (x.status === 'closed' ? ' off' : '') + '">' + (TS[x.status] || x.status) + '</span></a>'; }).join('') : '<p class="ua-sub">No tickets. If something\'s wrong with your account, a game or a player, open one and staff will reply here.</p>') + '</section></div>';
   }
 
   function showErr(text) {
@@ -333,11 +394,12 @@
   async function saveAccount() {
     var f = $('ua-form');
     var q = function (sel) { return f.querySelector(sel); };
-    var gamertag = q('#ua-gt').value.trim();
-    var platform = (q('input[name=plat]:checked') || {}).value;
+    var P0 = UHL.profile || {};
+    var gamertag = q('#ua-gt') ? q('#ua-gt').value.trim() : P0.gamertag;
+    var platform = q('#ua-gt') ? (q('input[name=plat]:checked') || {}).value : P0.platform;
     var primary_pos = (q('input[name=prim]:checked') || {}).value;
     var secondary_pos = Array.prototype.map.call(f.querySelectorAll('input[name=sec]:checked'), function (c) { return c.value; });
-    var timezone = q('#ua-tz').value;
+    var timezone = q('#ua-tz') ? q('#ua-tz').value : P0.timezone;
     var nights = Array.prototype.map.call(f.querySelectorAll('input[name=night]:checked'), function (c) { return c.value; });
     var wants_mgmt = q('#ua-mgmt').checked;
     var notes = q('#ua-notes').value.trim() || null;
