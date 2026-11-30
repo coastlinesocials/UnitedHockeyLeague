@@ -121,24 +121,35 @@
     return '<div class="sp-title"><div><span class="sp-k">STAFF PANEL · NHL</span><h1>' + esc(i[1]) + '</h1><p>' + esc(i[4]) + '</p></div></div><section class="ua-card"><span class="ua-badge off" style="align-self:flex-start">COMING SOON</span><p class="ua-sub">This tool is designed in the mockup and is on the build list. It goes live as the season pieces are wired to the database.</p></section>';
   }
 
-  // Read-only framework: no live Discord calls, credentials, or writes in the browser.
   var discordTab = 'Overview';
   function discordView(host) {
-    var tabs = ['Overview', 'Roles', 'Channels', 'Scheduled messages', 'Automations', 'Logs'];
-    var sections = {
-      'Overview': [['Connection status', 'Heartbeat integration pending. This page cannot yet verify whether the bot is online.'], ['Operating mode', 'Discord actions are not enabled from this panel.'], ['Next steps', 'Connect the bot settings, event queue and delivery logs to Supabase.']],
-      'Roles': [['Player roles', 'Registered player, free agent, team, training camp and waivers.'], ['Management roles', 'Owner, GM and AGM; remove access when appointments end.'], ['Staff and moderation', 'Staff roles and temporary mutes. Only explicitly mapped roles will be managed.']],
-      'Channels': [['League Management', 'management-announcements, owner-chat, management-chat and trade-block.'], ['Permissions', 'Owner chat: owners and authorized staff. Other management chats: owners, GMs, AGMs and authorized staff. Announcements are staff-posted.'], ['Public and staff channels', 'Transactions, announcements and private staff alerts; additional channels can be configured later. No team-specific channels.']],
-      'Scheduled messages': [['One-time announcements', 'Choose a channel, message, date, time and time zone.'], ['Recurring reminders', 'Daily or weekly schedules with an optional end date.'], ['Countdowns and deadlines', 'Schedule reminders relative to league events; preview, pause or cancel before sending.']],
-      'Automations': [['Player DMs', 'Management offers, draft selections, bidding notifications and roster transactions. Confidential bid details remain private.'], ['Public transactions', 'Post confirmed trades, signings, releases, waivers and other approved moves.'], ['Safety', 'Test seasons never trigger production Discord actions.']],
-      'Logs': [['Delivery history', 'Track sent, skipped, failed and retried notifications.'], ['Role reconciliation', 'Record role updates and permission failures.'], ['Audit trail', 'Record staff configuration changes and scheduled actions.']]
-    };
-    function draw() {
-      host.innerHTML = '<section class="ua-card"><span class="ua-badge off" style="align-self:flex-start">FRAMEWORK ONLY</span><h2>Discord control centre</h2><p class="ua-sub">Management interface preview. No settings are saved and no Discord actions are sent.</p><div class="ua-actions" role="group" aria-label="Discord management sections">' + tabs.map(function (t) { return '<button type="button" class="ua-btn ' + (t === discordTab ? '' : 'ghost') + ' small" data-discord-tab="' + esc(t) + '" aria-pressed="' + (t === discordTab) + '">' + esc(t) + '</button>'; }).join('') + '</div></section>' +
-        sections[discordTab].map(function (r) { return '<section class="ua-card" style="margin-top:12px"><h2>' + esc(r[0]) + '</h2><p class="ua-sub">' + esc(r[1]) + '</p></section>'; }).join('');
-      host.querySelectorAll('[data-discord-tab]').forEach(function (b) { b.onclick = function () { discordTab = b.getAttribute('data-discord-tab'); draw(); }; });
+    var tabs = ['Overview','Roles','Channels','Scheduled messages','Automations','Logs'];
+    var state = null, jobs = [], notice = '', loading = true;
+    var testChannel = '1172590527070351401';
+    function card(title,body) { return '<section class="ua-card" style="margin-top:12px"><h2>'+esc(title)+'</h2>'+body+'</section>'; }
+    function para(t) {return '<p class="ua-sub">'+esc(t)+'</p>';}
+    function online(){return state && Date.now()-Date.parse(state.heartbeat)<180000;}
+    function channelOptions(){return (state && state.channels || []).filter(function(c){return c.sendable && (!state.dry_run || c.id===testChannel);}).map(function(c){return '<option value="'+esc(c.id)+'">#'+esc(c.name)+'</option>';}).join('');}
+    function composer(){return card('Compose message','<form id="discord-compose"><div style="display:grid;gap:10px"><label>Destination <select name="channel" required><option value="">Select channel</option>'+channelOptions()+'</select></label><label>Title <input name="title" required maxlength="256" value="UHL Bot Test"></label><label>Message <textarea name="body" required maxlength="4000" rows="4"></textarea></label><label>Send at (your local time; leave blank to send now) <input name="due" type="datetime-local"></label><label>Repeat <select name="repeat"><option value="">None</option><option value="24">Every 24 hours</option><option value="168">Every 7 days</option></select></label><button class="ua-btn" type="submit" '+(!online()?'disabled':'')+'>Queue message</button></div></form>'+para('Dry run allows explicit messages only in the designated test channel. No mentions are sent. Recurrences use fixed elapsed hours, not daylight-saving adjustments.'));}
+    function jobRows(){return jobs.length?jobs.map(function(j){return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><strong>'+esc(j.title)+'</strong> · '+esc(j.status)+'<br><small>'+esc(new Date(j.due_at).toLocaleString())+' · '+esc(j.repeat_hours?'Every '+j.repeat_hours+' hours':'Once')+' · '+esc(j.result||'')+'</small> '+(j.status==='pending'?'<button type="button" class="ua-btn ghost small" data-cancel="'+esc(String(j.id))+'">Cancel</button>':'')+'</div>';}).join(''):para('No jobs recorded yet.');}
+    function draw(){
+      if(!host.isConnected)return;
+      var content = '';
+      if(discordTab==='Overview') content=card('Bot connection',para(loading?'Loading…':online()?'Online · last heartbeat '+new Date(state.heartbeat).toLocaleString():'Offline or heartbeat unavailable')+para(state?'Mode: '+(state.dry_run?'Dry run / test channel only':'Live manual delivery'):'Waiting for bot data.')+para('Discovered channels: '+(state&&state.channels||[]).length+' · Roles: '+(state&&state.roles||[]).length))+composer();
+      if(discordTab==='Roles') content=card('Season 9 registration',para('Planned mapping: S9 Registered (841370495478792212). Registered players without a team receive this role. Team membership replaces it. No automatic role changes are enabled yet.'))+card('Discovered Discord roles',(state&&state.roles||[]).map(function(r){return para(r.name+' · '+(r.editable?'Editable':'Protected or above bot')+' · '+r.id);}).join('')||para('Waiting for discovery.'));
+      if(discordTab==='Channels') content=card('Discovered channels',(state&&state.channels||[]).map(function(c){return para('#'+c.name+' · '+(c.sendable?'Can send':'Not a sendable channel')+' · '+c.id);}).join('')||para('Waiting for discovery.'))+card('Management structure',para('management-announcements, owner-chat, management-chat and trade-block. No individual team channels.'));
+      if(discordTab==='Scheduled messages')content=composer()+card('Scheduled and recent messages',jobRows());
+      if(discordTab==='Automations')content=card('Safety controls',para('Automatic player DMs, transaction announcements and role synchronization are not yet enabled. Test season data will be excluded from production actions.'));
+      if(discordTab==='Logs')content=card('Delivery history',jobRows()+para('Processing jobs without a result require operator review; they are not automatically resent.'));
+      host.innerHTML='<section class="ua-card"><h2>Discord control centre</h2>'+para('Leadership only · explicit manual messages and scheduled delivery')+'<div class="ua-actions" role="group" aria-label="Discord management sections">'+tabs.map(function(t){return '<button type="button" class="ua-btn '+(t===discordTab?'':'ghost')+' small" data-discord-tab="'+esc(t)+'" aria-pressed="'+(t===discordTab)+'">'+esc(t)+'</button>';}).join('')+'<button type="button" class="ua-btn ghost small" id="discord-refresh">Refresh</button></div>'+ (notice?para(notice):'')+'</section>'+content;
+      host.querySelectorAll('[data-discord-tab]').forEach(function(b){b.onclick=function(){discordTab=b.getAttribute('data-discord-tab');draw();};});
+      host.querySelector('#discord-refresh').onclick=load;
+      var form=host.querySelector('#discord-compose');
+      if(form)form.onsubmit=async function(e){e.preventDefault();var f=new FormData(form), due=f.get('due'),repeat=f.get('repeat');if(!confirm('Queue this Discord message?'))return;var btn=form.querySelector('button');btn.disabled=true;try{var r=await sb.rpc('discord_queue_message',{p_channel:f.get('channel'),p_title:f.get('title'),p_body:f.get('body'),p_due:due?new Date(due).toISOString():new Date().toISOString(),p_repeat:repeat?Number(repeat):null});notice=r.error?r.error.message:'Message queued. Refresh to check delivery.';await load();}catch(err){notice=String(err);draw();}};
+      host.querySelectorAll('[data-cancel]').forEach(function(b){b.onclick=async function(){if(!confirm('Cancel this pending occurrence and its future repeats?'))return;var r=await sb.rpc('discord_cancel_message',{p_id:Number(b.getAttribute('data-cancel'))});notice=r.error?r.error.message:r.data?'Cancelled.':'Already processing or completed.';await load();};});
     }
-    draw();
+    async function load(){try{var results=await Promise.all([sb.from('discord_bot_state').select('*').maybeSingle(),sb.from('discord_message_jobs').select('*').order('id',{ascending:false}).limit(100)]);state=results[0].data;jobs=results[1].data||[];if(results[0].error||results[1].error)notice='Control database unavailable: '+(results[0].error||results[1].error).message;}catch(e){notice=String(e);}loading=false;draw();}
+    draw();void load();
   }
 
   function render() {
