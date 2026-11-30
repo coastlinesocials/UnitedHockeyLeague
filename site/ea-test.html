@@ -48,7 +48,10 @@ a { color:var(--accent) }
         <option value="common-gen4">Last gen (PS4 and Xbox One)</option>
       </select></label>
       <button id="find" type="button">Search EA</button>
+      <button id="direct" type="button" class="ghost">Test from my browser</button>
     </div>
+    <p class="muted" style="margin:0">"Search EA" goes through Cloudflare (how a server would do it). "Test from my browser" asks EA straight from your computer and home internet, to see if EA only blocks servers.</p>
+    <div id="directOut"></div>
     <div id="findOut"></div>
   </section>
 
@@ -118,6 +121,22 @@ a { color:var(--accent) }
       }; });
     } catch (e) { $('findOut').innerHTML = '<div class="verdict bad">The site\'s test bridge did not answer: ' + esc(e.message) + '</div>'; }
     b.disabled = false; b.textContent = 'Search EA';
+  };
+
+  $('direct').onclick = async function () {
+    var b = this; b.disabled = true; b.textContent = 'Asking EA...';
+    var url = 'https://proclubs.ea.com/api/nhl/clubs/search?platform=' + encodeURIComponent($('plat').value) + '&clubName=' + encodeURIComponent($('name').value.trim());
+    var link = '<p class="muted">Also try opening it straight in a new tab: <a href="' + esc(url) + '" target="_blank" rel="noopener">open EA\'s answer</a>. If that shows text with your club\'s name, your home internet is allowed.</p>';
+    try {
+      var r = await fetch(url, { credentials: 'omit' });
+      var txt = await r.text();
+      $('rawMeta').textContent = 'From your browser: EA answered ' + r.status + ' · ' + url;
+      $('raw').hidden = false; $('raw').textContent = txt.slice(0, 20000);
+      $('directOut').innerHTML = (r.ok ? '<div class="verdict ok">Your browser can read EA directly. Managers\' browsers could pull game stats for the site.</div>' : '<div class="verdict bad">EA answered ' + r.status + ' to your browser too.</div>') + link;
+    } catch (e) {
+      $('directOut').innerHTML = '<div class="verdict bad">Your browser was not allowed to read EA from this site (EA doesn\'t permit other websites to read it from the browser). That rules out browser pulls, but the link below tells us whether your home internet is blocked.</div>' + link;
+    }
+    b.disabled = false; b.textContent = 'Test from my browser';
   };
 
   $('games').onclick = async function () {
