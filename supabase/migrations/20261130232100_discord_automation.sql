@@ -16,6 +16,7 @@ create function public.discord_save_automations(p_registration boolean,p_transac
 returns void language plpgsql security definer set search_path='' as $$
 begin
  if not public.is_lead() then raise exception 'Leadership only'; end if;
+ if (p_registration or p_transactions or p_dms) and not exists(select 1 from public.discord_bot_state where id and not dry_run and heartbeat > now()-interval '3 minutes') then raise exception 'Live bot required to enable automations'; end if;
  if p_transactions and (p_channel is null or not exists(select 1 from public.discord_bot_state s cross join lateral jsonb_array_elements(s.channels) c where s.heartbeat > now()-interval '3 minutes' and c->>'id'=p_channel and c->>'sendable'='true')) then raise exception 'Select an available transaction channel'; end if;
  update public.discord_automation_settings set registration_sync=p_registration,transaction_posts=p_transactions,player_dms=p_dms,transaction_channel=p_channel,updated_at=now() where id;
 end $$;
