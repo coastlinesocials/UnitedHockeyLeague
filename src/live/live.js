@@ -51,7 +51,7 @@
     } else {
       var p = UHL.profile || {};
       var name = p.gamertag || p.discord_name || 'My UHL';
-      var items = [['My account', 'account.html', 'Your profile and Season 9 signup']];
+      var items = [['My account', 'account.html', 'Your profile and Season 9 signup'], ['Apply', 'apply.html', 'Own, GM or join the staff'], ['Help and tickets', 'support.html', 'Questions, disputes and bug reports']];
       if (UHL.role) items.push(['Staff panel', 'admin.html', ROLE_NAME[UHL.role] || 'League staff']);
       host.innerHTML = '<button type="button" class="uhl-me" data-dd="ddme" aria-expanded="false">' +
         (p.avatar_url ? '<img class="uhl-av" src="' + esc(p.avatar_url) + '" alt="">' : '') + '<span>' + esc(name) + '</span>' +
@@ -66,7 +66,7 @@
       var g = dr.querySelector('.uhl-dg-auth');
       if (!g) { g = document.createElement('div'); g.className = 'uhl-dg uhl-dg-auth'; dr.insertBefore(g, dr.firstChild); }
       g.innerHTML = UHL.user
-        ? '<span>Signed in as ' + esc((UHL.profile || {}).gamertag || (UHL.profile || {}).discord_name || '') + '</span><a href="account.html">My account</a>' + (UHL.role ? '<a href="admin.html">Staff panel</a>' : '') + '<a href="#" class="uhl-dlo">Log out</a>'
+        ? '<span>Signed in as ' + esc((UHL.profile || {}).gamertag || (UHL.profile || {}).discord_name || '') + '</span><a href="account.html">My account</a><a href="apply.html">Apply</a><a href="support.html">Help and tickets</a>' + (UHL.role ? '<a href="admin.html">Staff panel</a>' : '') + '<a href="#" class="uhl-dlo">Log out</a>'
         : '<span>My UHL</span><a href="#" class="uhl-dli">Log in with Discord</a>';
       var li = g.querySelector('.uhl-dli'); if (li) li.onclick = function (e) { e.preventDefault(); login(); };
       var lo = g.querySelector('.uhl-dlo'); if (lo) lo.onclick = async function (e) { e.preventDefault(); await sb.auth.signOut(); location.reload(); };

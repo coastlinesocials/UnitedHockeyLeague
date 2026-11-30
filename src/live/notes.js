@@ -39,8 +39,7 @@
         '<a href="notifications.html" class="uhl-ndall"><strong>See all notifications</strong></a>';
       wire(dd);
     }
-    var dl = document.querySelector('.uhl-dg-auth .nt-dl');
-    if (dl) dl.textContent = 'Notifications' + (N.unread ? ' (' + N.unread + ')' : '');
+    document.querySelectorAll('#uhl-drawer a[href="notifications.html"]').forEach(function (dl) { dl.textContent = 'Notifications' + (N.unread ? ' (' + N.unread + ')' : ''); });
     if (U.page() === 'notifications.html') page();
   }
   function wire(root) {
@@ -53,8 +52,6 @@
     if (!U.user || host.querySelector('.uhl-bell')) return;
     host.classList.add('nt-host');
     host.insertAdjacentHTML('afterbegin', '<div class="uhl-ni nt-ni"><button type="button" class="uhl-ib uhl-bell" data-dd="ddbell-live" aria-expanded="false" aria-label="Notifications">' + BELL + '<i hidden style="display:none">0</i></button><div class="uhl-dd right uhl-nd" id="ddbell-live" hidden></div></div>');
-    var g = document.querySelector('.uhl-dg-auth');
-    if (g && !g.querySelector('.nt-dl')) { var a = document.createElement('a'); a.href = 'notifications.html'; a.className = 'nt-dl'; a.textContent = 'Notifications'; var acct = g.querySelector('a[href="account.html"]'); g.insertBefore(a, acct ? acct.nextSibling : null); }
     if (N.loaded) paint(); else load().then(paint);
   };
   // Check again when someone comes back to the tab
