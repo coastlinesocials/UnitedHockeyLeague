@@ -140,6 +140,9 @@
           '<p class="ua-fine" style="margin:0">' + (spot ? 'On the ' + esc((spot.teams || {}).name) + ' roster (' + spot.status + ')' : 'Not on a roster') + '</p></section>' +
         '<section class="ua-card"><h2>History and safety</h2>' +
           '<p class="ua-fine" style="margin:0">Linked history: ' + (d.legacy.length ? d.legacy.map(function (l) { return '<a class="ua-link" href="player.html#' + esc(l.id) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>'; }).join(', ') : 'none') + '</p>' +
+          '<div class="ua-field pm-link"><label for="pm-lq">Link a UHL career (Seasons 1 to 8)</label><input type="text" id="pm-lq" placeholder="Search old player names" value="' + esc(P.lq || '') + '" autocomplete="off"><div id="pm-lres">' + (P.lres || []).map(function (l) {
+            return '<div class="ua-hrow"><span><strong>' + esc(l.name) + '</strong><small>' + esc((l.aka && l.aka.length ? 'aka ' + l.aka.join(', ') + ' · ' : '') + 'S' + (l.seasons || []).join(', S') + (l.last_team ? ' · ' + l.last_team : '')) + '</small></span>' + (l.claimed_by ? '<span class="ua-fine">' + (l.claimed_by === p.id ? 'Already linked here' : 'Linked to another account') + '</span>' : '<button class="ua-btn small" type="button" data-plink="' + esc(l.id) + '">Link to ' + esc(p.gamertag || p.discord_name || 'this player') + '</button>') + '</div>';
+          }).join('') + '</div><span class="ua-hint">Links right away, no claim needed. To undo it, use Unlink in Profile claims.</span></div>' +
           '<p class="ua-fine" style="margin:0">Past gamertags: ' + (d.names.length ? d.names.map(function (n) { return esc(n.gamertag); }).join(', ') : 'none') + '</p>' +
           (canBan ? '<p class="ua-fine" style="margin:0">Logged in from ' + d.seen.length + ' internet address' + (d.seen.length === 1 ? '' : 'es') + '.</p>' : '') +
           (d.ban ? '<div class="ua-note bad">Banned ' + new Date(d.ban.banned_at).toLocaleDateString() + (d.ban.reason ? ': ' + esc(d.ban.reason) : '') + '</div>' : '') +
@@ -160,6 +163,14 @@
       if (r.error) P.err = r.error.code === '23505' ? 'That gamertag belongs to another account.' : r.error.message; else P.msg = 'Player saved and logged.';
       await loadDetail(P.pick); rerender();
     };
+    var lq = $('pm-lq');
+    if (lq) { var ltm; lq.oninput = function () { clearTimeout(ltm); ltm = setTimeout(async function () { P.lq = lq.value; var v = P.lq.trim().replace(/[%,()]/g, ''); P.lres = []; if (v.length > 1) { var r = await sb.from('legacy_players').select('id, name, aka, seasons, last_team, claimed_by').ilike('name', '%' + v + '%').limit(8); P.lres = r.data || []; } var pos = lq.selectionStart; rerender(); var n = $('pm-lq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); }; }
+    el.querySelectorAll('[data-plink]').forEach(function (b2) { b2.onclick = async function () {
+      if (b2.dataset.sure !== '1') { b2.dataset.sure = '1'; b2.textContent = 'Tap again to link'; return; }
+      var r = await sb.from('profile_claims').insert({ user_id: P.pick, legacy_id: b2.getAttribute('data-plink'), status: 'approved', note: 'Linked by staff' });
+      if (r.error) P.err = r.error.code === '23505' ? 'There is already a claim for that career on this account. Approve it in Profile claims.' : r.error.message; else { P.msg = 'Career linked. It shows on their account and player page now.'; P.lres = []; P.lq = ''; }
+      await loadDetail(P.pick); rerender();
+    }; });
     var st = $('pm-st'); if (st) st.onchange = async function () { var cur = P.detail.signups.filter(function (s) { return s.season_id === U.staff.season; })[0]; var r = await sb.from('signups').update({ status: st.value }).eq('id', cur.id); if (r.error) P.err = r.error.message; else P.msg = 'Signup status updated.'; await loadDetail(P.pick); rerender(); };
     var bn = $('pm-ban'); if (bn) bn.onclick = async function () { if (bn.dataset.sure !== '1') { bn.dataset.sure = '1'; bn.textContent = 'Tap again to ban'; return; } var r = await sb.rpc('set_ban', { target: P.pick, ban: true, why: $('pm-reason').value.trim() || null }); if (r.error) P.err = r.error.message; else P.msg = 'Banned.'; await loadDetail(P.pick); rerender(); };
     var ub = $('pm-unban'); if (ub) ub.onclick = async function () { var r = await sb.rpc('set_ban', { target: P.pick, ban: false }); if (r.error) P.err = r.error.message; else P.msg = 'Unbanned.'; await loadDetail(P.pick); rerender(); };
