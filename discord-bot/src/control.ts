@@ -1,10 +1,13 @@
 import { ChannelType, PermissionFlagsBits, type Guild } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { reconcileRegistration, deliverLeagueEvent } from './automation.js';
 import { config } from './config.js';
 
 export function startControl(guild: Guild, db: SupabaseClient) {
   let busy = false;
   let lastDiscovery = 0;
+  let lastSync = 0;
+  let syncing = false;
   let channels: {id:string;name:string;sendable:boolean}[] = [];
   let roles: {id:string;name:string;editable:boolean}[] = [];
   async function tick() {
@@ -20,6 +23,13 @@ export function startControl(guild: Guild, db: SupabaseClient) {
       }
       const {error} = await db.from('discord_bot_state').upsert({id:true,heartbeat:new Date().toISOString(),dry_run:config.dryRun,channels,roles});
       if(error) throw new Error('Heartbeat: '+error.code);
+      const {data:settings,error:settingsError}=await db.from('discord_automation_settings').select('*').single();
+      if(settingsError)throw new Error('Automation settings: '+settingsError.code);
+      if(!syncing && Date.now()-lastSync>120000){
+        syncing=true;lastSync=Date.now();
+        void reconcileRegistration(guild,db,settings.registration_sync).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).finally(()=>{syncing=false;});
+      }
+      await deliverLeagueEvent(guild,db,settings.transaction_channel);
       // Explicit staff messages are allowed only in the known test channel during dry run.
       // No automatic roles or league events are enabled here.
       const {data,error:claimError} = await db.rpc('discord_claim_message');

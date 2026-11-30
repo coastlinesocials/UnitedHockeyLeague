@@ -1,0 +1,55 @@
+import { ChannelType, type Guild } from 'discord.js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { config } from './config.js';
+const registrationRole='841370495478792212';
+export async function reconcileRegistration(guild:Guild,db:SupabaseClient,enabled:boolean){
+  const role=await guild.roles.fetch(registrationRole);
+  if(!role || !role.editable || role.managed) throw new Error('S9 Registered role is not editable');
+  const {data,error}=await db.rpc('discord_registration_snapshot');
+  if(error)throw new Error('Registration snapshot: '+error.code);
+  const rows=(data||[]) as {discord_id:string;registered:boolean}[];
+  // PostgREST has a default row cap. Refuse partial reconciliation.
+  if(rows.length>=1000)throw new Error('Registration snapshot needs pagination before sync');
+  const summary={checked:0,add:0,remove:0,missing:0,failed:0,applied:0,at:new Date().toISOString()};
+  for(const row of rows){
+    try{
+      const member=await guild.members.fetch({user:row.discord_id,force:true});
+      summary.checked++;
+      const has=member.roles.cache.has(registrationRole);
+      if(has===row.registered)continue;
+      if(row.registered)summary.add++;else summary.remove++;
+      if(enabled && !config.dryRun && !member.user.bot){
+        if(row.registered)await member.roles.add(role,'UHL Season 9 website registration');
+        else await member.roles.remove(role,'UHL Season 9 website registration');
+        summary.applied++;
+      }
+    }catch(e){
+      if((e as {code?:number}).code===10007)summary.missing++;else summary.failed++;
+    }
+  }
+  const {error:save}=await db.from('discord_bot_state').update({registration_preview:summary}).eq('id',true);
+  if(save)throw new Error('Preview: '+save.code);
+}
+export async function deliverLeagueEvent(guild:Guild,db:SupabaseClient,channelId:string|null){
+  if(config.dryRun)return;
+  const {data,error}=await db.rpc('discord_claim_event');
+  if(error)throw new Error('League event: '+error.code);
+  const event=data?.[0];if(!event)return;
+  let status='failed',result='Delivery blocked';
+  try{
+    const embed={title:String(event.title).slice(0,256),description:String(event.body).slice(0,4000),color:0x5bb4f0};
+    if(event.kind==='dm'){
+      const member=await guild.members.fetch(event.recipient);
+      if(member.user.bot)throw new Error('Recipient is a bot');
+      const msg=await member.send({embeds:[embed],allowedMentions:{parse:[]}});result=msg.id;
+    }else{
+      if(!channelId)throw new Error('No transaction channel configured');
+      const channel=await guild.channels.fetch(channelId);
+      if(!channel||(channel.type!==ChannelType.GuildText&&channel.type!==ChannelType.GuildAnnouncement))throw new Error('Invalid transaction channel');
+      const msg=await channel.send({embeds:[embed],allowedMentions:{parse:[]}});result=msg.id;
+    }
+    status='sent';
+  }catch(e){result=e instanceof Error?e.message.slice(0,300):'Delivery error';}
+  const {error:finish}=await db.rpc('discord_finish_event',{p_id:event.id,p_status:status,p_result:result});
+  if(finish)console.error('Event completion failed; manual review needed',event.id,finish.code);
+}
