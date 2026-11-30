@@ -400,6 +400,10 @@
       '<section class="ua-card"><div class="ua-head"><h2>New Discord accounts</h2><p class="ua-sub">Signed up with a Discord account under 90 days old.</p></div>' + (young.length ? young.map(function (p) { return '<div class="ua-hrow">' + who(p) + '<span class="ua-flag" style="margin-left:auto">Discord ' + U.age(p.discord_created) + ' old</span></div>'; }).join('') : '<p class="ua-sub">None this season.</p>') + '</section>';
   }
 
+  window.UHLStaffCounts = function () {
+    return { apps: S.apps.filter(function (a) { return a.status === 'new'; }).length, tickets: S.tickets.filter(function (x) { return x.status === 'open'; }).length,
+      oldTickets: S.tickets.filter(function (x) { return x.status === 'open' && Date.now() - new Date(x.updated_at).getTime() > 86400000; }).length, security: S.seen.length ? sharedGroups().length : 0 };
+  };
   window.UHLStaffTabs = [
     { id: 'apps', label: 'Applications', roles: LEAD, load: loadApps, count: function () { return S.apps.filter(function (a) { return a.status === 'new'; }).length; }, render: renderApps },
     { id: 'tickets', label: 'Tickets', roles: SUPPORT, load: loadTickets, count: function () { return S.tickets.filter(function (t) { return t.status === 'open'; }).length; }, render: renderTickets },

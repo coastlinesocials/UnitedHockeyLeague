@@ -1,0 +1,151 @@
+/* UHL staff panel shell: the mockup's layout (sidebar groups, find a tool, overview) with live tools inside.
+   Tools themselves live in live.js (signups, claims, positions) and live-more.js (applications, tickets, news, roles, security). */
+(function () {
+  var U = window.UHLLive;
+  if (!U || !U.sb) return;
+  var sb = U.sb, esc = U.esc, $ = U.$;
+  var LEAD = ['lead', 'founder', 'commish'], SUPPORT = ['lead', 'founder', 'commish', 'staff'], POSTERS = ['lead', 'founder', 'commish', 'media'], ALL = ['lead', 'founder', 'commish', 'staff', 'media'];
+
+  // [id, label, roles, live tool id or null (coming soon), description]
+  var GROUPS = [
+    ['', [['overview', 'Overview', ALL, 'overview', 'Everything that needs a staff decision, in one place.']]],
+    ['SEASON', [
+      ['signups', 'Season signups', ALL, 'signups', 'Everyone signed up for the season: positions, nights, status and spreadsheet download.'],
+      ['season', 'Season creator', LEAD, null, 'Set up a new season step by step. Nothing is public until you publish.'],
+      ['schedule', 'Schedule creator', LEAD, null, 'Set the weeks, nights and weighting, generate, then fix conflicts.'],
+      ['playoffs', 'Playoffs and bracket', LEAD, null, 'Set the format and series, build the bracket from standings, then publish it.'],
+      ['settings', 'League settings', LEAD, null, 'Turn league rules on and off without touching code.']]],
+    ['TEAMS AND PLAYERS', [
+      ['teams', 'Teams and management', LEAD, null, 'Assign owners, GMs and AGMs, and set each team\'s EA club name.'],
+      ['rosters', 'Rosters', SUPPORT, null, 'Add players to any team, adjust contracts and fix mistakes, all logged.'],
+      ['players', 'Player manager', SUPPORT, null, 'Edit any player: details, positions, contracts, history and discipline. Stats are read only.'],
+      ['positions', 'Position changes', ALL, 'positions', 'Positions lock at signup. Approve or decline change requests.'],
+      ['claims', 'Profile claims', ALL, 'claims', 'Returning players asking to be linked to their old UHL history.']]],
+    ['TRANSACTIONS', [
+      ['trades', 'Trade review', SUPPORT, null, 'Trades submitted by teams. Nothing processes or posts until you approve.'],
+      ['draftc', 'Draft control', SUPPORT, null, 'Start, pause and fix the draft, set the clock, and decide who is eligible.'],
+      ['biddingc', 'Bidding control', SUPPORT, null, 'Open and close bidding windows, set the rules and approve results.'],
+      ['transactions', 'Transactions', SUPPORT, null, 'Every signing, trade, call up and release, in one log.']]],
+    ['GAME NIGHT', [
+      ['games', 'Game results', SUPPORT, null, 'Confirm finals, fix imports and settle disputes. Stats lock rules apply.']]],
+    ['PLAYERS AND SAFETY', [
+      ['support', 'Support tickets', SUPPORT, 'tickets', 'Questions, complaints, disputes and reports from players and managers.'],
+      ['discipline', 'Discipline', SUPPORT, null, 'Suspensions and warnings. A suspended player is blocked from lineups until served.'],
+      ['security', 'Account security', LEAD, 'security', 'Catch duplicate and alt accounts: shared connections and brand new Discord accounts.']]],
+    ['LEAGUE OFFICE', [
+      ['apps', 'Applications', LEAD, 'apps', 'Review applications, and open or close each application form.'],
+      ['staff', 'Staff and roles', ALL, 'roles', 'Who is on staff, and what each role can see and change.'],
+      ['newsc', 'News and media posts', POSTERS, 'news', 'Post news, recaps, highlights and announcements to the site.'],
+      ['rulesc', 'Rulebook editor', LEAD, null, 'Edit the public rulebook section by section.'],
+      ['discord', 'Discord bot', LEAD, null, 'Role sync, game reminders and results posts, run from the staff panel.']]]
+  ];
+  var ALLITEMS = []; GROUPS.forEach(function (g) { g[1].forEach(function (i) { ALLITEMS.push(i); }); });
+  var P = { view: 'overview', q: '', open: {} };
+  try { P.view = sessionStorage.getItem('uhl-sp-view') || 'overview'; } catch (e) {}
+
+  function counts() {
+    var st = U.staff || {}, more = window.UHLStaffCounts ? window.UHLStaffCounts() : {};
+    return {
+      signups: (st.rows || []).filter(function (r) { return r.status === 'pending'; }).length,
+      positions: (st.preqs || []).filter(function (r) { return r.status === 'pending'; }).length,
+      claims: (st.claims || []).filter(function (r) { return r.status === 'pending'; }).length,
+      support: more.tickets || 0, apps: more.apps || 0, security: more.security || 0
+    };
+  }
+  function item(id) { return ALLITEMS.filter(function (i) { return i[0] === id; })[0]; }
+  function allowed(i) { return i[2].indexOf(U.role) >= 0; }
+
+  function sidebar() {
+    var c = counts(), q = P.q.toLowerCase(), cur = item(P.view) ? P.view : 'overview';
+    var soon = [];
+    var nav = GROUPS.map(function (g) {
+      var items = g[1].filter(allowed);
+      items.forEach(function (i) { if (!i[3]) soon.push(i[1]); });
+      var live = items.filter(function (i) { return i[3] && (!q || (i[1] + ' ' + i[4]).toLowerCase().indexOf(q) >= 0); });
+      if (!live.length) return '';
+      var hasCur = live.some(function (i) { return i[0] === cur; });
+      var open = !g[0] || !!q || (P.open[g[0]] !== undefined ? P.open[g[0]] : hasCur);
+      var total = live.reduce(function (n, i) { return n + (c[i[0]] || 0); }, 0);
+      var head = g[0] ? '<button type="button" class="sp-gh" data-g="' + esc(g[0]) + '" aria-expanded="' + open + '"><span>' + esc(g[0]) + '</span><span class="sp-gr">' + (!open && total ? '<i>' + total + '</i>' : '') + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="transform:rotate(' + (open ? 180 : 0) + 'deg)"><path d="m6 9 6 6 6-6"/></svg></span></button>' : '';
+      return '<div class="sp-g">' + head + (open ? live.map(function (i) { var n = c[i[0]] || 0; return '<button type="button" class="sp-i" data-v="' + i[0] + '" aria-current="' + (i[0] === cur ? 'page' : 'false') + '"><span>' + esc(i[1]) + '</span>' + (n ? '<i>' + n + '</i>' : '') + '</button>'; }).join('') : '') + '</div>';
+    }).join('');
+    var p = U.profile || {};
+    var seasons = (U.staff && U.staff.seasons) || [];
+    return '<aside class="sp-side"><div class="sp-top"><span class="sp-k">STAFF PANEL</span>' +
+      '<select aria-label="League and season" id="sp-season">' + (seasons.length ? seasons.map(function (s) { return '<option value="' + esc(s.id) + '"' + (U.staff.season === s.id ? ' selected' : '') + '>NHL · ' + esc(s.name) + '</option>'; }).join('') : '<option>NHL · Season 9</option>') + '</select>' +
+      '<label class="sp-find"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="sp-find" type="text" value="' + esc(P.q) + '" placeholder="Find a tool" aria-label="Find a tool" autocomplete="off"></label></div>' +
+      '<nav aria-label="Staff tools" class="sp-nav">' + nav + (nav.replace(/<[^>]+>/g, '').trim() ? '' : '<span class="sp-soon">No tool matches that.</span>') + (soon.length && !q ? '<span class="sp-soon">Coming soon: ' + esc(soon.join(', ').toLowerCase().replace(/^./, function (x) { return x.toUpperCase(); })) + '</span>' : '') + '</nav>' +
+      '<div class="sp-me">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<b>' + esc((p.gamertag || 'U').slice(0, 2).toUpperCase()) + '</b>') + '<span><strong>' + esc(p.gamertag || p.discord_name || '') + '</strong><small>' + esc(U.ROLE_NAME[U.role] || '') + '</small></span></div></aside>';
+  }
+
+  function overview() {
+    var c = counts(), st = U.staff || {}, more = window.UHLStaffCounts ? window.UHLStaffCounts() : {};
+    var can = function (id) { var i = item(id); return i && allowed(i); };
+    var urgent = [], review = [], coming = [];
+    if (can('security') && c.security) urgent.push(['Possible duplicate accounts', c.security + (c.security === 1 ? ' internet address is' : ' internet addresses are') + ' shared by more than one account', 'Check security', 'security']);
+    if (can('support') && more.oldTickets) urgent.push([more.oldTickets + (more.oldTickets === 1 ? ' ticket has' : ' tickets have') + ' waited over a day', 'Players are waiting on a staff reply', 'Open tickets', 'support']);
+    if (can('apps') && c.apps) review.push([c.apps + ' new ' + (c.apps === 1 ? 'application' : 'applications'), 'Management and staff applications from the Apply page', 'Open applications', 'apps']);
+    if (can('support') && c.support) review.push([c.support + ' support ' + (c.support === 1 ? 'ticket needs' : 'tickets need') + ' a reply', 'Questions, disputes and reports', 'Open tickets', 'support']);
+    if (c.claims) review.push([c.claims + ' profile ' + (c.claims === 1 ? 'claim' : 'claims') + ' to check', 'Players asking to be linked to their S1 to S8 history', 'Review claims', 'claims']);
+    if (c.positions) review.push([c.positions + ' position change ' + (c.positions === 1 ? 'request' : 'requests'), 'Players asking to change positions they locked at signup', 'Review', 'positions']);
+    if (c.signups) review.push([c.signups + ' ' + (c.signups === 1 ? 'signup' : 'signups') + ' pending review', 'Mark players draft or bidding eligible', 'Open signups', 'signups']);
+    var season = (st.seasons || []).filter(function (s) { return s.id === st.season; })[0];
+    var live = (st.rows || []).filter(function (r) { return r.status !== 'withdrawn'; }).length;
+    if (season) coming.push([season.name + ' signups are ' + (season.signups_open ? 'open' : 'closed'), live + ' players signed up so far', 'View signups', 'signups']);
+    coming.push(['Season 9 targets a late January 2027 start', 'Season creator, schedule, teams and rosters come next on the build list', '', '']);
+    var n = urgent.length + review.length;
+    var block = function (title, cls, rows) {
+      if (!rows.length) return '';
+      return '<section class="ua-card sp-block"><div class="sp-bh ' + cls + '"><i></i>' + title + ' <span>' + rows.length + '</span></div>' + rows.map(function (r) {
+        return '<div class="sp-row"><span><strong>' + esc(r[0]) + '</strong><small>' + esc(r[1]) + '</small></span>' + (r[2] ? '<button type="button" class="ua-btn ghost small" data-go="' + r[3] + '">' + esc(r[2]) + '</button>' : '') + '</div>';
+      }).join('') + '</section>';
+    };
+    var qa = [['Post news', 'newsc'], ['Applications', 'apps'], ['Open tickets', 'support'], ['Signups', 'signups'], ['Profile claims', 'claims'], ['Staff and roles', 'staff']].filter(function (x) { return can(x[1]); });
+    var weeks = Math.max(0, Math.round((new Date('2027-01-25T00:00:00') - Date.now()) / (7 * 86400000)));
+    return '<div class="sp-title"><div><span class="sp-k">STAFF PANEL · NHL</span><h1>' + (n ? n + (n === 1 ? ' thing needs' : ' things need') + ' a decision' : 'All caught up') + '</h1><p>' + (urgent.length ? urgent.length + ' urgent. Start with those.' : n ? 'Nothing urgent. Work through the reviews when you can.' : 'Nothing waiting on staff right now.') + '</p></div><a href="index.html" class="ua-link">View public site</a></div>' +
+      '<div class="sp-cols"><div class="sp-colmain">' + block('URGENT', 'bad', urgent) + block('TO REVIEW', 'acc', review) + block('COMING UP', 'mut', coming) + '</div>' +
+      '<div class="sp-colside"><section class="ua-card"><h2>Quick actions</h2><div class="sp-qa">' + qa.map(function (x) { return '<button type="button" data-go="' + x[1] + '">' + esc(x[0]) + '</button>'; }).join('') + '</div></section>' +
+      '<section class="ua-card"><h2>Season clock</h2><div class="sp-clock"><div class="sp-ch"><strong>NHL · ' + esc(season ? season.name : 'Season 9') + '</strong><span>' + (season && season.signups_open ? 'Signups open' : 'Preseason') + '</span></div><div class="sp-bar"><i style="width:' + Math.min(100, Math.max(6, 100 - weeks * 12)) + '%"></i></div><small>Target start late January 2027 · about ' + weeks + ' weeks away</small></div>' +
+      '<div class="sp-clock"><div class="sp-ch"><strong>Signups</strong><span>' + live + ' players</span></div><small>' + (st.rows || []).filter(function (r) { return r.wants_mgmt && r.status !== 'withdrawn'; }).length + ' want to manage a team</small></div></section></div></div>';
+  }
+
+  function soonView(i) {
+    return '<div class="sp-title"><div><span class="sp-k">STAFF PANEL · NHL</span><h1>' + esc(i[1]) + '</h1><p>' + esc(i[4]) + '</p></div></div><section class="ua-card"><span class="ua-badge off" style="align-self:flex-start">COMING SOON</span><p class="ua-sub">This tool is designed in the mockup and is on the build list. It goes live as the season pieces are wired to the database.</p></section>';
+  }
+
+  function render() {
+    var host = U.appHost();
+    host.classList.add('sp-wide');
+    if (!U.user) { host.innerHTML = U.loginCard('Staff panel', 'Log in with the Discord account that has a staff role.'); $('ua-login').onclick = U.login; return; }
+    if (!U.role) { host.innerHTML = '<section class="ua-card"><h2>Staff only</h2><p class="ua-sub">This area is for UHL league staff. If you should have access, ask the Lead Founder to add your account.</p><div class="ua-actions"><a class="ua-btn" href="account.html">Go to my account</a></div></section>'; return; }
+    var i = item(P.view);
+    if (!i || !allowed(i)) { P.view = 'overview'; i = item('overview'); }
+    host.innerHTML = '<div class="sp">' + sidebar() + '<main class="sp-main" id="sp-main"></main></div>';
+    var main = $('sp-main');
+    if (i[3] === 'overview') main.innerHTML = overview();
+    else if (!i[3]) main.innerHTML = soonView(i);
+    else {
+      main.innerHTML = '<div class="sp-title"><div><span class="sp-k">STAFF PANEL · NHL</span><h1>' + esc(i[1]) + '</h1><p>' + esc(i[4]) + '</p></div></div><div id="sp-tool" class="sp-tool"></div>';
+      if (i[0] === 'newsc' && window.UHLStaffNewsKind) window.UHLStaffNewsKind();
+      U.staff.tab = i[3];
+      U.renderStaff();
+    }
+    wire();
+  }
+
+  function wire() {
+    var host = U.appHost();
+    host.querySelectorAll('[data-v],[data-go]').forEach(function (b) { b.onclick = function () { go(b.getAttribute('data-v') || b.getAttribute('data-go')); }; });
+    host.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-g'); P.open[g] = b.getAttribute('aria-expanded') !== 'true'; render(); }; });
+    var f = $('sp-find');
+    if (f) f.oninput = function () { P.q = f.value; var pos = f.selectionStart; render(); var nf = $('sp-find'); nf.focus(); nf.setSelectionRange(pos, pos); };
+    var s = $('sp-season');
+    if (s) s.onchange = async function () { U.staff.season = s.value; await U.loadStaff(); render(); };
+  }
+  function go(v) { P.view = v; P.q = ''; try { sessionStorage.setItem('uhl-sp-view', v); } catch (e) {} render(); var m = $('sp-main'); if (m && window.innerWidth < 900) m.scrollIntoView({ block: 'start' }); }
+
+  window.UHLStaffMain = function () { return $('sp-tool'); };
+  window.UHLStaffRefresh = render;
+  window.UHLPages = window.UHLPages || {};
+  window.UHLPages['admin.html'] = async function () { render(); };
+})();

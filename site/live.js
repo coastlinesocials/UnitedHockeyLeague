@@ -439,8 +439,10 @@
     });
   }
 
-  function renderStaff() {
-    var host = appHost();
+  function renderStaff() { if (window.UHLStaffRefresh) window.UHLStaffRefresh(); else renderStaffTool(); }
+  function renderStaffTool() {
+    var host = (window.UHLStaffMain && window.UHLStaffMain()) || appHost();
+    var inShell = !!(window.UHLStaffMain && window.UHLStaffMain());
     if (!UHL.user) { host.innerHTML = loginCard('Staff panel', 'Log in with the Discord account that has a staff role.'); $('ua-login').onclick = login; return; }
     if (!UHL.role) { host.innerHTML = '<section class="ua-card"><h2>Staff only</h2><p class="ua-sub">This area is for UHL league staff. If you should have access, ask the Lead Founder to add your account.</p><div class="ua-actions"><a class="ua-btn" href="account.html">Go to my account</a></div></section>'; return; }
     var pendN = staff.claims.filter(function (c) { return c.status === 'pending'; }).length;
@@ -448,7 +450,7 @@
     var extras = (window.UHLStaffTabs || []).filter(function (x) { return x.roles.indexOf(UHL.role) >= 0; });
     var tabList = [['signups', 'Season signups'], ['claims', 'Profile claims' + (pendN ? ' (' + pendN + ')' : '')], ['positions', 'Position changes' + (preqN ? ' (' + preqN + ')' : '')]]
       .concat(extras.map(function (x) { var n = x.count ? x.count() : 0; return [x.id, x.label + (n ? ' (' + n + ')' : '')]; }));
-    var tabs = '<div class="ua-tabs" role="tablist">' + tabList.map(function (x) { return '<button type="button" role="tab" aria-selected="' + (staff.tab === x[0]) + '" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    var tabs = inShell ? '' : '<div class="ua-tabs" role="tablist">' + tabList.map(function (x) { return '<button type="button" role="tab" aria-selected="' + (staff.tab === x[0]) + '" data-tab="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
     var wireTabs = function () {
       host.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { staff.tab = b.getAttribute('data-tab'); staff.cmsg = ''; renderStaff(); }; });
     };
@@ -589,7 +591,7 @@
     try { if (window.__uhlComp) window.__uhlComp.forceUpdate(); } catch (e) {}
   }
 
-  UHL.esc = esc; UHL.$ = $; UHL.appHost = function () { return appHost(); }; UHL.loginCard = loginCard; UHL.login = login; UHL.ROLE_NAME = ROLE_NAME; UHL.age = function (d) { return age(d); }; UHL.page = page; UHL.staff = staff;
+  UHL.esc = esc; UHL.$ = $; UHL.appHost = function () { return appHost(); }; UHL.loginCard = loginCard; UHL.login = login; UHL.ROLE_NAME = ROLE_NAME; UHL.age = function (d) { return age(d); }; UHL.page = page; UHL.staff = staff; UHL.renderStaffTool = function () { renderStaffTool(); }; UHL.renderStaff = function () { renderStaffTool(); }; UHL.loadStaff = loadStaff;
 
   // ---------- start ----------
   var startedOnce = false, starting = null;
@@ -602,7 +604,7 @@
     var pg = page();
     try {
       if (pg === 'account.html') { await loadAccount(); renderAccount(); }
-      if (pg === 'admin.html') { if (UHL.role) await loadStaff(); renderStaff(); }
+      if (pg === 'admin.html') { if (UHL.role) await loadStaff(); if (!window.UHLStaffRefresh) renderStaff(); }
       if (UHL.user) { try { if (!sessionStorage.getItem('uhl-seen')) { await sb.rpc('log_seen'); sessionStorage.setItem('uhl-seen', '1'); } } catch (e) {} }
       if (window.UHLPages && window.UHLPages[pg]) await window.UHLPages[pg]();
       if (pg === 'player.html') { playerBadge(); if (!window.__uhlBadgeHook) { window.__uhlBadgeHook = 1; window.addEventListener('hashchange', function () { playerBadge().catch(function () {}); }); } }

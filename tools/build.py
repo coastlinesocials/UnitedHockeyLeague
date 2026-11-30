@@ -26,7 +26,7 @@ COMING = {
   'Notifications': ('MY UHL', 'Notifications', 'Game times, offers, trades and replies.', ['Arrives with the season, along with Discord DMs from the UHL bot']),
 }
 LIVE_EXTRA = {'Main': 'live/Home.dc.html'}
-HERO = {'Account': ('MY UHL', 'My account', 'Your UHL profile and Season 9 signup.'), 'Admin': ('STAFF', 'Staff panel', 'Signups, applications, tickets, news and league tools.'),
+HERO = {'Account': ('MY UHL', 'My account', 'Your UHL profile and Season 9 signup.'),
         'News': ('NEWS', 'News', 'League announcements, recaps and updates.'), 'Media': ('NEWS', 'Media', 'Highlights, streams, graphics and podcasts.'),
         'Apply': ('MY UHL', 'Apply', 'Season 9 management and staff applications.'), 'Support': ('MY UHL', 'Support', 'Open a ticket with league staff: account help, disputes, reports and questions.')}
 
@@ -86,7 +86,7 @@ def emit(src_text, out_path, title, live):
         xdc = xdc[:fm[-1].start()] + '\n' + xdc[fm[-1].end():]
     assert '</script' not in xdc
     pre = '<script>window.UHL_LIVE = true;</script>\n' if live else ''
-    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n') if live else ''
+    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
     desc = '<meta name="description" content="The United Hockey League: EA NHL 6v6 on Xbox and PlayStation. Season 9 signups are open.">\n<link rel="icon" href="logo.jpg">\n' if live else ''
     doc = f'''<!doctype html>
 <html lang="en">
@@ -133,12 +133,15 @@ def build_live():
     copy_assets(out)
     shutil.copy(os.path.join(ROOT, 'src/live/live.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/live-more.js'), out)
+    shutil.copy(os.path.join(ROOT, 'src/live/staff-panel.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/ea-test.html'), out)  # hidden EA connection test
     for key, fn in PAGES.items():
         if key in REAL:
             s = open(os.path.join(ROOT, f'src/pages/{key}.dc.html')).read(); t = title_of(key, s)
         elif key in LIVE_EXTRA:
             s = open(os.path.join(ROOT, 'src', LIVE_EXTRA[key])).read(); t = 'United Hockey League'
+        elif key == 'Admin':
+            s, t = synth('UHL Staff Panel', '<div class="uhl {{mode}}"></div>')
         elif key in HERO:
             k, ti, sub = HERO[key]; s, t = synth('UHL ' + ti, hero(k, ti, sub))
         elif key in COMING:
