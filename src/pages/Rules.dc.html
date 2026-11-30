@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL Rulebook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--warn:#E8B84A;--good:#5DD39E;--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--warn:#8A6100;--good:#17824F;--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uhl input::placeholder{color:var(--muted)}
+</style>
+<script src="uhl-lib.js"></script>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 30px 24px 26px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">UHL RULEBOOK · SEASON 9 · LAST UPDATED JAN 4</span>
+        <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">Rules of the league</h1>
+        <span style="font-size: 14px; color: #B9CCE2">The rules every player, manager and staff member plays by. Event leagues can add their own on top.</span>
+      </div>
+      <label style="display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid #2E4A73; background: #142238; flex: 0 1 360px; min-width: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8EC9F2" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search the rules</span><input id="rule-search" type="text" value="{{q}}" onInput="{{onQ}}" placeholder="Search the rules, e.g. forfeit" autocomplete="off" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: #E8F1FB; font: inherit; font-size: 15px"></label>
+    </div>
+  </section>
+  <main style="max-width: 1240px; margin: 0 auto; padding: 26px 24px 56px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+    <nav aria-label="Rule sections" style="flex: 1 1 240px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 130px">
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--muted); padding: 4px 10px 8px">SECTIONS</span>
+      <sc-for list="{{toc}}" as="t" hint-placeholder-count="10"><button type="button" onClick="{{t.go}}" style="text-align: left; border: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px"><span>{{t.n}}. {{t.title}}</span><span style="font-size: 11px; color: var(--muted)">{{t.count}}</span></button></sc-for>
+    </nav>
+    <div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+      <sc-if value="{{noHits}}" hint-placeholder-val="{{ false }}"><div style="padding: 36px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted)">No rule mentions that. Try another word, or open a ticket to ask staff.</div></sc-if>
+      <sc-for list="{{sections}}" as="sec" hint-placeholder-count="4">
+        <section id="{{sec.id}}" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; display: flex; flex-direction: column; gap: 4px; scroll-margin-top: 130px">
+          <h2 style="margin-bottom: 8px">{{sec.n}}. {{sec.title}}</h2>
+          <sc-for list="{{sec.rules}}" as="r" hint-placeholder-count="4">
+            <div style="display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line)">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 17px; color: var(--accent)">{{r.no}}</span>
+              <span style="display: flex; flex-direction: column; gap: 4px"><strong style="font-size: 14.5px">{{r.title}}</strong><span style="font-size: 14px; line-height: 1.6; color: var(--muted)">{{r.text}}</span></span>
+            </div>
+          </sc-for>
+        </section>
+      </sc-for>
+      <div style="padding: 16px 20px; border-radius: 14px; background: var(--ice); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.5">Something not covered, or think a rule was broken? <a href="Support.dc.html" style="font-weight: 700; color: var(--accent)">Open a ticket</a> and staff will answer. Staff edit this rulebook from the staff panel, and every change is dated.</div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const R = [
+      ['conduct', 'Conduct', [['Respect', 'Treat every player, manager and staff member with respect in games, on Discord and on stream. Harassment, slurs and threats lead to removal.'], ['Cheating', 'Glitches, exploits, rigged settings or anything that gives an unfair edge are not allowed. Staff decide what counts.'], ['Staff decisions', 'Staff rulings are final. You can ask for a review once through a ticket.']]],
+      ['accounts', 'Accounts and eligibility', [['One account per person', 'Each person gets one UHL account. Signups are checked against existing accounts, and duplicate or alt accounts are removed along with the stats on them.'], ['Gamertags', 'Play under the gamertag on your account. If you change it, update it on the site before your next game so your history stays together.'], ['Returning players', 'Played before under another name? Say so when you register and staff will link your old history to your account.']]],
+      ['positions', 'Positions and signups', [['Locked positions', 'Your primary position is locked for the season in each league once you sign up. Staff events can use a different position, also locked for that event.'], ['Late signups', 'Late signups are approved by staff and assigned by random assignment or a late signup draft.']]],
+      ['rosters', 'Rosters, contracts and the cap', [['Roster size', 'NHL teams carry 12 to 17 players plus up to 6 in training camp. Event leagues set their own sizes.'], ['Salary cap', 'Every team must stay under the cap. Moves that would go over it are blocked.'], ['Contracts', 'Contracts run up to the length set for the season. Re-signing opens at the end of each season.']]],
+      ['draft', 'Draft and bidding', [['Entry draft', 'The draft runs in the order staff publish. Each pick has a timer; if it runs out, the team\'s queue picks the best available player.'], ['Free agent bidding', 'Bids are sealed and close at the posted time. The highest bid wins; ties go to the earliest bid. Results post once staff approve them.']]],
+      ['trades', 'Trades and waivers', [['Approval', 'Every trade is submitted for staff review and does not process or post until approved.'], ['Deadline', 'No trades after the deadline posted for the season.'], ['Waivers', 'Released players go through waivers. Claim priority follows inverse standings.']]],
+      ['games', 'Game nights', [['Time slots', 'Games run at the set times each night. Teams must be ready at puck drop.'], ['Lineups', 'Managers can set lineups any time, and their own players see them right away. Other teams and the game preview only see a lineup from 24 hours before puck drop. Lineups lock at puck drop.'], ['Submitting stats', 'Stats pulled from EA are final the moment they come in and cannot be edited by anyone. Stats entered by hand or from screenshots can be fixed by the submitting manager only, for 12 hours after submitting; then they lock for good. If you think a number is wrong after that, flag a dispute and staff will review it.'], ['Forfeits', 'A team without enough players 10 minutes after puck drop forfeits 1-0.'], ['Disconnects', 'If a player disconnects in the first 5 minutes with no goals scored, restart. After that, play on unless both managers agree.'], ['EA club name', 'Each team plays out of the EA club name saved on its team page so results can import. Tell staff before changing it.']]],
+      ['stats', 'Results, stats and disputes', [['Entering results', 'The winning team enters the result and stats for both teams by midnight ET. If EA import fails, use the screenshot scanner.'], ['Disputes', 'The other team has 24 hours to dispute a result through a ticket, with screenshots.']]],
+      ['playoffs', 'Playoffs', [['Qualifying', 'The number of teams that qualify, the format and series lengths are set for each season and shown on the standings page.'], ['Eligibility', 'Players must have played at least 3 regular season games for a team to play for it in the playoffs.']]],
+      ['discipline', 'Discipline', [['Penalties', 'Breaking the rules can mean a warning, a suspension, a fine to the team\'s cap or removal from the league.'], ['Record', 'Discipline is logged and shown to staff when a player signs up for later seasons.']]]
+    ];
+    const LSget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+    const RE = LSget('uhl-rules', {});
+    R.forEach(r => { if (RE[r[0]]) { r[2] = RE[r[0]]; r.push(RE._updated && RE._updated[r[0]]); } });
+    const q = (s.q || '').trim().toLowerCase();
+    const sections = R.map((r, i) => ({ id: 'rule-' + r[0], n: i + 1, title: r[1] + (r[3] ? ' · updated ' + r[3] : ''), rules: r[2].map((x, j) => ({ no: (i + 1) + '.' + (j + 1), title: x[0], text: x[1] })).filter(x => !q || (x.title + ' ' + x.text).toLowerCase().includes(q)) })).filter(x => x.rules.length);
+    return {
+      mode: dark ? 'dark' : 'light', modeLabel: dark ? 'Light mode' : 'Dark mode', toggle: () => set({ dark: !dark }),
+      q: s.q || '', onQ: (e) => set({ q: e.target.value }),
+      toc: R.map((r, i) => ({ n: i + 1, title: r[1], count: r[2].length, go: () => { const el = document.getElementById('rule-' + r[0]); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })),
+      sections, noHits: sections.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

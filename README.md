@@ -6,9 +6,19 @@ The UHL website: EA NHL 6v6, Xbox and PlayStation.
 
 | Folder | What it is |
 | --- | --- |
-| `site/` | The live website. Cloudflare serves this folder (settings in `wrangler.jsonc`). Right now it's the Season 9 signup page. |
-| `supabase/migrations/` | Database setup, run in order (0001, 0002, ...). Each file adds tables plus their access lines and security rules. |
-| `mockup/` | The full site design (every page, with sample data). Not deployed; it's the blueprint for what gets built next. |
+| `site/` | The live website Cloudflare serves (built, don't edit by hand). |
+| `src/pages/` | Every page's source (design templates with sample data). |
+| `src/live/` | Live only pieces: the home page, Discord login, My account signup and the staff panel (`live.js`, `live.css`). |
+| `src/assets/` | Shared files: page engine (`dc-lite.js`), league history data, team logos. |
+| `tools/build.py` | Builds `site/` (live) and `mockup/` (sample data) from `src/`. Run `python tools/build.py`. |
+| `supabase/migrations/` | Database setup, run in order (0001, 0002, ...). |
+| `mockup/` | The full site with sample data, for reference. Not deployed. |
+
+## Live vs mockup
+
+- Pages built from real UHL history (record book, season archive, franchises, player archive and profiles, box scores) go live as they are.
+- Pages that need a live season (standings, schedule, rosters and so on) show a "coming with Season 9" page until they're wired to the database.
+- No sample data goes on the live site.
 
 ## How it fits together
 

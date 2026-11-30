@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL Discipline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--warn:#E8B84A;--good:#5DD39E;--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--warn:#8A6100;--good:#17824F;--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uhl input::placeholder{color:var(--muted)}
+.uhl .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.uhl .sus{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
+.uhl .tag{font-size:10px;font-weight:800;letter-spacing:.08em;padding:4px 8px;border-radius:6px;border:1px solid;white-space:nowrap}
+</style>
+<script src="uhl-lib.js"></script>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 30px 24px 28px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">UHL · LEAGUE OFFICE</span>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">Discipline log</h1>
+      <span style="font-size: 14px; color: #B9CCE2; max-width: 680px">Every public suspension, warning and fine, with the rule behind it. Suspended players are blocked from lineups until their games are served.</span>
+    </div>
+  </section>
+  <main style="max-width: 1240px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 22px">
+    <h2>Currently suspended</h2>
+    <div class="sus">
+      <sc-for list="{{active}}" as="x" hint-placeholder-count="2">
+        <article class="card" style="border-color: var(--bad)">
+          <div style="display: flex; align-items: center; gap: 12px"><span data-logo="{{x.team}}" data-px="36"></span><div style="display: flex; flex-direction: column; min-width: 0"><strong style="font-size: 16px">{{x.player}}</strong><a href="team.html#{{x.teamId}}" data-nologo="1" style="font-size: 12.5px; color: var(--muted)">{{x.team}}</a></div><span class="tag" style="margin-left: auto; color: var(--bad); border-color: var(--bad)">{{x.left}}</span></div>
+          <span style="font-size: 14px; line-height: 1.45">{{x.reason}}</span>
+          <span style="font-size: 12px; color: var(--muted)">{{x.meta}}</span>
+        </article>
+      </sc-for>
+      <sc-if value="{{noneActive}}" hint-placeholder-val="{{ false }}"><div class="card" style="color: var(--muted)">Nobody is suspended right now.</div></sc-if>
+    </div>
+    <section class="card">
+      <h2>History</h2>
+      <div style="overflow-x: auto"><table>
+        <thead><tr><th>Issued</th><th>Player</th><th>Team</th><th>Ruling</th><th>Rule</th><th>What happened</th></tr></thead>
+        <tbody><sc-for list="{{hist}}" as="x" hint-placeholder-count="4"><tr><td style="color: var(--muted)">{{x.issued}}</td><td style="font-weight: 600">{{x.player}}</td><td><a href="team.html#{{x.teamId}}">{{x.team}}</a></td><td><span class="tag" style="color: {{x.fg}}; border-color: {{x.fg}}">{{x.ruling}}</span></td><td>{{x.rule}}</td><td style="white-space: normal; min-width: 260px">{{x.reason}}</td></tr></sc-for></tbody>
+      </table></div>
+    </section>
+    <span style="font-size: 12px; color: var(--muted)">Think a ruling is wrong? Open an appeal through <a href="support.html" style="color: var(--accent); font-weight: 700">Support</a> within 48 hours. Read the <a href="rules.html" style="color: var(--accent); font-weight: 700">rulebook</a>.</span>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark !== undefined ? s.dark : !!this.props.dark;
+    let D = [{ id: 1, player: 'DangleDan88', team: 'Vancouver Canucks', kind: 'suspension', games: 1, served: 0, rule: 'Conduct · Respect', reason: 'Abusive messages to an opponent after the Jan 19 game', issued: 'Jan 19', by: 'x Golden Aces x', pub: true, status: 'active' }, { id: 2, player: 'HipCheckHank', team: 'Vancouver Canucks', kind: 'warning', games: 0, served: 0, rule: 'Game nights · Forfeits', reason: 'Late to puck drop twice in one week', issued: 'Jan 14', by: 'Shlarchey', pub: true, status: 'done' }, { id: 3, player: 'TopShelfTony', team: 'Edmonton Oilers', kind: 'suspension', games: 2, served: 2, rule: 'Conduct · Cheating', reason: 'Used a banned settings exploit in a regular season game', issued: 'Jan 6', by: 'x Golden Aces x', pub: true, status: 'done' }];
+    try { const v = JSON.parse(localStorage.getItem('uhl-discipline') || 'null'); if (v) D = v; } catch (e) {}
+    D = D.filter(x => x.pub);
+    const slug = (n) => (n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const act = D.filter(x => x.status === 'active' && x.kind === 'suspension');
+    return {
+      mode: dark ? 'dark' : 'light',
+      active: act.map(x => { const l = x.games - x.served; return { ...x, teamId: slug(x.team), left: l + (l === 1 ? ' GAME LEFT' : ' GAMES LEFT'), meta: x.rule + ' · ' + x.games + (x.games === 1 ? ' game' : ' games') + ' · issued ' + x.issued }; }),
+      noneActive: !act.length,
+      hist: D.map(x => ({ ...x, teamId: slug(x.team), ruling: x.kind === 'suspension' ? x.games + (x.games === 1 ? ' GAME' : ' GAMES') + (x.status === 'lifted' ? ' · LIFTED' : x.status === 'active' ? ' · ACTIVE' : '') : x.kind.toUpperCase(), fg: x.status === 'active' ? 'var(--bad)' : x.kind === 'warning' ? 'var(--warn)' : 'var(--muted)' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

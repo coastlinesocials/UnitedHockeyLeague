@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL Franchises</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uhl input::placeholder{color:var(--muted)}
+</style>
+<script src="uhl-lib.js"></script>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <header style="background: var(--surface); border-bottom: 1px solid var(--line)">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 52px; height: 52px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--line)"><img src="/_blob/2974fa283730fef68f60e935f6104bff" alt="UHL logo" style="width: 64px; height: 64px; object-fit: cover"></span>
+        <span style="display: flex; flex-direction: column; line-height: 1"><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: .04em">UHL</span><span style="font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase">United Hockey League</span></span>
+      </a>
+      <nav aria-label="Main" style="display: flex; gap: 20px; flex-wrap: wrap; font-weight: 500; font-size: 14px; flex: 1 1 auto">
+        <a href="Main.dc.html">Home</a><a href="Standings.dc.html">Standings</a><a href="#">Schedule</a><a href="Rosters.dc.html">Rosters</a><a href="Team.dc.html">Teams</a><a href="Stats.dc.html">Stats</a><a href="History.dc.html">History</a><a href="#" style="color: var(--accent)">Franchises</a><a href="Players.dc.html">Players</a><a href="Records.dc.html">Records</a>
+      </nav>
+      <button type="button" onClick="{{toggle}}" aria-label="Toggle light and dark mode" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer">{{modeLabel}}</button>
+    </div>
+  </header>
+
+  <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+    <main style="max-width: 1240px; margin: 0 auto; padding: 60px 24px"><div style="padding: 48px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted)">{{loadingText}}</div></main>
+  </sc-if>
+
+  <sc-if value="{{isDir}}" hint-placeholder-val="{{ false }}">
+    <div>
+      <section style="background: var(--navy); color: #E8F1FB">
+        <div style="max-width: 1240px; margin: 0 auto; padding: 28px 24px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">UHL FRANCHISES</span>
+          <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">Every team in UHL history</h1>
+          <span style="font-size: 14px; color: #B9CCE2">{{dirLine}}</span>
+        </div>
+      </section>
+      <main style="max-width: 1240px; margin: 0 auto; padding: 26px 24px 56px; display: flex; flex-direction: column; gap: 28px">
+        <sc-for list="{{dirGroups}}" as="grp" hint-placeholder-count="2">
+        <section style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="font-size: 26px">{{grp.title}} <span style="font-size: 15px; color: var(--muted)">· {{grp.count}} franchises</span></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px">
+        <sc-for list="{{grp.teams}}" as="t" hint-placeholder-count="12">
+          <a href="#{{t.id}}" style="background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+            <span style="display: flex; justify-content: space-between; gap: 8px"><span style="display: inline-flex; align-items: center; gap: 10px; min-width: 0"><span data-logo="{{t.name}}" data-px="26"></span><span style="font-weight: 800; font-size: 15px">{{t.name}}</span></span><span style="font-size: 10px; font-weight: 800; color: var(--accent)">{{t.lg}}</span></span>
+            <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; line-height: 1">{{t.rec}}</span>
+            <span style="font-size: 12px; color: var(--muted)">{{t.sub}}</span>
+          </a>
+        </sc-for>
+        </div>
+        </section>
+        </sc-for>
+      </main>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isTeam}}" hint-placeholder-val="{{ true }}">
+  <div>
+    <section style="background: var(--navy); color: #E8F1FB; position: relative; overflow: hidden">
+      <div aria-hidden="true" style="position: absolute; right: 2%; top: -50px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 300px; line-height: 1; color: rgba(142,201,242,.07); white-space: nowrap">{{abbr}}</div>
+      <div style="max-width: 1240px; margin: 0 auto; padding: 18px 24px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: relative">
+        <a href="#" onClick="{{goDir}}" style="color: #8EC9F2; font-size: 13px; font-weight: 600">‹ All franchises</a>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #B9CCE2">Jump to
+          <select id="team-pick" onChange="{{pickTeam}}" style="height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid #2E4A73; background: #142238; color: #E8F1FB; font: inherit; font-size: 13px; max-width: 220px">
+            <sc-for list="{{teamOpts}}" as="o" hint-placeholder-count="10"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for>
+          </select>
+        </label>
+      </div>
+      <div style="max-width: 1240px; margin: 0 auto; padding: 18px 24px 30px; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; position: relative">
+        <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{badges}}" as="b" hint-placeholder-count="2"><span style="font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 4px 8px; border-radius: 6px; border: 1px solid {{b.line}}; color: {{b.fg}}">{{b.label}}</span></sc-for></div>
+          <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap"><span data-logo="{{name}}" data-px="72"></span><h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 7vw, 60px); line-height: .95">{{name}}</h1></div>
+          <span style="font-size: 14px; color: #B9CCE2">{{factLine}}</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex: 1 1 360px">
+          <sc-for list="{{tiles}}" as="c" hint-placeholder-count="6">
+            <div style="padding: 12px 14px; border-radius: 12px; background: #142238; border: 1px solid #2E4A73; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; line-height: 1; white-space: nowrap">{{c.v}}</span>
+              <span style="font-size: 10px; letter-spacing: .12em; color: #8EC9F2; font-weight: 600">{{c.k}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+
+    <main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 56px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <h2>Season by season</h2>
+          <div style="overflow-x: auto">
+            <table>
+              <thead><tr><th>Season</th><th style="text-align: right">GP</th><th style="text-align: right">W</th><th style="text-align: right">L</th><th style="text-align: right">OTL</th><th style="text-align: right">PTS</th><th style="text-align: right">GF</th><th style="text-align: right">GA</th><th>Finish</th><th>Playoffs</th><th>Owner</th></tr></thead>
+              <tbody>
+                <sc-for list="{{seasonRows}}" as="r" hint-placeholder-count="6">
+                  <tr><td style="font-weight: 700"><span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: var(--surface2); color: var(--accent); margin-right: 8px">{{r.lg}}</span>{{r.season}} <sc-if value="{{r.folded}}" hint-placeholder-val="{{ false }}"><span style="font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--bad); color: var(--bad)">FOLDED</span></sc-if></td>
+                    <td style="text-align: right">{{r.gp}}</td><td style="text-align: right">{{r.w}}</td><td style="text-align: right">{{r.l}}</td><td style="text-align: right">{{r.otl}}</td><td style="text-align: right; font-weight: 800">{{r.pts}}</td><td style="text-align: right">{{r.gf}}</td><td style="text-align: right">{{r.ga}}</td>
+                    <td style="color: {{r.finFg}}; font-weight: 600">{{r.finish}}</td><td style="color: {{r.poFg}}; font-weight: 600">{{r.po}}</td><td><a href="{{r.ownerHref}}" style="font-weight: 600">{{r.owner}}</a></td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <span style="font-size: 12px; color: var(--muted)">Records from each season's final standings. Season 8 and the AHL only have rosters on file.</span>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
+            <h2 style="font-size: 28px">Record book</h2>
+            <div role="group" aria-label="Record type" style="display: flex; padding: 3px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--line); gap: 2px">
+              <sc-for list="{{bookTabs}}" as="b" hint-placeholder-count="3"><button type="button" onClick="{{b.pick}}" aria-pressed="{{b.pressed}}" style="height: 32px; padding: 0 12px; border: none; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: {{b.bg}}; color: {{b.fg}}">{{b.label}}</button></sc-for>
+            </div>
+          </div>
+          <span style="font-size: 13px; color: var(--muted)">{{bookNote}}</span>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; align-items: start">
+            <sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
+              <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+                <span style="font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--muted); margin-bottom: 4px">{{c.title}}</span>
+                <sc-if value="{{c.empty}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">Not enough data yet.</span></sc-if>
+                <sc-for list="{{c.rows}}" as="r" hint-placeholder-count="5">
+                  <div style="display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line)">
+                    <span style="font-size: 12px; font-weight: 700; color: {{r.rankFg}}">{{r.n}}</span>
+                    <span style="display: flex; flex-direction: column; min-width: 0"><a href="{{r.href}}" style="font-weight: 700; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.name}}</a><span style="font-size: 11px; color: var(--muted)">{{r.sub}}</span></span>
+                    <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 19px">{{r.v}}</span>
+                  </div>
+                </sc-for>
+              </section>
+            </sc-for>
+          </div>
+        </section>
+      </div>
+
+      <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+          <h2>Management history</h2>
+          <sc-if value="{{noMgmt}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">No management on record.</span></sc-if>
+          <sc-for list="{{mgmt}}" as="m" hint-placeholder-count="5">
+            <div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line)">
+              <span style="font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--muted)">{{m.season}}</span>
+              <sc-for list="{{m.people}}" as="x" hint-placeholder-count="2"><span style="display: flex; gap: 8px; font-size: 13px"><span style="width: 44px; font-size: 10px; font-weight: 800; color: var(--accent); padding-top: 2px">{{x.role}}</span><a href="{{x.href}}" style="font-weight: 600">{{x.tag}}</a></span></sc-for>
+            </div>
+          </sc-for>
+        </section>
+        <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+          <h2>{{lastRosterTitle}}</h2>
+          <sc-for list="{{lastRoster}}" as="p" hint-placeholder-count="10">
+            <div style="display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px">
+              <span style="font-size: 11px; font-weight: 700; color: var(--accent)">{{p.pos}}</span>
+              <a href="{{p.href}}" style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.tag}}</a>
+              <span style="font-size: 11px; color: var(--muted)">{{p.note}}</span>
+            </div>
+          </sc-for>
+        </section>
+      </aside>
+    </main>
+  </div>
+  </sc-if>
+
+  <footer style="border-top: 1px solid var(--line); background: var(--surface)">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted)">
+      <span>© 2026 United Hockey League</span>
+      <span>Franchise records count only what a player did while with this team.</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    const readHash = () => { this.setState({ pick: (location.hash || '').slice(1) || null, book: undefined }); try { window.scrollTo({ top: 0 }); } catch (e) {} };
+    window.addEventListener('hashchange', readHash);
+    readHash();
+    fetch('history.json').then(r => r.json()).then(d => { this.data = d; this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
+  }
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const base = { mode: dark ? 'dark' : 'light', modeLabel: dark ? 'Light mode' : 'Dark mode', toggle: () => set({ dark: !dark }) };
+    const d = this.data;
+    if (!d || !window.UHL) return Object.assign(base, { loading: true, isDir: false, isTeam: false, loadingText: s.failed ? 'Team data could not be loaded. Refresh the page to try again.' : 'Loading franchises…' });
+    const L = window.UHL, U = L.prep(d);
+    const all = Object.values(U.teams);
+    const tally = (f, ph) => Object.values(f.seasons).reduce((t, e) => { const x = e[ph]; if (x) { t.w += x.w; t.l += x.l; t.otl += x.otl; t.gp += x.gp; } return t; }, { w: 0, l: 0, otl: 0, gp: 0 });
+    const sidsOf = (f) => Object.keys(f.seasons).sort((a, b) => L.order(a) - L.order(b));
+    const lgOf = (f) => Array.from(new Set(Object.values(f.seasons).map(e => e.league || 'NHL'))).join(' / ');
+    const f = s.pick ? U.teams[s.pick] : null;
+    const teamOpts = [{ v: '', label: 'All franchises', sel: !f }].concat(all.slice().sort((a, b) => (lgOf(a).includes('NHL') ? 0 : 1) - (lgOf(b).includes('NHL') ? 0 : 1) || a.name.localeCompare(b.name)).map(t => ({ v: t.id, label: t.name, sel: f && f.id === t.id })));
+    const nav = { teamOpts, pickTeam: (e) => { location.hash = e.target.value; }, goDir: (e) => { if (e && e.preventDefault) e.preventDefault(); location.hash = ''; set({ pick: null }); } };
+    if (!f) {
+      const dir = all.map(t => { const r = tally(t, 'R'); const ss = sidsOf(t); return { id: t.id, name: t.name, lg: lgOf(t), n: ss.length, rec: r.gp ? r.w + '-' + r.l + '-' + r.otl : ss.length + (ss.length === 1 ? ' season' : ' seasons'), sub: ss.map(L.short).join(', ') + (r.gp ? ' · ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') : '') }; })
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const dirGroups = [['NHL', 'NHL franchises'], ['AHL', 'AHL franchises']].map(([lg, title]) => { const teams = dir.filter(t => (t.lg.includes('NHL') ? 'NHL' : 'AHL') === lg); return { title, count: teams.length, teams }; }).filter(g => g.teams.length);
+      return Object.assign(base, nav, { loading: false, isDir: true, isTeam: false, dirGroups, dirLine: all.length + ' franchises across Seasons 1 to 8, NHL and AHL. Pick one to open its history and record book.' });
+    }
+    const sids = sidsOf(f);
+    const reg = tally(f, 'R'), po = tally(f, 'P');
+    const ownerOf = (sid) => (f.mgmt.find(m => m.sid === sid && /owner/i.test(m.role)) || f.mgmt.find(m => m.sid === sid) || null);
+    const seasonRows = sids.slice().reverse().map(sid => { const e = f.seasons[sid]; const R = e.R, Pp = e.P; const o = ownerOf(sid);
+      return { lg: e.league || 'NHL', season: L.longL(sid).replace(' AHL', ''), folded: !!e.folded, gp: R ? R.gp : '-', w: R ? R.w : '-', l: R ? R.l : '-', otl: R ? R.otl : '-', pts: R ? R.pts : '-', gf: R ? R.gf : '-', ga: R ? R.ga : '-',
+        finish: R ? (R.rank === 1 ? '1st overall' : R.rank + ' of ' + R.of) : '-', finFg: R && R.rank === 1 ? 'var(--warn)' : 'var(--text)', poFg: (f.awards || []).some(a => /^(Stanley|Calder) Cup$/.test(a.award) && a.sid === sid) ? 'var(--warn)' : 'var(--text)',
+        po: ((f.awards || []).some(a => /^(Stanley|Calder) Cup$/.test(a.award) && a.sid === sid) ? 'Won the ' + ((f.seasons[sid].league === 'AHL') ? 'Calder Cup' : 'Stanley Cup') : (Pp ? Pp.w + '-' + Pp.l : (R ? 'Missed or not recorded' : '-'))) + (Pp && (f.awards || []).some(a => /^(Stanley|Calder) Cup$/.test(a.award) && a.sid === sid) ? ' · ' + Pp.w + '-' + Pp.l : ''), owner: o ? o.tag : '-', ownerHref: o ? 'player.html#' + o.k : '#' + f.id }; });
+    const bestR = sids.map(sid => f.seasons[sid].R).filter(Boolean).sort((a, b) => a.rank - b.rank)[0];
+    const players = new Set(); sids.forEach(sid => { const t = f.seasons[sid].roster; if (t) t.roster.forEach(r => players.add(r[0])); });
+    const pct = reg.gp ? ((2 * reg.w + reg.otl) / (2 * reg.gp)).toFixed(3).replace(/^0/, '') : '-';
+    const tiles = [{ k: 'ALL TIME RECORD', v: reg.gp ? reg.w + '-' + reg.l + '-' + reg.otl : '-' }, { k: 'POINTS %', v: pct }, { k: 'PLAYOFF RECORD', v: po.gp ? po.w + '-' + po.l : '-' },
+      { k: 'CHAMPIONSHIPS', v: (f.awards || []).filter(a => /^(Stanley|Calder) Cup$/.test(a.award)).length }, { k: 'SEASONS', v: sids.length }, { k: 'PLAYERS ON RECORD', v: players.size }];
+    const badges = [];
+    const firsts = sids.filter(sid => f.seasons[sid].R && f.seasons[sid].R.rank === 1);
+    const cups = (f.awards || []).filter(a => /^(Stanley|Calder) Cup$/.test(a.award)).map(a => a.sid);
+    if (cups.length) badges.push({ label: cups.length + '× ' + ((f.awards || []).find(a => /^(Stanley|Calder) Cup$/.test(a.award)).award.toUpperCase()) + ' · ' + cups.map(L.short).join(', '), line: '#E8B84A', fg: '#E8B84A' });
+    if (firsts.length) badges.push({ label: firsts.length + '× REGULAR SEASON 1ST · ' + firsts.map(L.short).join(', '), line: '#E8B84A', fg: '#E8B84A' });
+    if (sids.some(sid => f.seasons[sid].folded)) badges.push({ label: 'FOLDED ' + sids.filter(sid => f.seasons[sid].folded).map(L.short).join(', '), line: '#F08A7E', fg: '#F08A7E' });
+    badges.push({ label: lgOf(f), line: '#2E4A73', fg: '#B9CCE2' });
+
+    // record book scoped to this franchise
+    const book = s.book || 'franchise';
+    const mine = U.lines.filter(x => x.team === f.name && x.ph === 'R');
+    const B = (rows, val, o) => L.board(U, rows, val, Object.assign({ n: 5 }, o || {}));
+    const card = (title, rows) => ({ title, rows: rows.map(r => Object.assign({ rankFg: r.n === 1 ? 'var(--warn)' : 'var(--muted)' }, r)), empty: rows.length === 0 });
+    let cards = [], bookNote = '';
+    if (book === 'franchise') {
+      const sk = L.sumBy(mine.filter(x => x.kind === 'S'), x => x.k), gk = L.sumBy(mine.filter(x => x.kind === 'G'), x => x.k);
+      const span = (r) => Object.keys(r.seasons).map(L.short).join(', ') + ' · ' + r.gp + ' GP';
+      bookNote = 'Franchise leaders: regular season totals while playing for the ' + f.name + '.';
+      cards = [card('POINTS', B(sk, r => r.pts, { sub: span })), card('GOALS', B(sk, r => r.g, { sub: span })), card('ASSISTS', B(sk, r => r.a, { sub: span })), card('GAMES PLAYED', B(L.sumBy(mine, x => x.k), r => r.gp, { sub: r => Object.keys(r.seasons).map(L.short).join(', ') })),
+        card('HITS', B(sk, r => r.hit, { sub: span })), card('GOALIE WINS', B(gk, r => r.w, { sub: span })), card('SHUTOUTS', B(gk, r => r.so, { sub: span })), card('SAVE PERCENTAGE · 20+ GP', B(gk, r => L.svp(r.sa, r.ga), { min: r => r.gp >= 20, fmt: L.fmtSv, sub: span }))];
+    } else if (book === 'season') {
+      const sk = L.sumBy(mine.filter(x => x.kind === 'S'), x => x.k + '|' + x.sid), gk = L.sumBy(mine.filter(x => x.kind === 'G'), x => x.k + '|' + x.sid);
+      const sub = (r) => L.longL(r.sid) + ' · ' + r.gp + ' GP';
+      bookNote = 'Best single seasons in a ' + f.name + ' uniform.';
+      cards = [card('POINTS', B(sk, r => r.pts, { sub })), card('GOALS', B(sk, r => r.g, { sub })), card('ASSISTS', B(sk, r => r.a, { sub })), card('HITS', B(sk, r => r.hit, { sub })),
+        card('PLUS / MINUS', B(sk, r => r.pm, { sub, fmt: v => (v > 0 ? '+' : '') + v })), card('GOALIE WINS', B(gk, r => r.w, { sub })), card('SAVE PERCENTAGE · 10+ GP', B(gk, r => L.svp(r.sa, r.ga), { min: r => r.gp >= 10, fmt: L.fmtSv, sub }))];
+    } else {
+      const gs = U.glines.filter(x => x.team === f.name && x.kind === 'S'), gg = U.glines.filter(x => x.team === f.name && x.kind === 'G');
+      const sub = (r) => L.short(r.sid) + ' · vs ' + r.opp + (r.ph === 'P' ? ' · playoffs' : '');
+      const G = (rows, val) => B(rows.map(x => Object.assign({ teams: [x.team] }, x)), val, { sub });
+      const games = []; d.seasons.forEach(se => (se.games || []).forEach(g => { if (g[6] !== 'FF' && (g[2] === f.name || g[4] === f.name)) games.push({ sid: se.id, g }); }));
+      const wins = games.map(x => { const me = x.g[2] === f.name; const a = me ? x.g[3] : x.g[5], b = me ? x.g[5] : x.g[3]; return { sid: x.sid, g: x.g, a, b, opp: me ? x.g[4] : x.g[2] }; });
+      const TG = (list, val) => list.slice().sort((p, q) => val(q) - val(p)).slice(0, 5).map((x, i) => ({ n: i + 1, name: x.a + '-' + x.b + ' vs ' + x.opp, href: 'history.html', sub: L.short(x.sid) + ' · ' + x.g[0], v: val(x), rankFg: i ? 'var(--muted)' : 'var(--warn)' }));
+      bookNote = 'Single game marks from the Season 6 and 7 game logs. Earlier seasons join in once their game data is added.';
+      cards = [card('GOALS IN A GAME', G(gs, r => r.g)), card('POINTS IN A GAME', G(gs, r => r.pts)), card('HITS IN A GAME', G(gs, r => r.hit)), card('SAVES IN A GAME', G(gg, r => r.sv)),
+        { title: 'BIGGEST WINS', rows: TG(wins.filter(x => x.a > x.b), x => x.a - x.b), empty: !wins.some(x => x.a > x.b) }, { title: 'MOST GOALS SCORED', rows: TG(wins, x => x.a), empty: !wins.length }];
+    }
+    const bookTabs = [['franchise', 'Franchise leaders'], ['season', 'Single season']].map(([k, label]) => ({ label, pressed: book === k ? 'true' : 'false', bg: book === k ? 'var(--accent)' : 'transparent', fg: book === k ? 'var(--accentInk)' : 'var(--muted)', pick: () => set({ book: k }) }));
+    const mgmtBy = {}; f.mgmt.forEach(m => (mgmtBy[m.sid] = mgmtBy[m.sid] || []).push(m));
+    const mgmt = Object.keys(mgmtBy).sort((a, b) => L.order(b) - L.order(a)).map(sid => ({ season: L.longL(sid).toUpperCase(), people: mgmtBy[sid].map(m => ({ role: m.role, tag: m.tag, href: 'player.html#' + m.k })) }));
+    const lastSid = sids.slice().reverse().find(sid => f.seasons[sid].roster);
+    const lr = lastSid ? f.seasons[lastSid].roster : null;
+    const money = (v) => v == null ? '' : '$' + (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
+    const words = f.name.split(' ');
+    return Object.assign(base, nav, {
+      loading: false, isDir: false, isTeam: true, name: f.name, abbr: words.length > 1 ? words.slice(-1)[0].slice(0, 3).toUpperCase() : f.name.slice(0, 3).toUpperCase(),
+      factLine: lgOf(f) + ' · ' + sids.map(L.short).join(', ') + ' · ' + sids.length + (sids.length === 1 ? ' season' : ' seasons'),
+      badges, tiles, seasonRows, cards, bookTabs, bookNote, mgmt, noMgmt: mgmt.length === 0,
+      lastRosterTitle: lastSid ? L.longL(lastSid) + ' roster' : 'Roster',
+      lastRoster: lr ? lr.roster.filter(r => r[3] !== 'T').concat(lr.roster.filter(r => r[3] === 'T')).map(r => ({ pos: r[2] || '-', tag: r[1], href: 'player.html#' + r[0], note: (r[3] === 'T' ? 'TC · ' : r[3] === 'I' ? 'IR · ' : '') + money(r[5]) })) : []
+    });
+  }
+}
+</script>
+</body>
+</html>

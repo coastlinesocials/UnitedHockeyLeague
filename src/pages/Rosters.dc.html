@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL Rosters</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08)}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06)}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl input::placeholder{color:var(--muted)}
+</style>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <header style="background: var(--surface); border-bottom: 1px solid var(--line)">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 52px; height: 52px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--line)"><img src="/_blob/2974fa283730fef68f60e935f6104bff" alt="UHL logo" style="width: 64px; height: 64px; object-fit: cover"></span>
+        <span style="display: flex; flex-direction: column; line-height: 1"><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: .04em">UHL</span><span style="font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase">United Hockey League</span></span>
+      </a>
+      <div role="group" aria-label="League" style="display: flex; padding: 4px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--line); gap: 2px">
+        <sc-for list="{{leagues}}" as="lg" hint-placeholder-count="3">
+          <button type="button" onClick="{{lg.pick}}" aria-pressed="{{lg.pressed}}" style="height: 36px; min-width: 56px; padding: 0 12px; border: none; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em; cursor: pointer; background: {{lg.bg}}; color: {{lg.fg}}">{{lg.label}}</button>
+        </sc-for>
+      </div>
+      <nav aria-label="Main" style="display: flex; gap: 20px; flex-wrap: wrap; font-weight: 500; font-size: 14px; flex: 1 1 auto">
+        <a href="Main.dc.html">Home</a><a href="Standings.dc.html">Standings</a><a href="#">Schedule</a><a href="#" style="color: var(--accent)">Rosters</a><a href="Team.dc.html">Teams</a><a href="Stats.dc.html">Stats</a><a href="#">Draft</a><a href="#">News</a>
+      </nav>
+      <button type="button" onClick="{{toggle}}" aria-label="Toggle light and dark mode" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>{{modeLabel}}
+      </button>
+    </div>
+  </header>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 32px 24px 56px; display: flex; flex-direction: column; gap: 24px">
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--accent)">{{leagueTag}}</span>
+        <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 52px; line-height: .95">League rosters</h1>
+        <p style="margin: 0; color: var(--muted); font-size: 15px">Every team's full roster and training camp, side by side.</p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+        <label style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); min-width: 240px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--muted)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search players</span>
+          <input type="text" placeholder="Search players or teams" style="border: none; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; flex: 1; min-width: 0">
+        </label>
+        <div role="group" aria-label="Position" style="display: flex; gap: 6px">
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--accent); background: var(--ice); color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">All</button>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">F</button>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">D</button>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">G</button>
+        </div>
+      </div>
+    </div>
+
+    <sc-if value="{{isCustom}}" hint-placeholder-val="{{ false }}">
+      <section style="background: var(--navy); color: #E8F1FB; border-radius: 18px; padding: 24px 28px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between">
+        <div style="display: flex; flex-direction: column; gap: 6px; max-width: 640px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">CUSTOM LEAGUE · STAFF EVENT</span>
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px; line-height: 1">Lower Mainland Showdown</span>
+          <span style="font-size: 14px; color: #B9CCE2; line-height: 1.5">A staff run tournament with its own team names and colors. Same rosters, stats and standings as the main leagues, kept separate from main league records.</span>
+        </div>
+        <a href="#" style="height: 46px; padding: 0 20px; border-radius: 10px; background: #5BB4F0; color: #06111F; display: flex; align-items: center; font-weight: 700">Event rules and schedule</a>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isFull}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <sc-for list="{{summary}}" as="s" hint-placeholder-count="4">
+            <div style="flex: 1 1 160px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: baseline; gap: 10px">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px; line-height: 1">{{s.val}}</span>
+              <span style="font-size: 12px; color: var(--muted); letter-spacing: .04em">{{s.label}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); align-items: center">
+          <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 2px 5px; border-radius: 4px; background: var(--accent); color: var(--accentInk); border: 1px solid var(--accent)">OWN</span>Owner</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--accent); color: var(--accent)">GM</span>General manager</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted)">AGM</span>Assistant GM</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 2px 5px; border-radius: 4px; border: 1px dashed var(--muted); color: var(--muted)">TC</span>Training camp invite</span>
+          <span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #E8A33D"></span>Open roster spot</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 14px; align-items: start">
+          <sc-for list="{{full}}" as="t" hint-placeholder-count="8">
+            <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden">
+              <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); border-top: 3px solid {{t.color}}">
+                <span data-logo="{{t.abbr}}" data-px="34" style="width: 34px; height: 34px; border-radius: 9px; background: {{t.color}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 14px"></span>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                  <a href="Team.dc.html" style="font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.name}}</a>
+                  <span style="font-size: 11px; color: var(--muted)">{{t.record}} · Cap {{t.capUsed}} / {{t.capMax}}</span>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px">
+                  <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; line-height: 1">{{t.size}}<span style="color: var(--muted); font-size: 13px">/17</span></span>
+                  <span style="font-size: 10px; color: var(--muted)">{{t.openLabel}}</span>
+                </div>
+              </div>
+              <sc-for list="{{t.groups}}" as="g" hint-placeholder-count="3">
+                <div>
+                  <div style="display: flex; justify-content: space-between; padding: 6px 14px; background: var(--surface2); font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--muted)"><span>{{g.name}}</span><span>{{g.count}}</span></div>
+                  <sc-for list="{{g.players}}" as="p" hint-placeholder-count="5">
+                    <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) 28px 52px; gap: 8px; align-items: center; padding: 5px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px">
+                      <span style="color: var(--muted); font-variant-numeric: tabular-nums; text-align: right">{{p.num}}</span>
+                      <span style="display: flex; align-items: center; gap: 6px; min-width: 0"><a href="Player.dc.html" style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</a><sc-if value="{{p.hasTag}}" hint-placeholder-val="{{ false }}"><span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 1px 4px; border-radius: 4px; flex-shrink: 0; background: {{p.tagBg}}; color: {{p.tagFg}}; border: 1px solid {{p.tagLine}}">{{p.tag}}</span></sc-if></span>
+                      <span style="font-size: 11px; font-weight: 700; color: var(--accent)">{{p.pos}}</span>
+                      <span style="font-size: 12px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums">{{p.cap}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-for>
+              <sc-if value="{{t.hasCamp}}" hint-placeholder-val="{{ true }}">
+                <div style="background: var(--ice)">
+                  <div style="display: flex; justify-content: space-between; padding: 6px 14px; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--accent)"><span>TRAINING CAMP</span><span>{{t.campCount}}</span></div>
+                  <sc-for list="{{t.camp}}" as="p" hint-placeholder-count="3">
+                    <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) 28px 52px; gap: 8px; align-items: center; padding: 5px 14px; border-bottom: 1px dashed var(--line); font-size: 12.5px; color: var(--muted)">
+                      <span style="font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 1px 0; border-radius: 4px; border: 1px dashed var(--muted); text-align: center">TC</span>
+                      <a href="Player.dc.html" style="font-weight: 500; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted)">{{p.name}}</a>
+                      <span style="font-size: 11px; font-weight: 700">{{p.pos}}</span>
+                      <span style="font-size: 12px; text-align: right; font-variant-numeric: tabular-nums">{{p.cap}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </section>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isCustom}}" hint-placeholder-val="{{ false }}">
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px">
+      <sc-for list="{{teams}}" as="t" hint-placeholder-count="8">
+        <article style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column">
+          <div style="height: 4px; background: {{t.color}}"></div>
+          <div style="padding: 18px 20px 14px; display: flex; align-items: center; gap: 14px">
+            <div data-logo="{{t.abbr}}" data-px="48" style="width: 48px; height: 48px; border-radius: 12px; background: {{t.color}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: .04em"></div>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <a href="Team.dc.html" style="font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.name}}</a>
+              <span style="font-size: 12px; color: var(--muted)">GM {{t.gm}} · {{t.record}}</span>
+            </div>
+            <span style="font-size: 12px; font-weight: 700; color: var(--muted)">{{t.size}}/9</span>
+          </div>
+
+          <div style="margin: 0 16px; padding: 14px; border-radius: 14px; background: var(--ice); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--muted)">STARTING SIX</span>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{t.fwd}}" as="p" hint-placeholder-count="3">
+                <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                  <span style="font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: .08em">{{p.pos}} · #{{p.num}}</span>
+                  <span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 16%">
+              <sc-for list="{{t.def}}" as="p" hint-placeholder-count="2">
+                <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                  <span style="font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: .08em">{{p.pos}} · #{{p.num}}</span>
+                  <span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display: flex; justify-content: center">
+              <div style="width: 34%; background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <span style="font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: .08em">G · #{{t.goalie.num}}</span>
+                <span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.goalie.name}}</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding: 14px 20px 6px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--muted)">RESERVES</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{t.res}}" as="p" hint-placeholder-count="3">
+                <span style="font-size: 12px; padding: 5px 9px; border-radius: 8px; background: var(--surface2)"><strong style="color: var(--accent); font-weight: 700">{{p.pos}}</strong> {{p.name}}</span>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="padding: 12px 20px 18px; margin-top: auto; display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--muted)"><span>Cap used</span><span>{{t.capText}}</span></div>
+            <div style="height: 6px; border-radius: 99px; background: var(--surface2); overflow: hidden"><div style="height: 6px; width: {{t.cap}}%; background: var(--accent); border-radius: 99px"></div></div>
+            <a href="Team.dc.html" style="margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--accent)">View team page</a>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+    </sc-if>
+  </main>
+
+  <footer style="border-top: 1px solid var(--line); background: var(--surface)">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted)">
+      <span>© 2026 United Hockey League</span>
+      <span>Not affiliated with EA Sports or the NHL. Sample data shown for layout.</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":2280}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const league = s.league || 'nhl';
+    const sets = {
+      nhl: [
+        ['Vancouver Canucks', 'VAN', '#00843D'], ['Edmonton Oilers', 'EDM', '#D2541B'], ['Calgary Flames', 'CGY', '#C8102E'], ['Seattle Kraken', 'SEA', '#0E7C86'],
+        ['Toronto Maple Leafs', 'TOR', '#00205B'], ['Montreal Canadiens', 'MTL', '#AF1E2D'], ['Boston Bruins', 'BOS', '#8A6D1F'], ['Colorado Avalanche', 'COL', '#6F263D']
+      ],
+      ahl: [
+        ['Abbotsford Canucks', 'ABB', '#00843D'], ['Bakersfield Condors', 'BAK', '#C4511B'], ['Calgary Wranglers', 'CGY', '#B01E2E'], ['Coachella Valley', 'CV', '#0E7C86'],
+        ['Toronto Marlies', 'TOR', '#00205B'], ['Laval Rocket', 'LAV', '#9E1B32'], ['Hershey Bears', 'HER', '#6B4A2B'], ['Hartford Wolf Pack', 'HFD', '#2D5D8A']
+      ],
+      custom: [
+        ['Richmond Riptide', 'RIC', '#0F6E9E'], ['Burnaby Blizzard', 'BBY', '#3D5A80'], ['North Shore Nighthawks', 'NSN', '#2B2D42'], ['Surrey Sentinels', 'SUR', '#8C2F39'],
+        ['Delta Dragons', 'DEL', '#2E7D4F'], ['Langley Lumberjacks', 'LAN', '#7A4E2D'], ['Coquitlam Cobras', 'COQ', '#5B3E96'], ['Lions Gate Lynx', 'LGL', '#B8641A']
+      ]
+    };
+    const tags = ['SnipeCity_19','WristerWes','DangleDan88','BlueLineBen','HipCheckHank','BrickWall_31','GrinderGabe','PointShotPat','GlovesideGus',
+      'TopShelfTony','DishMaster22','Saucer_Pass','OneTimerOli','ForecheckFinn','SlotMachine7','CrossbarCal','BackhandBo','IcedOutIvan',
+      'FiveHoleFred','PokeCheckPete','BreakawayBree','TapeToTape','DeflectDev','HatTrickHal','ZoneEntryZed','RinkRat_44','GoalLightGio',
+      'LowSlotLuca','CycleKingKai','BoardBattleBo','StickhandleSam','PowerPlayPax','FaceoffFitz','LeftWingLeo','ShotBlockerShay','MitsMarty'];
+    const nums = [19,9,88,4,44,31,14,2,35,91,22,17,11,27,7,8,12,30,3,77,23,10,55,1];
+    const records = ['9-2-1','8-3-1','7-3-2','7-4-1','6-5-1','5-6-1','4-7-1','2-9-1'];
+    const caps = [92,88,81,95,74,69,86,78];
+    const sizes = [9,9,8,9,9,7,9,8];
+    const at = (i, k) => ({ name: tags[(i * 7 + k) % tags.length], num: nums[(i * 5 + k) % nums.length] });
+    const teams = sets[league].map((t, i) => ({
+      name: t[0], abbr: t[1], color: t[2], gm: ['WristerWes', 'Hxrlan', 'TopShelfTony', 'IcedOutIvan', 'BlueLineBen', 'DekeDaddy', 'PokeCheckPete', 'SlotMachine7'][i % 8], record: records[i], cap: caps[i], capText: '$' + (caps[i] * 0.7).toFixed(1) + 'M of $70M', size: sizes[i],
+      fwd: [{ pos: 'LW', ...at(i, 0) }, { pos: 'C', ...at(i, 1) }, { pos: 'RW', ...at(i, 2) }],
+      def: [{ pos: 'LD', ...at(i, 3) }, { pos: 'RD', ...at(i, 4) }],
+      goalie: at(i, 5),
+      res: [{ pos: 'F', ...at(i, 6) }, { pos: 'D', ...at(i, 7) }, { pos: 'G', ...at(i, 8) }].slice(0, sizes[i] - 6)
+    }));
+    const fullSizes = [17, 16, 15, 17, 14, 16, 13, 12];
+    const campSizes = [4, 2, 5, 3, 6, 0, 3, 4];
+    const terms = ['3 SZN', '2 SZN', '1 SZN', '2 SZN', 'ELC', '1 SZN', '3 SZN', 'ELC'];
+    const fpos = ['C', 'LW', 'RW'];
+    const dpos = ['LD', 'RD'];
+    const capVals = [8.5, 6.2, 5.0, 4.4, 3.8, 3.1, 2.6, 2.0, 1.5, 1.1, 0.9, 0.8, 4.0, 2.3];
+    const campVals = [0.9, 0.8, 1.2, 0.75, 1.0, 0.85];
+    const money = (v) => '$' + v.toFixed(1) + 'M';
+    const roleStyle = {
+      OWN: { tagBg: 'var(--accent)', tagFg: 'var(--accentInk)', tagLine: 'var(--accent)' },
+      GM: { tagBg: 'transparent', tagFg: 'var(--accent)', tagLine: 'var(--accent)' },
+      AGM: { tagBg: 'transparent', tagFg: 'var(--muted)', tagLine: 'var(--line)' }
+    };
+    const role = (tag) => tag ? { hasTag: true, tag, ...roleStyle[tag] } : { hasTag: false, tag: '', tagBg: '', tagFg: '', tagLine: '' };
+    const pl = (i, k) => {
+      const v = capVals[(i * 5 + k) % capVals.length];
+      return { name: tags[(i * 11 + k) % tags.length], num: nums[(i * 3 + k) % nums.length], capNum: v, cap: money(v) };
+    };
+    const full = sets[league].map((t, i) => {
+      const size = fullSizes[i];
+      const g = 2;
+      const d = Math.round(size * 0.33);
+      const f = size - d - g;
+      let k = 0;
+      const fw = Array.from({ length: f }, (_, j) => ({ ...pl(i, k++), pos: fpos[j % 3], ...role(j === 0 ? 'OWN' : j === 2 ? 'AGM' : '') }));
+      const df = Array.from({ length: d }, (_, j) => ({ ...pl(i, k++), pos: dpos[j % 2], ...role(j === 0 ? 'GM' : '') }));
+      const gl = Array.from({ length: g }, () => ({ ...pl(i, k++), pos: 'G', ...role('') }));
+      const camp = Array.from({ length: campSizes[i] }, (_, j) => ({ name: tags[(i * 11 + k++ + 3) % tags.length], pos: ['C', 'LD', 'RW', 'G', 'RD', 'LW'][j % 6], cap: money(campVals[(i + j) % campVals.length]) }));
+      const open = 17 - size;
+      const used = [...fw, ...df, ...gl].reduce((a, p) => a + p.capNum, 0);
+      return {
+        name: t[0], abbr: t[1], color: t[2], record: records[i], size,
+        capUsed: money(used), capMax: '$70.0M',
+        openLabel: open > 0 ? open + ' open' : 'Full',
+        groups: [
+          { name: 'FORWARDS', count: f, players: fw },
+          { name: 'DEFENSE', count: d, players: df },
+          { name: 'GOALIES', count: g, players: gl }
+        ],
+        hasCamp: camp.length > 0, campCount: camp.length + ' invited', camp
+      };
+    });
+    const rostered = fullSizes.reduce((a, b) => a + b, 0);
+    const inCamp = campSizes.reduce((a, b) => a + b, 0);
+    const labels = { nhl: 'UHL · NHL · SEASON 1', ahl: 'UHL · AHL · SEASON 1', custom: 'UHL · CUSTOM LEAGUE' };
+    return {
+      mode: dark ? 'dark' : 'light',
+      modeLabel: dark ? 'Light mode' : 'Dark mode',
+      toggle: () => this.setState({ dark: !dark }),
+      leagueTag: labels[league],
+      isCustom: league === 'custom',
+      isFull: league !== 'custom',
+      full,
+      summary: [
+        { val: 8, label: 'TEAMS' },
+        { val: rostered, label: 'ROSTERED' },
+        { val: inCamp, label: 'IN TRAINING CAMP' },
+        { val: 8 * 17 - rostered, label: 'OPEN SPOTS' }
+      ],
+      leagues: [['nhl', 'NHL'], ['ahl', 'AHL'], ['custom', 'Custom']].map(([id, label]) => ({
+        label, pressed: league === id ? 'true' : 'false',
+        bg: league === id ? 'var(--accent)' : 'transparent',
+        fg: league === id ? 'var(--accentInk)' : 'var(--muted)',
+        pick: () => this.setState({ league: id })
+      })),
+      teams
+    };
+  }
+}
+</script>
+</body>
+</html>

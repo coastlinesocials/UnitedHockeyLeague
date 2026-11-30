@@ -1,0 +1,71 @@
+<style>
+/* live site: season bar, header login, page apps (My account, Staff panel) */
+:root{--ua-good:#17824F;--ua-bad:#B4382B;--ua-discord:#5865F2}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ua-good:#5DD39E;--ua-bad:#F08A7E}}
+:root[data-theme="dark"]{--ua-good:#5DD39E;--ua-bad:#F08A7E}
+a.uhl-live-bar{display:flex;align-items:center;justify-content:center;gap:6px 12px;min-height:40px;box-sizing:border-box;padding:calc(6px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px));background:#071528;color:#E8F1FB;text-decoration:none;font:600 13px/1.3 Inter,system-ui,sans-serif;flex-wrap:wrap;text-align:center}
+a.uhl-live-bar b{display:inline-block;font:800 12px/1 'Barlow Condensed',sans-serif;letter-spacing:.14em;color:#071528;background:#5BB4F0;padding:4px 8px;border-radius:6px}
+a.uhl-live-bar em{font-style:normal;font-weight:800;color:#8EC9F2}
+a.uhl-live-bar:hover em{color:#FFFFFF}
+a.uhl-live-bar i{font-style:normal}
+@media (max-width:560px){a.uhl-live-bar i{display:none}}
+.uhl-me.uhl-login{background:var(--ua-discord);color:#FFFFFF;border-color:transparent}
+.uhl-me.uhl-login:hover{background:#4752C4;color:#FFFFFF}
+.uhl-me .uhl-av{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.uhl-me span{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:560px){.uhl-me span{max-width:84px}}
+
+.ua{max-width:980px;margin:0 auto;padding:4px max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:20px;font:15px/1.5 Inter,system-ui,sans-serif;color:var(--uhl-ink)}
+.ua:empty{display:none}
+.ua h2{margin:0;font:800 28px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.ua-card{background:var(--uhl-menu);border:1px solid var(--uhl-line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:20px;box-shadow:var(--uhl-shadow);min-width:0}
+.ua-head{display:flex;flex-direction:column;gap:6px}
+.ua-sub{margin:0;color:var(--uhl-muted);font-size:14px}
+.ua-fine{font-size:12.5px;color:var(--uhl-muted)}
+.ua-btn{height:46px;padding:0 20px;border-radius:12px;border:none;background:var(--uhl-accent);color:var(--uhl-accent-ink);font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.ua-btn:disabled{opacity:.6;cursor:progress}
+.ua-btn.ghost{background:transparent;color:var(--uhl-ink);border:1px solid var(--uhl-line)}
+.ua-btn.ua-discord{background:var(--ua-discord);color:#FFFFFF;height:54px;font-size:16px;padding:0 24px}
+.ua-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ua-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ua-field>label,.ua-lbl{font-size:13px;font-weight:700}
+.ua-hint{font-size:12.5px;color:var(--uhl-muted)}
+.ua input[type=text],.ua select,.ua textarea{width:100%;box-sizing:border-box;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-soft);color:var(--uhl-ink);font:inherit}
+.ua textarea{height:90px;padding:12px 14px;resize:vertical}
+.ua-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px}
+.ua-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ua-chip{position:relative}
+.ua-chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.ua-chip span{display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--uhl-line);background:var(--uhl-soft);font-weight:700;font-size:14px;user-select:none}
+.ua-chip.pos span{font:800 19px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em}
+.ua-chip input:checked+span{background:var(--uhl-accent);border-color:var(--uhl-accent);color:var(--uhl-accent-ink)}
+.ua-chip input:disabled+span{opacity:.35}
+.ua-chip input:focus-visible+span,.ua-btn:focus-visible{outline:3px solid rgba(91,180,240,.5);outline-offset:2px}
+.ua-check{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:var(--uhl-soft);cursor:pointer}
+.ua-check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--uhl-accent);flex-shrink:0}
+.ua-note{padding:14px 16px;border-radius:12px;font-size:14px;border:1px solid var(--uhl-line);background:var(--uhl-soft)}
+.ua-note.bad{color:var(--ua-bad);border-color:currentColor}
+.ua-status{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ua-badge{font-size:11px;font-weight:800;letter-spacing:.1em;padding:6px 10px;border-radius:8px;background:var(--uhl-soft);color:var(--ua-good)}
+.ua-badge.off{color:var(--uhl-muted)}
+.ua-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.ua-tile{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:var(--uhl-soft)}
+.ua-tile b{font:800 28px/1 'Barlow Condensed',sans-serif}
+.ua-tile span{font-size:12px;color:var(--uhl-muted);font-weight:600}
+.ua-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ua-filters input[type=text]{flex:1 1 220px;width:auto}
+.ua-filters select{width:auto;flex:0 1 auto}
+.ua-inline{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:600}
+.ua-tablewrap{overflow-x:auto;margin:0 -8px}
+.ua-table{border-collapse:collapse;width:100%;font-size:13.5px}
+.ua-table th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--uhl-muted);font-weight:700;text-align:left;padding:9px 8px;border-bottom:1px solid var(--uhl-line);white-space:nowrap}
+.ua-table td{padding:10px 8px;border-bottom:1px solid var(--uhl-line);white-space:nowrap;vertical-align:middle}
+.ua-table select{height:34px;padding:0 8px;font-size:13px;width:auto}
+.ua-who{display:flex;gap:10px;align-items:center}
+.ua-who img,.ua-who i{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--uhl-soft);flex-shrink:0}
+.ua-who span{display:flex;flex-direction:column;min-width:0}
+.ua-who small{font-size:12px;color:var(--uhl-muted)}
+.ua-who .ua-notes{max-width:240px;overflow:hidden;text-overflow:ellipsis;font-style:italic}
+.ua-pos{font:800 16px/1 'Barlow Condensed',sans-serif;color:var(--uhl-accent)}
+.ua-flag{color:var(--ua-bad);font-weight:700}
+</style>

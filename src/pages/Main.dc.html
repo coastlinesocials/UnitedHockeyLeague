@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--good:#5DD39E;--bad:#F08A7E}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--good:#17824F;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:right;padding:10px 12px;border-bottom:1px solid var(--line)}
+.uhl th:first-child,.uhl td:first-child{text-align:left}
+.uhl td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.uhl tr:last-child td{border-bottom:none}
+.uhl .gn{background:linear-gradient(160deg,#0B1F3A 0%,#0E2A4F 60%,#123764 100%);color:#E8F1FB;border-radius:20px;padding:26px clamp(16px,3vw,32px) 22px;display:flex;flex-direction:column;gap:20px;position:relative;overflow:hidden}
+.uhl .gn::after{content:"";position:absolute;right:-120px;top:-160px;width:420px;height:420px;border-radius:50%;border:60px solid rgba(91,180,240,.06);pointer-events:none}
+.uhl .gn-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;position:relative;z-index:1}
+.uhl .gn-kick{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.14em;color:#8EC9F2}
+.uhl .gn-dot{width:8px;height:8px;border-radius:50%;background:#F08A7E;box-shadow:0 0 0 4px rgba(240,138,126,.18)}
+.uhl .gn-title{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(34px,5vw,48px);line-height:1;letter-spacing:.01em}
+.uhl .gn-btn{height:40px;padding:0 16px;border-radius:10px;background:#5BB4F0;color:#06111F;display:inline-flex;align-items:center;font-weight:700;font-size:13px}
+.uhl .gn-btn.ghost{background:transparent;color:#E8F1FB;border:1px solid #2E4A73}
+.uhl .gn-btn.ghost2{background:transparent;color:var(--text);border:1px solid var(--line)}
+.uhl .gn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:12px;position:relative;z-index:1}
+.uhl .gn-card{background:rgba(255,255,255,.05);border:1px solid rgba(142,201,242,.18);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;transition:border-color .15s,transform .15s}
+.uhl .gn-card:hover{border-color:#5BB4F0;transform:translateY(-2px)}
+.uhl .gn-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.uhl .gn-time{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:19px;color:#FFFFFF;white-space:nowrap}
+.uhl .gn-pill{font-size:10px;font-weight:800;letter-spacing:.08em;padding:4px 8px;border-radius:6px;border:1px solid;white-space:nowrap}
+.uhl .gn-card .gn-pill{background:rgba(6,17,31,.4)}
+.uhl .gn-team{display:flex;align-items:center;gap:12px;color:#E8F1FB;min-width:0}
+.uhl .gn-tn{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.uhl .gn-tn strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uhl .gn-tn span{font-size:12px;color:#93A9C4}
+.uhl .gn-foot{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;color:#93A9C4;border-top:1px solid rgba(142,201,242,.14);padding-top:10px}
+.uhl .gn-foot a{color:#8EC9F2;font-weight:700}
+.uhl .gn-last{display:flex;gap:10px;align-items:center;overflow-x:auto;position:relative;z-index:1;padding-bottom:2px}
+.uhl .gn-lastl{font-size:10px;font-weight:800;letter-spacing:.14em;color:#8EC9F2;white-space:nowrap}
+.uhl .gn-fin{display:grid;grid-template-columns:auto auto;column-gap:12px;row-gap:2px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(142,201,242,.12);color:#E8F1FB;font-size:12px;white-space:nowrap}
+.uhl .gn-fr{display:inline-flex;align-items:center;gap:6px;grid-column:1}
+.uhl .gn-fr b{margin-left:auto;padding-left:8px}
+.uhl .gn-fin em{grid-column:2;grid-row:1 / span 2;font-style:normal;font-size:10px;font-weight:800;color:#8EC9F2;letter-spacing:.06em}
+.uhl .gn-news{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 20px}
+</style>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+
+  <header style="background: var(--surface); border-bottom: 1px solid var(--line)">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap">
+      <a href="#" style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 52px; height: 52px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--line)"><img src="/_blob/2974fa283730fef68f60e935f6104bff" alt="UHL logo" style="width: 64px; height: 64px; object-fit: cover"></span>
+        <span style="display: flex; flex-direction: column; line-height: 1"><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: .04em">UHL</span><span style="font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase">United Hockey League</span></span>
+      </a>
+      <div role="group" aria-label="League" style="display: flex; padding: 4px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--line); gap: 2px">
+        <a href="#" aria-current="page" style="height: 36px; min-width: 56px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accentInk)">NHL</a>
+        <a href="#" style="height: 36px; min-width: 56px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: var(--muted)">AHL</a>
+        <a href="Rosters.dc.html" style="height: 36px; min-width: 56px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: var(--muted)">Custom</a>
+      </div>
+      <nav aria-label="Main" style="display: flex; gap: 20px; flex-wrap: wrap; font-weight: 500; font-size: 14px; flex: 1 1 auto">
+        <a href="#" style="color: var(--accent)">Home</a><a href="Standings.dc.html">Standings</a><a href="#">Schedule</a><a href="Rosters.dc.html">Rosters</a><a href="Team.dc.html">Teams</a><a href="Stats.dc.html">Stats</a><a href="#">Draft</a><a href="#">News</a>
+      </nav>
+      <div style="display: flex; gap: 10px; align-items: center">
+        <button type="button" onClick="{{toggle}}" aria-label="Toggle light and dark mode" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>{{modeLabel}}
+        </button>
+        <a href="#" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); display: flex; align-items: center; font-size: 13px; font-weight: 600">Log in</a>
+        <a href="#" style="height: 40px; padding: 0 16px; border-radius: 10px; background: var(--accent); color: var(--accentInk); display: flex; align-items: center; font-size: 13px; font-weight: 700">Sign up</a>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 48px; display: flex; flex-direction: column; gap: 24px">
+
+    <section class="gn" aria-labelledby="gn-h">
+      <div class="gn-head">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span class="gn-kick"><span class="gn-dot"></span>{{gnKick}}</span>
+          <h1 id="gn-h" class="gn-title">{{gnTitle}}</h1>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <a href="Matchups.dc.html" class="gn-btn">Matchup previews</a>
+          <a href="schedule.html" class="gn-btn ghost">Full schedule</a>
+        </div>
+      </div>
+      <div class="gn-grid">
+        <sc-for list="{{tonight}}" as="g" hint-placeholder-count="3">
+          <article class="gn-card">
+            <div class="gn-top"><span class="gn-time">{{g.time}}</span><span class="gn-pill" style="color: {{g.stFg}}; border-color: {{g.stFg}}">{{g.state}}</span></div>
+            <a href="team.html#{{g.awayId}}" class="gn-team" data-nologo="1"><span data-logo="{{g.away}}" data-px="44"></span><span class="gn-tn"><strong>{{g.away}}</strong><span>{{g.awayRec}} · away</span></span></a>
+            <a href="team.html#{{g.homeId}}" class="gn-team" data-nologo="1"><span data-logo="{{g.home}}" data-px="44"></span><span class="gn-tn"><strong>{{g.home}}</strong><span>{{g.homeRec}} · home</span></span></a>
+            <div class="gn-foot"><span>{{g.note}}</span><span style="display: flex; gap: 12px"><a href="game.html">Preview</a><sc-if value="{{g.live}}" hint-placeholder-val="{{ false }}"><a href="#">Watch</a></sc-if></span></div>
+          </article>
+        </sc-for>
+      </div>
+      <div class="gn-last">
+        <span class="gn-lastl">{{lastLabel}}</span>
+        <sc-for list="{{finals}}" as="f" hint-placeholder-count="4">
+          <a href="game.html" class="gn-fin" data-nologo="1"><span class="gn-fr" style="font-weight: {{f.aw}}"><span data-logo="{{f.away}}" data-px="18"></span>{{f.away}} <b>{{f.as}}</b></span><span class="gn-fr" style="font-weight: {{f.hw}}"><span data-logo="{{f.home}}" data-px="18"></span>{{f.home}} <b>{{f.hs}}</b></span><em>{{f.st}}</em></a>
+        </sc-for>
+      </div>
+    </section>
+
+    <section class="gn-news">
+      <span style="align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .14em; background: var(--accent); color: var(--accentInk); padding: 5px 10px; border-radius: 6px">LEAGUE OFFICE</span>
+      <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><strong style="font-size: 17px">The UHL is back. Season 9 signups are open.</strong><span style="font-size: 14px; color: var(--muted)">Register as a skater or goalie and set your primary and secondary positions.</span></div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap"><a href="Account.dc.html" class="gn-btn">Sign up</a><a href="rules.html" class="gn-btn ghost2">Read the rules</a></div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px">
+      <section style="flex: 999 1 560px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px">
+          <div style="display: flex; align-items: baseline; gap: 10px"><h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; letter-spacing: .04em; text-transform: uppercase">Standings</h2><span style="font-size: 12px; color: var(--muted)">{{lgSub}}</span></div>
+          <a href="standings.html" style="font-size: 13px; font-weight: 600; color: var(--accent)">Full standings</a>
+        </div>
+        <div style="overflow-x: auto">
+          <table>
+            <thead><tr><th>Team</th><th>GP</th><th>W</th><th>L</th><th>OTL</th><th>PTS</th><th>GF</th><th>GA</th><th>Streak</th></tr></thead>
+            <tbody>
+              <sc-for list="{{standings}}" as="r" hint-placeholder-count="8">
+                <tr><td><span style="color: var(--muted); display: inline-block; width: 22px">{{r.rank}}</span><a href="Team.dc.html" style="font-weight: 600">{{r.team}}</a></td><td>{{r.gp}}</td><td>{{r.w}}</td><td>{{r.l}}</td><td>{{r.otl}}</td><td style="font-weight: 700">{{r.pts}}</td><td>{{r.gf}}</td><td>{{r.ga}}</td><td>{{r.strk}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section style="flex: 1 1 320px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; letter-spacing: .04em; text-transform: uppercase">{{lgShort}} leaders</h2><a href="Stats.dc.html" style="font-size: 13px; font-weight: 600; color: var(--accent)">All stats</a></div>
+        <sc-for list="{{leaders}}" as="l" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line)">
+            <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: var(--accent)">{{l.initials}}</div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted)">{{l.cat}}</span><span style="font-weight: 600">{{l.player}}</span><span style="font-size: 12px; color: var(--muted)">{{l.team}}</span></div>
+            <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px">{{l.val}}</div>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px">
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; letter-spacing: .04em; text-transform: uppercase">Transactions</h2>
+        <sc-for list="{{moves}}" as="m" hint-placeholder-count="4">
+          <div style="display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line)">
+            <span style="font-size: 10px; font-weight: 700; letter-spacing: .1em; padding: 4px 8px; border-radius: 6px; background: var(--surface2); color: var(--accent); white-space: nowrap">{{m.type}}</span>
+            <div style="font-size: 14px; line-height: 1.4; flex: 1">{{m.text}}<div style="font-size: 12px; color: var(--muted); margin-top: 2px">{{m.when}}</div></div>
+          </div>
+        </sc-for>
+      </section>
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; letter-spacing: .04em; text-transform: uppercase">On the glass</h2><span style="font-size: 11px; font-weight: 700; color: var(--bad); display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--bad)"></span>LIVE</span></div>
+        <div style="aspect-ratio: 16 / 9; border-radius: 12px; background: var(--navy); display: flex; align-items: center; justify-content: center; color: #8EC9F2; font-size: 13px"><span style="display: flex; flex-direction: column; align-items: center; gap: 8px"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg><span>Game of the night streams here, live from Twitch</span></span></div>
+        <div style="font-size: 14px; font-weight: 600">Featured stream of the night</div>
+        <div style="font-size: 13px; color: var(--muted)">Teams and players can link their Twitch channels; whoever is live shows here.</div>
+      </section>
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; letter-spacing: .04em; text-transform: uppercase">Latest news</h2>
+        <sc-for list="{{news}}" as="n" hint-placeholder-count="3">
+          <a href="#" style="display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line)"><span style="font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 600">{{n.tag}}</span><span style="font-weight: 600; line-height: 1.35">{{n.title}}</span></a>
+        </sc-for>
+      </section>
+    </div>
+  </main>
+
+  <footer style="border-top: 1px solid var(--line); background: var(--surface)">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted)">
+      <span>© 2026 United Hockey League</span>
+      <span>Not affiliated with EA Sports or the NHL. Sample data shown for layout.</span>
+      <span style="display: flex; gap: 16px"><a href="#">Discord</a><a href="#">X</a><a href="#">Twitch</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1880}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    let g0 = 'nhl'; try { g0 = localStorage.getItem('uhl-league') || 'nhl'; } catch (e) {}
+    const lg = { nhl: 'NHL', ahl: 'AHL', evt: 'LMS' }[g0] || 'NHL';
+    const st = (rank, team, w, l, otl, gf, ga, strk) => ({ rank, team, gp: w + l + otl, w, l, otl, pts: w * 2 + otl, gf, ga, strk });
+    const data = {
+      NHL: { sub: 'Week 4 of 7', standings: [
+        st(1, 'Vancouver Canucks', 9, 2, 1, 48, 27, 'W4'), st(2, 'Edmonton Oilers', 8, 3, 1, 44, 31, 'L1'), st(3, 'Calgary Flames', 7, 3, 2, 41, 33, 'W2'), st(4, 'Seattle Kraken', 7, 4, 1, 39, 34, 'W1'),
+        st(5, 'Toronto Maple Leafs', 6, 5, 1, 36, 37, 'L2'), st(6, 'Montreal Canadiens', 5, 6, 1, 35, 40, 'W1'), st(7, 'Boston Bruins', 4, 7, 1, 29, 42, 'L3'), st(8, 'Colorado Avalanche', 2, 9, 1, 24, 52, 'L5')],
+        leaders: [
+          { cat: 'Points', player: 'SnipeCity_19', team: 'Vancouver', val: 27, initials: 'SC' }, { cat: 'Goals', player: 'TopShelfTony', team: 'Edmonton', val: 14, initials: 'TT' },
+          { cat: 'Assists', player: 'DishMaster22', team: 'Calgary', val: 18, initials: 'DM' }, { cat: 'Save %', player: 'BrickWall_31', team: 'Vancouver', val: '.912', initials: 'BW' }] },
+      AHL: { sub: 'Week 3 of 7', standings: [
+        st(1, 'Hershey Bears', 7, 1, 1, 38, 20, 'W5'), st(2, 'Abbotsford Canucks', 6, 2, 1, 33, 24, 'W2'), st(3, 'Toronto Marlies', 5, 3, 1, 30, 27, 'L1'), st(4, 'Calgary Wranglers', 5, 4, 0, 29, 28, 'W1'),
+        st(5, 'Laval Rocket', 4, 4, 1, 27, 29, 'L2'), st(6, 'Hartford Wolf Pack', 3, 5, 1, 24, 31, 'W1'), st(7, 'Coachella Valley', 3, 6, 0, 22, 30, 'L1'), st(8, 'Bakersfield Condors', 1, 7, 1, 18, 37, 'L4')],
+        leaders: [
+          { cat: 'Points', player: 'ZoneEntryZed', team: 'Hershey', val: 19, initials: 'ZZ' }, { cat: 'Goals', player: 'LowSlotLuca', team: 'Abbotsford', val: 11, initials: 'LL' },
+          { cat: 'Assists', player: 'CycleKingKai', team: 'Hershey', val: 12, initials: 'CK' }, { cat: 'Save %', player: 'MitsMarty', team: 'Toronto', val: '.905', initials: 'MM' }] },
+      LMS: { sub: 'Custom · Week 2 of 6', standings: [
+        st(1, 'Richmond Riptide', 5, 0, 1, 26, 11, 'W5'), st(2, 'Burnaby Blizzard', 4, 2, 0, 21, 15, 'W1'), st(3, 'Lions Gate Lynx', 3, 2, 1, 19, 17, 'L1'), st(4, 'North Shore Nighthawks', 3, 3, 0, 18, 18, 'W2'),
+        st(5, 'Delta Dragons', 2, 3, 1, 15, 19, 'L2'), st(6, 'Surrey Sentinels', 1, 5, 0, 11, 24, 'L4')],
+        leaders: [
+          { cat: 'Points', player: 'BreakawayBree', team: 'Richmond', val: 14, initials: 'BB' }, { cat: 'Goals', player: 'PowerPlayPax', team: 'Burnaby', val: 8, initials: 'PP' },
+          { cat: 'Assists', player: 'FaceoffFitz', team: 'Richmond', val: 9, initials: 'FF' }, { cat: 'Save %', player: 'GoalLightGio', team: 'Lions Gate', val: '.921', initials: 'GG' }] }
+    };
+    const names = { NHL: 'NHL', AHL: 'AHL', LMS: 'Showdown' };
+    const rec = {}; Object.values(data).forEach(d => d.standings.forEach(r => { rec[r.team] = r.w + '-' + r.l + '-' + r.otl; }));
+    const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const G = (time, away, home, state, note, live) => ({ time, away, home, awayId: slug(away), homeId: slug(home), awayRec: rec[away] || '', homeRec: rec[home] || '', state, note, live: !!live,
+      stFg: state === 'LIVE' ? 'var(--bad)' : state === 'LINEUPS IN' ? 'var(--good)' : 'var(--muted)' });
+    const nights = {
+      NHL: [G('10:30 PM', 'Edmonton Oilers', 'Vancouver Canucks', 'LIVE', 'Period 2 · 2 to 1 EDM', true), G('10:30 PM', 'Toronto Maple Leafs', 'Boston Bruins', 'LIVE', 'Period 1 · 0 to 0', true), G('10:30 PM', 'Calgary Flames', 'Seattle Kraken', 'LIVE', 'Period 2 · 1 to 1', true), G('10:30 PM', 'Colorado Avalanche', 'Montreal Canadiens', 'LINEUPS IN', 'Puck drop shortly'),
+        G('11:00 PM', 'Seattle Kraken', 'Vancouver Canucks', 'LINEUPS IN', 'Both lineups confirmed'), G('11:00 PM', 'Montreal Canadiens', 'Edmonton Oilers', 'SCHEDULED', 'Lineups lock at puck drop'), G('11:00 PM', 'Boston Bruins', 'Calgary Flames', 'SCHEDULED', 'Lineups lock at puck drop'), G('11:00 PM', 'Toronto Maple Leafs', 'Colorado Avalanche', 'SCHEDULED', 'Lineups lock at puck drop')],
+      AHL: [G('10:30 PM', 'Bakersfield Condors', 'Hershey Bears', 'LIVE', 'Period 1 · 1 to 0 HER', true), G('10:30 PM', 'Calgary Wranglers', 'Abbotsford Canucks', 'LINEUPS IN', 'Puck drop shortly'), G('10:30 PM', 'Laval Rocket', 'Toronto Marlies', 'LINEUPS IN', 'Puck drop shortly'),
+        G('11:00 PM', 'Hershey Bears', 'Calgary Wranglers', 'SCHEDULED', 'Lineups lock at puck drop'), G('11:00 PM', 'Toronto Marlies', 'Bakersfield Condors', 'SCHEDULED', 'Lineups lock at puck drop'), G('11:00 PM', 'Abbotsford Canucks', 'Laval Rocket', 'SCHEDULED', 'Lineups lock at puck drop')],
+      LMS: [G('7:30 PM', 'North Shore Nighthawks', 'Delta Dragons', 'LIVE', 'Period 1 · 0 to 0', true), G('8:10 PM', 'Surrey Sentinels', 'Richmond Riptide', 'SCHEDULED', 'Lineups due 7:40 PM'), G('8:50 PM', 'Burnaby Blizzard', 'Lions Gate Lynx', 'SCHEDULED', 'Lineups due 8:20 PM')]
+    };
+    const tonight = nights[lg];
+    const finals = {
+      NHL: [['Vancouver Canucks', 4, 'Edmonton Oilers', 2, '10:30'], ['Boston Bruins', 3, 'Toronto Maple Leafs', 4, '10:30 OT'], ['Seattle Kraken', 1, 'Calgary Flames', 5, '10:30'], ['Montreal Canadiens', 2, 'Colorado Avalanche', 3, '10:30 SO'], ['Calgary Flames', 2, 'Vancouver Canucks', 3, '11:00'], ['Edmonton Oilers', 5, 'Boston Bruins', 1, '11:00']],
+      AHL: [['Hershey Bears', 5, 'Laval Rocket', 2, '10:30'], ['Hartford Wolf Pack', 3, 'Coachella Valley', 2, '10:30 OT'], ['Toronto Marlies', 4, 'Hershey Bears', 1, '11:00'], ['Laval Rocket', 2, 'Coachella Valley', 3, '11:00']],
+      LMS: [['Richmond Riptide', 6, 'Surrey Sentinels', 4, 'FINAL'], ['Delta Dragons', 2, 'Burnaby Blizzard', 3, 'OT']]
+    };
+    const cur = data[lg];
+    return {
+      lgSub: cur.sub,
+      lgShort: names[lg],
+      standings: cur.standings,
+      leaders: cur.leaders,
+      mode: dark ? 'dark' : 'light',
+      modeLabel: dark ? 'Light mode' : 'Dark mode',
+      toggle: () => this.setState({ dark: !dark }),
+      gnKick: 'GAME NIGHT · WED JAN 20 · 10:30 AND 11:00 PM ET · ' + { NHL: 'UHL NHL', AHL: 'UHL AHL', LMS: 'LOWER MAINLAND SHOWDOWN' }[lg],
+      gnTitle: tonight.length + ' games tonight',
+      tonight,
+      lastLabel: 'Last night',
+      finals: finals[lg].map(f => ({ away: f[0], as: f[1], home: f[2], hs: f[3], st: f[4], aw: f[1] > f[3] ? '800' : '500', hw: f[3] > f[1] ? '800' : '500' })),
+      moves: [
+        { type: 'TRADE', text: 'Toronto acquires a D from Colorado for a 2nd round pick', when: '2 hours ago' },
+        { type: 'SIGNING', text: 'Montreal signs a free agent goalie to a 2 season deal', when: 'Yesterday' },
+        { type: 'WAIVERS', text: 'Boston places a C on waivers', when: 'Yesterday' },
+        { type: 'CALL UP', text: 'Calgary calls up a LW from its AHL affiliate', when: '2 days ago' }
+      ],
+      news: [
+        { tag: 'Power rankings', title: 'Week 4: Vancouver keeps rolling, Edmonton right behind' },
+        { tag: 'League office', title: 'Trade deadline set for the end of week 5' },
+        { tag: 'Recap', title: 'Overtime thriller in Toronto headlines a wild Wednesday' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

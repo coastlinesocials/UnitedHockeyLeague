@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL News</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--warn:#E8B84A;--good:#5DD39E;--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--warn:#8A6100;--good:#17824F;--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uhl input::placeholder{color:var(--muted)}
+</style>
+<script src="uhl-lib.js"></script>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 30px 24px 0; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">UHL NEWS AND MEDIA</span>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">The latest from around the league</h1>
+      <div style="display: flex; gap: 4px; overflow-x: auto; margin-top: 16px">
+        <sc-for list="{{cats}}" as="t" hint-placeholder-count="6"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="border: none; border-bottom: 3px solid {{t.line}}; background: transparent; color: {{t.fg}}; padding: 12px 16px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap">{{t.label}}</button></sc-for>
+      </div>
+    </div>
+  </section>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 56px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+    <div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <sc-if value="{{hasLead}}" hint-placeholder-val="{{ true }}">
+        <article style="border-radius: 20px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column">
+          <div style="position: relative; aspect-ratio: 21 / 8; background: {{lead.bg}}; display: flex; align-items: flex-end; padding: 24px">
+            <span aria-hidden="true" style="position: absolute; right: 24px; top: 8px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 120px; line-height: 1; color: rgba(255,255,255,.12)">{{lead.mark}}</span>
+            <span style="font-size: 11px; font-weight: 800; letter-spacing: .1em; padding: 5px 9px; border-radius: 6px; background: rgba(6,17,31,.55); color: #fff; position: relative">{{lead.cat}}</span>
+          </div>
+          <div style="padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 12px; color: var(--muted)">{{lead.when}} · {{lead.by}}</span>
+            <h2 style="font-size: 32px; text-transform: none; letter-spacing: .005em; line-height: 1.05">{{lead.title}}</h2>
+            <p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--muted); max-width: 68ch">{{lead.dek}}</p>
+            <sc-if value="{{lead.hasLink}}" hint-placeholder-val="{{ true }}"><a href="{{lead.href}}" style="align-self: flex-start; margin-top: 4px; font-weight: 700; font-size: 14px; color: var(--accent)">{{lead.linkText}} ›</a></sc-if>
+          </div>
+        </article>
+      </sc-if>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px">
+        <sc-for list="{{stories}}" as="n" hint-placeholder-count="6">
+          <article style="border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column">
+            <div style="height: 6px; background: {{n.bg}}"></div>
+            <div style="padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1">
+              <span style="display: flex; justify-content: space-between; gap: 8px; font-size: 11px"><span style="font-weight: 800; letter-spacing: .1em; color: {{n.fg}}">{{n.cat}}</span><span style="color: var(--muted)">{{n.when}}</span></span>
+              <span style="font-weight: 750; font-size: 17px; line-height: 1.25">{{n.title}}</span>
+              <span style="font-size: 13.5px; line-height: 1.55; color: var(--muted); flex: 1">{{n.dek}}</span>
+              <sc-if value="{{n.hasLink}}" hint-placeholder-val="{{ false }}"><a href="{{n.href}}" style="font-weight: 700; font-size: 13px; color: var(--accent)">{{n.linkText}} ›</a></sc-if>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+      <sc-if value="{{noStories}}" hint-placeholder-val="{{ false }}"><div style="padding: 40px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted)">Nothing posted in this section yet.</div></sc-if>
+    </div>
+
+    <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <h2>Watch live</h2>
+        <div style="aspect-ratio: 16 / 9; border-radius: 12px; background: linear-gradient(135deg, #0B1F3A, #1D3E6B); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #E8F1FB; text-align: center; padding: 12px">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+          <span style="font-weight: 700">Game of the night · 10:30 PM</span><span style="font-size: 12px; color: #B9CCE2">Edmonton at Vancouver on the UHL Twitch</span>
+        </div>
+        <sc-for list="{{streams}}" as="s" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line)">
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: {{s.dot}}; flex-shrink: 0"></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 650; font-size: 13.5px">{{s.name}}</span><span style="font-size: 12px; color: var(--muted)">{{s.sub}}</span></span>
+            <span style="font-size: 11px; font-weight: 800; color: {{s.dot}}">{{s.state}}</span>
+          </div>
+        </sc-for>
+      </section>
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2>Podcasts and shows</h2>
+        <sc-for list="{{shows}}" as="s" hint-placeholder-count="2">
+          <div style="display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line)">
+            <span style="width: 46px; height: 46px; border-radius: 12px; background: {{s.bg}}; color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; flex-shrink: 0">{{s.mark}}</span>
+            <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 700; font-size: 14px">{{s.name}}</span><span style="font-size: 12px; color: var(--muted)">{{s.sub}}</span></span>
+          </div>
+        </sc-for>
+        <span style="font-size: 12px; color: var(--muted)">Run a UHL show? Staff can add it here from the staff panel.</span>
+      </section>
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2>Transaction wire</h2>
+        <sc-for list="{{wire}}" as="w" hint-placeholder-count="5">
+          <div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line)">
+            <span style="font-size: 10px; font-weight: 800; letter-spacing: .1em; color: {{w.fg}}">{{w.kind}} · {{w.when}}</span>
+            <span style="font-size: 13.5px; font-weight: 600">{{w.text}}</span>
+          </div>
+        </sc-for>
+        <a href="History.dc.html" style="font-size: 13px; font-weight: 700; color: var(--accent)">Every trade and waiver move ›</a>
+      </section>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const cat = s.cat || 'all';
+    const C = { NEWS: ['#1D6CB5', 'var(--accent)'], RECAP: ['#0E8A7A', 'var(--good)'], TRADE: ['#C9622B', '#E8A33D'], AWARDS: ['#9A6B00', 'var(--warn)'], MEDIA: ['#6B3FA0', '#B48AE8'], LEAGUE: ['#2E4A73', 'var(--muted)'] };
+    const LSget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+    const posted = LSget('uhl-news', []).map(p => ({ cat: p.cat, when: p.when, by: p.by, mark: 'NEW', title: p.title, dek: p.dek, href: p.href, linkText: p.href ? 'Read more' : '' }));
+    const all = [...posted,
+      { cat: 'NEWS', when: 'Today', by: 'UHL staff', mark: 'S9', title: 'The UHL is back: Season 9 entry draft sign ups are open', dek: 'Season 9 brings back the NHL and AHL, plus staff run events through the year. Sign up as a skater or goalie, set your position and get on the board for the entry draft. Every past season, stat and record from Seasons 1 to 8 now lives on the site.', href: 'Account.dc.html', linkText: 'Sign up for Season 9' },
+      { cat: 'AWARDS', when: 'Nov 10', by: 'UHL staff', mark: 'S8', title: 'Dallas wins the Season 8 Stanley Cup', dek: 'Dallas closed out Season 8 as champions, while the San Jose Barracuda took the Calder Cup in the AHL. Every champion now shows up in the record book and on its franchise page.', href: 'Records.dc.html', linkText: 'See Season 8 awards' },
+      { cat: 'LEAGUE', when: 'Nov 9', by: 'UHL staff', mark: 'REC', title: 'The full UHL record book is live', dek: 'Single season, career, playoff and franchise records are now worked out straight from eight seasons of stats, and update themselves as new games come in.', href: 'Records.dc.html', linkText: 'Open the record book' },
+      { cat: 'RECAP', when: 'Last night', by: 'Game recap', mark: '4-2', title: 'Vancouver holds off Edmonton 4-2', dek: 'SnipeCity_19 scored twice and BrickWall_31 stopped 24 of 26 as the Canucks stretched their streak to four.', href: 'Game.dc.html', linkText: 'Box score' },
+      { cat: 'TRADE', when: 'Jan 19', by: 'Trade wire', mark: 'TR', title: 'Calgary adds depth on defence in deal with Boston', dek: 'Approved by staff this morning. Boston receives a future third round pick and cap space ahead of the deadline.', href: 'History.dc.html', linkText: 'Trade details' },
+      { cat: 'MEDIA', when: 'Jan 18', by: 'The Doghouse', mark: 'POD', title: 'The Doghouse, episode 12: deadline buyers and sellers', dek: 'SirMikeKnight and Audacity81 run through every team that should be calling before the week 5 deadline.', href: '', linkText: '' },
+      { cat: 'RECAP', when: 'Jan 18', by: 'Game recap', mark: 'OT', title: 'Toronto steals one in Boston in overtime', dek: 'A late power play goal forced extra time and Toronto finished it 1:12 into overtime.', href: 'Game.dc.html', linkText: 'Box score' },
+      { cat: 'LEAGUE', when: 'Jan 17', by: 'UHL staff', mark: 'TDL', title: 'Trade deadline set for the end of week 5', dek: 'All trades must be submitted for staff review before the deadline. Deals approved after it will not process.', href: '', linkText: '' },
+      { cat: 'AWARDS', when: 'Jan 15', by: 'UHL staff', mark: 'POW', title: 'Player of the week: ForecheckFinn', dek: 'Nine points in three games for Calgary, including the overtime winner against Seattle.', href: '', linkText: '' }
+    ];
+    const list = all.filter(n => cat === 'all' || n.cat === cat);
+    const dec = (n) => Object.assign({}, n, { bg: 'linear-gradient(135deg, ' + C[n.cat][0] + ', #0B1F3A)', fg: C[n.cat][1], hasLink: !!n.href });
+    const lead = list[0] ? dec(list[0]) : null;
+    return {
+      mode: dark ? 'dark' : 'light', modeLabel: dark ? 'Light mode' : 'Dark mode', toggle: () => set({ dark: !dark }),
+      cats: [['all', 'All'], ['NEWS', 'News'], ['RECAP', 'Recaps'], ['TRADE', 'Trades'], ['AWARDS', 'Awards'], ['MEDIA', 'Media'], ['LEAGUE', 'League office']].map(([k, label]) => ({ label, pressed: cat === k ? 'true' : 'false', line: cat === k ? '#5BB4F0' : 'transparent', fg: cat === k ? '#E8F1FB' : '#B9CCE2', pick: () => set({ cat: k }) })),
+      hasLead: !!lead, lead: lead || {}, stories: list.slice(1).map(dec), noStories: list.length === 0,
+      streams: [{ name: 'UHL on Twitch', sub: 'Game of the night, every night', state: 'LIVE 10:30', dot: '#F08A7E' }, { name: 'SnipeCity_19', sub: 'Vancouver Canucks · POV', state: 'TONIGHT', dot: 'var(--warn)' }, { name: 'ForecheckFinn', sub: 'Calgary Flames · POV', state: 'OFFLINE', dot: 'var(--muted)' }],
+      shows: [{ name: 'The Doghouse', sub: 'SirMikeKnight and Audacity81 · Season 8 Media Award', mark: 'DH', bg: '#6B3FA0' }, { name: 'The Degen Podcast', sub: 'GlizzyGoblin · Season 1 Media Award', mark: 'DP', bg: '#C9622B' }],
+      wire: [{ kind: 'TRADE', when: 'Today', text: 'Calgary and Boston complete a 2 for 1', fg: '#E8A33D' }, { kind: 'SIGNED', when: 'Today', text: 'IcedOutIvan joins Toronto training camp', fg: 'var(--good)' }, { kind: 'WAIVERS', when: 'Yesterday', text: 'BackhandBo cleared, released to free agency', fg: 'var(--muted)' }, { kind: 'BID WON', when: 'Jan 16', text: 'Seattle wins DeflectDev at $2.4M', fg: 'var(--warn)' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

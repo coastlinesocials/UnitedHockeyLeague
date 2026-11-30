@@ -15,6 +15,8 @@
   function curLeague() { var v = 'nhl'; try { v = localStorage.getItem('uhl-league') || 'nhl'; } catch (e) {} return LEAGUES.filter(function (l) { return l[0] === v; })[0] || LEAGUES[0]; }
   function setLeague(id) { try { localStorage.setItem('uhl-league', id); } catch (e) {} }
   var MINE = [['My account', 'account.html', 'Profile and season sign ups'], ['Notifications', 'notifications.html', 'Games, offers, trades and replies'], ['Manager hub', 'manager.html', 'Trades, bids, draft and lineups'], ['Apply', 'apply.html', 'Management and staff applications'], ['Support', 'support.html', 'Tickets, questions and disputes'], ['Staff panel', 'admin.html', 'Run the league']];
+  var LIVE = typeof window !== 'undefined' && !!window.UHL_LIVE;
+  if (LIVE) { LEAGUES = LEAGUES.filter(function (l) { return l[0] !== 'evt'; }); MINE = [['My account', 'account.html', 'Your profile and Season 9 signup'], ['Staff panel', 'admin.html', 'League staff only']]; }
   // Team marks: original crest badges in each club's colours. Drop a real file into TEAM_IMG to override one.
   var TEAMS = {
     'Anaheim Ducks': ['ANA', '#B5985A', '#F47A38'], 'Arizona Coyotes': ['ARI', '#8C2633', '#E2D6B5'], 'Boston Bruins': ['BOS', '#111111', '#FFB81C'], 'Buffalo Sabres': ['BUF', '#003087', '#FFB81C'],
@@ -67,7 +69,7 @@
       var sp = document.createElement('span'); sp.className = 'uhl-il'; sp.innerHTML = logoSvg(txt, 18); a.insertBefore(sp, a.firstChild); }
   }
   if (typeof window !== 'undefined') { window.UHLTeam = teamOf; window.UHLLogo = logoSvg; }
-  var NOTES = [
+  var NOTES = (typeof window !== 'undefined' && window.UHL_LIVE) ? [] : [
     ['n1', 'games', 'Two games tonight: Edmonton at 10:30, Seattle at 11:00 PM ET', 'You are in the lineup at C. Lineups lock at puck drop.', '2h', 'game.html'],
     ['n2', 'team', 'Lineup confirmed for Wednesday', 'Your GM set the lines for the Edmonton game.', '3h', 'lineups.html'],
     ['n3', 'offers', 'New contract offer from Toronto', '$2.4M for 2 seasons. Respond within 24 hours.', '5h', 'account.html'],
@@ -203,10 +205,10 @@
       '<a class="uhl-brand" href="index.html" aria-label="UHL home"><span class="uhl-mark"><img src="logo.jpg" alt=""></span><span class="uhl-word"><b>UHL</b><small>United Hockey League</small></span></a>' +
       '<nav class="uhl-nav" aria-label="Main">' + leagueBtn + nav + '</nav>' +
       '<div class="uhl-act">' +
-        '<div class="uhl-ni"><button type="button" class="uhl-ib uhl-bell" data-dd="ddbell" aria-expanded="false" aria-label="Notifications">' + ICON.bell + '<i' + (unread() ? '' : ' hidden') + '>' + unread() + '</i></button>' +
-          '<div class="uhl-dd right uhl-nd" id="ddbell" hidden><div class="uhl-ndh"><b>Notifications</b><button type="button" class="uhl-mark">Mark all read</button></div>' + NOTES.slice(0, 5).map(function (n) { var r = readSet()[n[0]]; return '<a href="' + n[5] + '" data-note="' + n[0] + '"' + (r ? '' : ' class="new"') + '><strong>' + esc(n[2]) + '</strong><span>' + esc(n[3]) + ' · ' + n[4] + '</span></a>'; }).join('') + '<a href="notifications.html" class="uhl-ndall"><strong>See all notifications</strong></a></div></div>' +
+        (LIVE ? '' : '<div class="uhl-ni"><button type="button" class="uhl-ib uhl-bell" data-dd="ddbell" aria-expanded="false" aria-label="Notifications">' + ICON.bell + '<i' + (unread() ? '' : ' hidden') + '>' + unread() + '</i></button>' +
+          '<div class="uhl-dd right uhl-nd" id="ddbell" hidden><div class="uhl-ndh"><b>Notifications</b><button type="button" class="uhl-mark">Mark all read</button></div>' + NOTES.slice(0, 5).map(function (n) { var r = readSet()[n[0]]; return '<a href="' + n[5] + '" data-note="' + n[0] + '"' + (r ? '' : ' class="new"') + '><strong>' + esc(n[2]) + '</strong><span>' + esc(n[3]) + ' · ' + n[4] + '</span></a>'; }).join('') + '<a href="notifications.html" class="uhl-ndall"><strong>See all notifications</strong></a></div></div>') +
         '<button type="button" class="uhl-ib" id="uhl-theme" aria-label="Switch light or dark mode"></button>' +
-        '<div class="uhl-ni"><button type="button" class="uhl-me" data-dd="ddme" aria-expanded="false">' + ICON.user + '<span>My UHL</span>' + ICON.chev + '</button>' + menuHtml('ddme', MINE).replace('class="uhl-dd"', 'class="uhl-dd right"') + '</div>' +
+        (LIVE ? '<div class="uhl-ni" id="uhl-auth"></div>' : '<div class="uhl-ni"><button type="button" class="uhl-me" data-dd="ddme" aria-expanded="false">' + ICON.user + '<span>My UHL</span>' + ICON.chev + '</button>' + menuHtml('ddme', MINE).replace('class="uhl-dd"', 'class="uhl-dd right"') + '</div>') +
         '<button type="button" class="uhl-ib uhl-burger" aria-label="Open menu" aria-expanded="false" aria-controls="uhl-drawer">' + ICON.menu + '</button>' +
       '</div></div>' + (inLeague ? sub : '') +
       '<div class="uhl-drawer" id="uhl-drawer" hidden>' + drawer + '</div>';
@@ -265,6 +267,7 @@
     evt: [['FINAL', 'RIP', 6, 'ORC', 4, ''], ['FINAL', 'TID', 2, 'SUR', 3, 'OT'], ['7:30 PM', 'ORC', '2-1-0', 'TID', '1-2-0', ''], ['8:10 PM', 'SUR', '2-0-1', 'RIP', '3-0-0', '']]
   };
   function buildTicker() {
+    if (LIVE) { if (document.getElementById('uhl-livebar')) return; var a = document.createElement('a'); a.id = 'uhl-livebar'; a.className = 'uhl-live-bar'; a.href = 'account.html'; a.innerHTML = '<b>SEASON 9</b><span>Signups are open<i> · Games Mon, Tue and Wed at 10:30 and 11:00 PM ET</i></span><em>Sign up</em>'; document.body.insertBefore(a, document.body.firstChild); return; }
     if (document.getElementById('uhl-tick')) return;
     var lg = curLeague(), list = TICK[lg[0]] || [];
     var item = function (g) {

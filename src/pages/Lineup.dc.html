@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL Lineups</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--warn:#E8B84A;--good:#5DD39E;--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--warn:#8A6100;--good:#17824F;--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uhl input::placeholder{color:var(--muted)}
+.uhl .seg{display:inline-flex;padding:4px;border-radius:12px;background:#142238;gap:4px}
+.uhl .seg button{height:38px;padding:0 16px;border:none;border-radius:9px;background:transparent;color:#B9CCE2;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.uhl .seg button[aria-pressed=true]{background:#5BB4F0;color:#06111F}
+.uhl .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.uhl .gm{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.uhl .when{display:flex;flex-direction:column;align-items:center;justify-content:center;width:72px;height:72px;border-radius:14px;background:var(--surface2);flex-shrink:0}
+.uhl .when b{font-family:'Barlow Condensed',sans-serif;font-size:28px;line-height:1}
+.uhl .when span{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.uhl .big{height:52px;padding:0 22px;border-radius:12px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;border:2px solid var(--line);background:var(--surface);color:var(--text);display:inline-flex;align-items:center;gap:8px}
+.uhl .big.yes[aria-pressed=true]{background:var(--good);border-color:var(--good);color:#FFFFFF}
+.uhl .big.no[aria-pressed=true]{background:var(--surface2);border-color:var(--muted);color:var(--text)}
+.uhl .big:disabled{opacity:.45;cursor:not-allowed}
+.uhl .pchip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;height:58px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;transition:transform .12s,background .12s,border-color .12s}
+.uhl .pchip b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:24px;line-height:1}
+.uhl .pchip span{font-size:9.5px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.uhl .pchip:hover{border-color:var(--accent);transform:translateY(-1px)}
+.uhl .pchip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.uhl .pchip[aria-pressed=true] span{color:var(--accentInk);opacity:.8}
+.uhl .pchip.in[aria-pressed=true]{background:var(--good);border-color:var(--good);color:#FFFFFF}
+.uhl .pchip:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.uhl .linkbtn{border:none;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+.uhl .linkbtn[aria-pressed=true]{color:var(--bad);text-decoration:none}
+.uhl .tally{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed;min-width:560px}
+.uhl .tally col.c1{width:24%}.uhl .tally col.c2{width:18%}.uhl .tally col.c3{width:11%}.uhl .tally col.c4{width:13%}.uhl .tally col.c5{width:11%}
+.uhl .tally td:first-child,.uhl .tally td:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.uhl .tally .sm{display:none}
+.uhl details .lbl::after{content:'Show'}
+@media (max-width:560px){.uhl .tally{min-width:0;table-layout:auto}.uhl .tally colgroup{display:none}.uhl .tally th:nth-child(2),.uhl .tally td:nth-child(2),.uhl .tally th:nth-child(6),.uhl .tally td:nth-child(6){display:none}.uhl .tally th,.uhl .tally td{padding:9px 6px}.uhl .tally .lg{display:none}.uhl .tally .sm{display:inline}.uhl .tally th{letter-spacing:.04em}}.uhl details[open] .lbl::after{content:'Hide'}
+.uhl .tally th{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl .tally th button{border:none;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;padding:0}
+.uhl .tally td{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl .tally td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.uhl .tally th.n{text-align:right}
+.uhl .bar{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;min-width:80px}
+.uhl .bar i{display:block;height:6px;border-radius:99px;background:var(--accent)}
+.uhl details>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:14px;padding:12px 0 4px}
+.uhl details>summary::-webkit-details-marker{display:none}
+.uhl .camp{font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 6px;border-radius:5px;background:var(--surface2);color:var(--muted);margin-left:6px}
+.uhl .state{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;font-size:14px;font-weight:600}
+.uhl .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.uhl .slots{grid-template-columns:repeat(2,minmax(0,1fr))}.uhl .gm>div:last-child{align-items:flex-start!important}.uhl .gm>div:last-child>div{justify-content:flex-start!important}}
+.uhl .slot{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);min-height:52px;min-width:0}
+.uhl .slot.on{background:var(--surface);border-color:var(--good)}
+.uhl .pos{display:inline-flex;align-items:center;justify-content:center;width:34px;height:26px;border-radius:7px;font-size:11.5px;font-weight:800;background:var(--surface);border:1px solid var(--line);flex-shrink:0}
+.uhl .slot.on .pos{background:var(--good);border-color:var(--good);color:#FFFFFF}
+.uhl .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.uhl .add{height:40px;min-width:52px;padding:0 12px;border-radius:10px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.uhl .add.pri{background:var(--accent);color:var(--accentInk)}
+.uhl .x{height:30px;width:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:16px;line-height:1;cursor:pointer;margin-left:auto;flex-shrink:0}
+.uhl .tab{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;min-width:0}
+.uhl .tab[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.uhl .tab strong{font-size:14px}
+.uhl .tab span{font-size:12px;color:var(--muted)}
+.uhl .ghost{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+</style>
+<script src="uhl-lib.js"></script>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1000px; margin: 0 auto; padding: 28px 24px 26px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 14px">
+        <span data-logo="Vancouver Canucks" data-px="52"></span>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">VANCOUVER CANUCKS · LINEUPS</span><h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 42px; line-height: 1">{{heroTitle}}</h1></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+        <span style="font-size: 14px; color: #B9CCE2; max-width: 560px">{{heroSub}}</span>
+        <div class="seg" role="group" aria-label="View"><sc-for list="{{views}}" as="v" hint-placeholder-count="2"><button type="button" aria-pressed="{{v.pressed}}" onClick="{{v.pick}}">{{v.label}}</button></sc-for></div>
+      </div>
+    </div>
+  </section>
+
+  <main style="max-width: 1000px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 18px">
+
+    <sc-if value="{{isPlayer}}" hint-placeholder-val="{{ true }}">
+      <sc-for list="{{pGames}}" as="g" hint-placeholder-count="3">
+        <article class="card">
+          <div class="gm">
+            <div class="when"><span>{{g.dow}}</span><b>{{g.day}}</b><span>{{g.mon}}</span></div>
+            <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+              <div style="display: flex; align-items: center; gap: 10px"><span style="font-size: 13px; font-weight: 700; color: var(--muted)">{{g.vs}}</span><span data-logo="{{g.opp}}" data-px="28"></span><strong style="font-size: 18px">{{g.opp}}</strong></div>
+              <span style="font-size: 13px; color: var(--muted)">{{g.time}}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end">
+              <span style="font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--muted)">{{g.ask}}</span>
+              <div role="group" aria-label="Positions you can play" style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end">
+                <sc-for list="{{g.chips}}" as="c" hint-placeholder-count="3"><button type="button" class="pchip {{c.cls}}" aria-pressed="{{c.on}}" onClick="{{c.flip}}" disabled="{{g.locked}}" aria-label="{{c.aria}}"><b>{{c.pos}}</b><span>{{c.tag}}</span></button></sc-for>
+              </div>
+              <button type="button" class="linkbtn" aria-pressed="{{g.noP}}" onClick="{{g.no}}" disabled="{{g.locked}}">{{g.noLabel}}</button>
+            </div>
+          </div>
+          <div class="state" style="background: {{g.stBg}}; color: {{g.stFg}}">{{g.stText}}</div>
+          <sc-if value="{{g.hiddenNote}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>{{g.hiddenNote}}</div></sc-if>
+          <sc-if value="{{g.hasLineup}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--muted)">CONFIRMED LINEUP</span>
+              <div class="slots"><sc-for list="{{g.slots}}" as="s" hint-placeholder-count="6"><div class="slot {{s.cls}}"><span class="pos">{{s.pos}}</span><span style="font-size: 13.5px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{s.fg}}">{{s.name}}</span></div></sc-for></div>
+            </div>
+          </sc-if>
+        </article>
+      </sc-for>
+    </sc-if>
+
+    <sc-if value="{{isGM}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" class="tab" aria-pressed="{{t.pressed}}" onClick="{{t.pick}}"><strong>{{t.label}}</strong><span>{{t.sub}}</span><span style="font-weight: 700; color: {{t.fg}}">{{t.status}}</span></button></sc-for>
+      </div>
+      <section class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap"><h2>Lineup · {{cur.title}}</h2><span style="font-size: 13px; font-weight: 700; color: {{cur.fg}}">{{cur.status}}</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface2); font-size: 13px"><span style="font-size: 10.5px; font-weight: 800; letter-spacing: .08em; padding: 3px 8px; border-radius: 6px; border: 1px solid {{cur.visCol}}; color: {{cur.visCol}}; text-transform: uppercase">{{cur.visIcon}}</span><span style="color: var(--muted)">{{cur.vis}}</span></div>
+        <div class="slots">
+          <sc-for list="{{cur.slots}}" as="s" hint-placeholder-count="6">
+            <div class="slot {{s.cls}}"><span class="pos">{{s.pos}}</span><span style="font-size: 13.5px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{s.fg}}">{{s.name}}</span><sc-if value="{{s.filled}}" hint-placeholder-val="{{ false }}"><button type="button" class="x" onClick="{{s.remove}}" aria-label="Remove {{s.name}} from {{s.pos}}">×</button></sc-if></div>
+          </sc-for>
+        </div>
+        <sc-if value="{{flash}}" hint-placeholder-val="{{ false }}"><div class="state" style="background: var(--ice); color: var(--text)">{{flash}}</div></sc-if>
+      </section>
+      <section class="card" style="gap: 4px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-bottom: 8px"><h2>Can play · {{cur.availN}}</h2><span style="font-size: 12.5px; color: var(--muted)">Tap a spot to put them in the lineup</span></div>
+        <sc-for list="{{cur.avail}}" as="p" hint-placeholder-count="4">
+          <div class="row">
+            <div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 15px">{{p.name}}</strong><span style="font-size: 12.5px; color: var(--muted)">{{p.posLine}}</span></div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <sc-for list="{{p.spots}}" as="o" hint-placeholder-count="2"><button type="button" class="add {{o.cls}}" onClick="{{o.add}}" aria-label="Put {{p.name}} in at {{o.pos}}">{{o.pos}}</button></sc-for>
+              <sc-if value="{{p.noSpot}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12.5px; color: var(--muted)">No open spot they play</span></sc-if>
+            </div>
+          </div>
+        </sc-for>
+        <sc-if value="{{cur.noneAvail}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13.5px; color: var(--muted); padding: 8px 0">Nobody else has said they can play yet.</span></sc-if>
+      </section>
+      <section class="card" style="gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap"><span style="font-size: 14px"><strong>{{cur.waitN}}</strong> haven't answered<sc-if value="{{cur.outLine}}" hint-placeholder-val="{{ false }}"> · <strong>{{cur.outN}}</strong> can't make it</sc-if></span><button type="button" class="ghost" onClick="{{remind}}">{{remindLabel}}</button></div>
+        <span style="font-size: 12.5px; color: var(--muted); line-height: 1.5">{{cur.waitLine}}</span>
+        <sc-if value="{{cur.outLine}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12.5px; color: var(--muted); line-height: 1.5">Can't make it: {{cur.outLine}}</span></sc-if>
+      </section>
+      <section class="card" style="gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap"><h2>Games per player</h2><span style="font-size: 12.5px; color: var(--muted)">{{tallyNote}}</span></div>
+        <div style="overflow-x: auto"><table class="tally"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col></colgroup>
+          <thead><tr><th><button type="button" onClick="{{sortName}}">PLAYER</button></th><th>POS</th><th class="n"><button type="button" onClick="{{sortPlayed}}"><span class="lg">PLAYED</span><span class="sm">GP</span></button></th><th class="n"><button type="button" onClick="{{sortSched}}"><span class="lg">SCHEDULED</span><span class="sm">SCHED</span></button></th><th class="n"><button type="button" onClick="{{sortTotal}}">TOTAL {{sortMark}}</button></th><th></th></tr></thead>
+          <tbody><sc-for list="{{tally}}" as="t" hint-placeholder-count="12"><tr><td style="font-weight: 600">{{t.name}}</td><td style="color: var(--muted)">{{t.pos}}</td><td class="n">{{t.played}}</td><td class="n" style="color: var(--accent)">{{t.sched}}</td><td class="n">{{t.total}}</td><td><div class="bar"><i style="width: {{t.pct}}%; background: {{t.col}}"></i></div></td></tr></sc-for></tbody>
+        </table></div>
+        <details>
+          <summary><span>Training camp · {{campN}} players</span><span class="lbl" style="font-size: 12.5px; font-weight: 600; color: var(--accent)"></span></summary>
+          <div style="overflow-x: auto"><table class="tally"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col></colgroup>
+            <thead><tr><th>PLAYER</th><th>POS</th><th class="n"><span class="lg">PLAYED</span><span class="sm">GP</span></th><th class="n"><span class="lg">SCHEDULED</span><span class="sm">SCHED</span></th><th class="n">TOTAL</th><th></th></tr></thead>
+            <tbody><sc-for list="{{campTally}}" as="t" hint-placeholder-count="3"><tr><td style="font-weight: 600">{{t.name}}</td><td style="color: var(--muted)">{{t.pos}}</td><td class="n">{{t.played}}</td><td class="n" style="color: var(--accent)">{{t.sched}}</td><td class="n">{{t.total}}</td><td><div class="bar"><i style="width: {{t.pct}}%; background: {{t.col}}"></i></div></td></tr></sc-for></tbody>
+          </table></div>
+        </details>
+      </section>
+    </sc-if>
+
+    <span style="font-size: 12px; color: var(--muted)">{{foot}}</span>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1200,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : !!this.props.dark;
+    const LS = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, put: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+    const POS = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
+    const ROSTER = [['SnipeCity_19', 'C', ['LW']], ['WristerWes', 'LW', ['RW', 'C']], ['DangleDan88', 'RW', ['LW']], ['BlueLineBen', 'LD', ['RD']], ['HipCheckHank', 'RD', ['LD']], ['GlovesideGus', 'G', []],
+      ['GrinderGabe', 'C', ['RW', 'LW']], ['BackhandBo', 'LW', ['C']], ['DeflectDev', 'RW', ['C']], ['PointShotPat', 'LD', ['RD', 'LW']], ['TapeToTape', 'RD', ['LD']], ['FiveHoleFred', 'G', ['C', 'LW', 'RW', 'LD', 'RD']]];
+    const CAMP = [['RinkRat_44', 'C', ['RW']], ['IcedOutIvan', 'LW', ['C']], ['PuckLuckLou', 'RD', ['LD']]];
+    const PLAYED = { SnipeCity_19: 14, WristerWes: 13, DangleDan88: 11, BlueLineBen: 14, HipCheckHank: 12, GlovesideGus: 13, GrinderGabe: 8, BackhandBo: 5, DeflectDev: 7, PointShotPat: 6, TapeToTape: 4, FiveHoleFred: 3, RinkRat_44: 1, IcedOutIvan: 0, PuckLuckLou: 2 };
+    const ME = 'SnipeCity_19';
+    const GAMES = [['g1', 'MON', '25', 'JAN', 'vs', 'Edmonton Oilers', '10:30 PM ET', 'Game 1', '2027-01-25T22:30'], ['g2', 'MON', '25', 'JAN', 'at', 'Toronto Maple Leafs', '11:00 PM ET', 'Game 2', '2027-01-25T23:00'], ['g3', 'TUE', '26', 'JAN', 'at', 'Calgary Flames', '10:30 PM ET', 'Game 1', '2027-01-26T22:30'], ['g4', 'TUE', '26', 'JAN', 'vs', 'Montreal Canadiens', '11:00 PM ET', 'Game 2', '2027-01-26T23:00'], ['g5', 'WED', '27', 'JAN', 'vs', 'Seattle Kraken', '10:30 PM ET', 'Game 1', '2027-01-27T22:30'], ['g6', 'WED', '27', 'JAN', 'at', 'Boston Bruins', '11:00 PM ET', 'Game 2', '2027-01-27T23:00']];
+    // Mockup clock: Sunday night, when managers usually set lines. Lineups go public 24 hours before puck drop.
+    const NOW = new Date('2027-01-24T22:45:00Z').getTime();
+    const T = (iso) => new Date(iso + ':00Z').getTime();
+    const revealAt = (g) => T(g[8]) - 24 * 3600 * 1000;
+    const isPublic = (g) => NOW >= revealAt(g);
+    const fmtReveal = (g) => { const d = new Date(revealAt(g)); const dn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]; let h = d.getUTCHours(), m = d.getUTCMinutes(); const ap = h >= 12 ? 'PM' : 'AM'; h = ((h + 11) % 12) + 1; return dn + ' ' + h + ':' + String(m).padStart(2, '0') + ' ' + ap + ' ET'; };
+    const untilReveal = (g) => { const ms = revealAt(g) - NOW; if (ms <= 0) return ''; const hrs = Math.floor(ms / 3600000), mins = Math.round((ms % 3600000) / 60000); return hrs >= 1 ? 'in ' + hrs + 'h' + (mins ? ' ' + mins + 'm' : '') : 'in ' + mins + ' min'; };
+    const AV0 = { g2: { SnipeCity_19: ['C'], WristerWes: ['LW'], BlueLineBen: ['LD'], GlovesideGus: ['G'], HipCheckHank: ['RD'] }, g1: { RinkRat_44: ['C', 'RW'], SnipeCity_19: ['C'], WristerWes: ['LW', 'RW'], BlueLineBen: ['LD'], HipCheckHank: ['RD', 'LD'], GlovesideGus: ['G'], GrinderGabe: ['C', 'RW'], DeflectDev: ['RW'], BackhandBo: 'no', TapeToTape: 'no', DangleDan88: ['RW'] }, g3: { WristerWes: ['LW'], BlueLineBen: ['LD', 'RD'], FiveHoleFred: ['G'], PointShotPat: ['LD'] }, g4: { WristerWes: ['LW'], FiveHoleFred: ['G'] }, g5: {}, g6: {} };
+    const LU0 = { g1: { C: 'SnipeCity_19', LW: 'WristerWes', LD: 'BlueLineBen', G: 'GlovesideGus' }, g2: { C: 'SnipeCity_19', G: 'GlovesideGus' }, g3: {}, g4: {}, g5: {}, g6: {} };
+    const av = s.av || LS.get('uhl-avail-v4', AV0);
+    const lu = s.lu || LS.get('uhl-lineup-v3', LU0);
+    const save = (A, U, extra) => { LS.put('uhl-avail-v4', A); LS.put('uhl-lineup-v3', U); set(Object.assign({ av: A, lu: U }, extra || {})); };
+    const SUSP = {}; LS.get('uhl-discipline', [{ id: 1, player: 'DangleDan88', team: 'Vancouver Canucks', kind: 'suspension', games: 1, served: 0, rule: 'Conduct · Respect', reason: 'Abusive messages to an opponent after the Jan 19 game', issued: 'Jan 19', by: 'x Golden Aces x', pub: true, status: 'active' }]).filter(x => x.status === 'active' && x.kind === 'suspension').forEach(x => { SUSP[x.player] = x.games - x.served; });
+    const suspFor = (name, gi) => SUSP[name] && gi < SUSP[name];
+    const slotOf = (gid, name) => POS.find(p => (lu[gid] || {})[p] === name);
+    const view = s.view || 'player';
+    const mkSlots = (gid, gm) => POS.map(p => { const n = (lu[gid] || {})[p]; return { pos: p, name: n || 'Open', filled: !!n, cls: n ? 'on' : '', fg: n ? 'var(--text)' : 'var(--muted)',
+      remove: () => { const U = JSON.parse(JSON.stringify(lu)); delete U[gid][p]; save(av, U, { flash: n + ' taken out of ' + p + '. They are still marked as able to play.' }); } }; });
+    const countOf = (gid) => POS.filter(p => (lu[gid] || {})[p]).length;
+    const ROW = {}; ROSTER.concat(CAMP).forEach(r => { ROW[r[0]] = r; });
+    const posOf = (v) => Array.isArray(v) ? v : (v === 'yes' ? null : []);
+    const offered = (gid, name) => { const v = (av[gid] || {})[name]; if (v === 'yes') return [ROW[name][1]]; return Array.isArray(v) ? v : []; };
+    const pGames = GAMES.map((g, gi) => { const [gid, dow, day, mon, vs, opp, time, gnum] = g; const a = (av[gid] || {})[ME]; const mine = offered(gid, ME); const sp = slotOf(gid, ME); const susp = suspFor(ME, gi);
+      let stText, stBg, stFg;
+      if (susp) { stText = 'You are suspended for this game.'; stBg = 'rgba(214,69,69,.1)'; stFg = 'var(--bad)'; }
+      else if (sp) { stText = 'Confirmed. You are in the lineup at ' + sp + '.'; stBg = 'rgba(23,130,79,.12)'; stFg = 'var(--good)'; }
+      else if (mine.length) { stText = 'You are available at ' + mine.join(', ') + '. Waiting for your GM to confirm.'; stBg = 'var(--ice)'; stFg = 'var(--accent)'; }
+      else if (a === 'no') { stText = 'Marked as can\'t make it.'; stBg = 'var(--surface2)'; stFg = 'var(--muted)'; }
+      else { stText = 'Tap the positions you can play and your GM will confirm.'; stBg = 'var(--surface2)'; stFg = 'var(--muted)'; }
+      const write = (v) => { const A = JSON.parse(JSON.stringify(av)); A[gid] = Object.assign({}, A[gid] || {}); if (v === null) delete A[gid][ME]; else A[gid][ME] = v; const U = JSON.parse(JSON.stringify(lu)); const keep = Array.isArray(v) ? v : []; if (sp && !keep.includes(sp)) delete U[gid][sp]; save(A, U); };
+      const me = ROW[ME];
+      const pub = isPublic(g); return { dow, day, mon, vs, opp, time: gnum + ' · ' + time, locked: susp, stText, stBg, stFg, hasLineup: countOf(gid) > 0, hiddenNote: !pub ? 'Only your team can see these lines. Other teams see them from ' + fmtReveal(g) + ', 24 hours before puck drop.' : '', slots: mkSlots(gid),
+        ask: sp ? 'YOU ARE IN' : 'WHERE CAN YOU PLAY?',
+        chips: [me[1]].concat(me[2]).map((p, k) => { const on = mine.includes(p); return { pos: p, tag: sp === p ? 'IN' : (k === 0 ? 'MAIN' : 'ALSO'), on: on ? 'true' : 'false', cls: sp === p ? 'in' : '', aria: (on ? 'Remove ' : 'Available at ') + p,
+          flip: () => { const nx = on ? mine.filter(x => x !== p) : mine.concat(p); write(nx.length ? nx : null); } }; }),
+        noP: a === 'no' ? 'true' : 'false', noLabel: a === 'no' ? 'Can\'t make it' : 'Can\'t make it?', no: () => write(a === 'no' ? null : 'no') }; });
+    const gIdx = Math.max(0, GAMES.findIndex(g => g[0] === s.gid));
+    const G = GAMES[gIdx]; const gid = G[0];
+    const A = av[gid] || {};
+    const open = POS.filter(p => !(lu[gid] || {})[p]);
+    const inLineup = new Set(POS.map(p => (lu[gid] || {})[p]).filter(Boolean));
+    const avail = ROSTER.concat(CAMP).filter(r => offered(gid, r[0]).length && !inLineup.has(r[0]));
+    const statusOf = (g, i) => { const c = countOf(g); return c === 6 ? ['Lineup set', 'var(--good)'] : [c + ' of 6 confirmed', c ? 'var(--accent)' : 'var(--muted)']; };
+    const cs = statusOf(gid, gIdx);
+    const waiting = ROSTER.filter(r => !A[r[0]] || (Array.isArray(A[r[0]]) && !A[r[0]].length)).map(r => r[0]);
+    const out = ROSTER.filter(r => A[r[0]] === 'no').map(r => r[0]);
+    return {
+      mode: dark ? 'dark' : 'light',
+      views: [['player', 'My availability'], ['gm', 'Set lineup (owner or GM)']].map(([v, label]) => ({ label, pressed: view === v ? 'true' : 'false', pick: () => set({ view: v, flash: '' }) })),
+      isPlayer: view === 'player', isGM: view === 'gm',
+      heroTitle: view === 'player' ? 'Can you play?' : 'Set the lineup',
+      heroSub: view === 'player' ? 'Two games a night, Monday to Wednesday at 10:30 and 11:00 PM ET. Tap the positions you can play for each game. Your GM confirms who is in, and you will see the lines here right away. Other teams only see your lineup 24 hours before puck drop.' : 'Set lines any time. Your players see the lines as soon as you confirm them. Other teams only see them 24 hours before puck drop.',
+      pGames,
+      tabs: GAMES.map((g, i) => { const st = statusOf(g[0], i); const n = ROSTER.filter(r => offered(g[0], r[0]).length).length; return { label: g[1].charAt(0) + g[1].slice(1).toLowerCase() + ' ' + g[3].charAt(0) + g[3].slice(1).toLowerCase() + ' ' + g[2] + ' · ' + g[6].replace(' ET', ''), sub: g[7] + ' ' + g[4] + ' ' + window.UHLTeam(g[5])[1] + ' · ' + n + ' can play', status: st[0] + (isPublic(g) ? ' · public' : ' · hidden'), fg: st[1], pressed: i === gIdx ? 'true' : 'false', pick: () => set({ gid: g[0], flash: '' }) }; }),
+      cur: { vis: isPublic(G) ? 'Public now. Everyone can see this lineup.' : 'Hidden until ' + fmtReveal(G) + ' (' + untilReveal(G) + '). Your own players can see it now. Other teams and the game preview only see it from then.', visCol: isPublic(G) ? 'var(--good)' : 'var(--muted)', visIcon: isPublic(G) ? 'Public' : 'Hidden', title: G[4] + ' ' + G[5] + ' · ' + G[1].charAt(0) + G[1].slice(1).toLowerCase() + ' ' + G[6] + ' · ' + G[7], status: cs[0], fg: cs[1], slots: mkSlots(gid, true), availN: avail.length, noneAvail: !avail.length,
+        avail: avail.map(r => { const susp = suspFor(r[0], gIdx); const off = offered(gid, r[0]); const can = off.filter(p => open.includes(p));
+          return { name: r[0] + (susp ? ' · suspended' : '') + (CAMP.some(c => c[0] === r[0]) ? ' · camp' : ''), posLine: 'Can play ' + off.join(', ') + (off[0] === r[1] ? '' : ' · main ' + r[1]), noSpot: !susp && !can.length,
+            spots: susp ? [] : can.map((p, k) => ({ pos: p, cls: p === r[1] ? 'pri' : '', add: () => { const U = JSON.parse(JSON.stringify(lu)); U[gid] = Object.assign({}, U[gid] || {}, { [p]: r[0] }); save(av, U, { flash: r[0] + ' confirmed at ' + p + '. They have been told.' + (POS.filter(x => U[gid][x]).length === 6 ? ' Lineup is set.' : '') }); } })) }; }),
+        waitN: waiting.length, waitLine: waiting.length ? 'Waiting on ' + waiting.join(', ') + '.' : 'Everyone has answered.', outN: out.length, outLine: out.join(', ') },
+      ...(() => { const schedOf = (n) => GAMES.filter(g => slotOf(g[0], n)).length; const mk = (list) => { const rows = list.map(r => { const played = PLAYED[r[0]] || 0, sched = schedOf(r[0]); return { name: r[0], pos: r[1] + (r[2].length ? ' / ' + r[2].join(', ') : ''), played, sched, total: played + sched }; });
+          const mx = Math.max(1, ...ROSTER.concat(CAMP).map(r => (PLAYED[r[0]] || 0) + schedOf(r[0]))); const k = s.tSort || 'total';
+          rows.sort((a, b) => k === 'name' ? a.name.localeCompare(b.name) : (b[k] - a[k]) * (s.tAsc ? -1 : 1));
+          const avg = rows.reduce((t, x) => t + x.total, 0) / Math.max(1, rows.length);
+          return rows.map(x => Object.assign(x, { pct: Math.round(x.total / mx * 100), col: x.total < avg * 0.6 ? 'var(--warn)' : 'var(--accent)' })); };
+        const sortBy = (k) => () => set({ tSort: k, tAsc: s.tSort === k ? !s.tAsc : false });
+        return { tally: mk(ROSTER), campTally: mk(CAMP), campN: CAMP.length, sortName: sortBy('name'), sortPlayed: sortBy('played'), sortSched: sortBy('sched'), sortTotal: sortBy('total'), sortMark: (s.tSort || 'total') === 'total' ? (s.tAsc ? '↑' : '↓') : '',
+          tallyNote: 'Played this season plus confirmed in upcoming lineups. Orange means well below the team average.' }; })(),
+      flash: s.flash || '',
+      remind: () => set({ reminded: Object.assign({}, s.reminded || {}, { [gid]: true }) }), remindLabel: (s.reminded || {})[gid] ? 'Reminder sent' : 'Remind them',
+      foot: 'Lineups go public 24 hours before puck drop and lock at puck drop. Suspended players cannot be added. Until the site is live, availability and lineups save in this browser only.'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL Media</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--warn:#E8B84A;--good:#5DD39E;--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--warn:#8A6100;--good:#17824F;--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uhl input::placeholder{color:var(--muted)}
+.uhl .chip{height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(142,201,242,.35);background:transparent;color:#E8F1FB;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.uhl .chip[aria-pressed=true]{background:#5BB4F0;border-color:#5BB4F0;color:#06111F}
+.uhl .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:18px}
+.uhl .mc{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.uhl .cov{aspect-ratio:16/9;max-width:100%;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.uhl .cov img{width:100%;height:100%;object-fit:cover;display:block}
+.uhl .cov b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:40px;letter-spacing:.04em;color:rgba(255,255,255,.9)}
+.uhl .ty{position:absolute;left:12px;top:12px;font-size:10.5px;font-weight:800;letter-spacing:.1em;padding:5px 9px;border-radius:6px;background:rgba(6,17,31,.75);color:#FFFFFF}
+.uhl .mb{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.uhl .mb strong{font-size:16px;line-height:1.3}
+.uhl .mb p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.uhl .mf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:8px;font-size:12px;color:var(--muted)}
+.uhl .mf a{font-weight:700;color:var(--accent);font-size:13px}
+</style>
+<script src="uhl-lib.js"></script>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 30px 24px 26px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">UHL MEDIA</span>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">Highlights, streams and more</h1>
+      <span style="font-size: 14px; color: #B9CCE2; max-width: 680px">Clips, game night streams, graphics, podcasts and interviews from around the league.</span>
+      <div role="group" aria-label="Filter media" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="6"><button type="button" class="chip" aria-pressed="{{c.pressed}}" onClick="{{c.pick}}">{{c.label}}</button></sc-for>
+      </div>
+    </div>
+  </section>
+  <main style="max-width: 1240px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 22px">
+    <sc-if value="{{feat}}" hint-placeholder-val="{{ true }}">
+      <article class="mc" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr))">
+        <div class="cov" style="background: {{feat.bg}}">
+          <sc-if value="{{feat.img}}" hint-placeholder-val="{{ false }}"><img src="{{feat.img}}" alt=""></sc-if>
+          <sc-if value="{{feat.noImg}}" hint-placeholder-val="{{ true }}"><b>{{feat.mark}}</b></sc-if>
+          <span class="ty">FEATURED · {{feat.typeU}}</span>
+        </div>
+        <div class="mb" style="padding: 24px; justify-content: center; gap: 10px">
+          <strong style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05">{{feat.title}}</strong>
+          <p style="font-size: 15px">{{feat.cap}}</p>
+          <div class="mf"><span>{{feat.meta}}</span><sc-if value="{{feat.url}}" hint-placeholder-val="{{ false }}"><a href="{{feat.url}}" target="_blank" rel="noopener">{{feat.cta}}</a></sc-if></div>
+        </div>
+      </article>
+    </sc-if>
+    <div class="grid">
+      <sc-for list="{{items}}" as="m" hint-placeholder-count="6">
+        <article class="mc">
+          <div class="cov" style="background: {{m.bg}}">
+            <sc-if value="{{m.img}}" hint-placeholder-val="{{ false }}"><img src="{{m.img}}" alt=""></sc-if>
+            <sc-if value="{{m.noImg}}" hint-placeholder-val="{{ true }}"><b>{{m.mark}}</b></sc-if>
+            <span class="ty">{{m.typeU}}</span>
+          </div>
+          <div class="mb">
+            <strong>{{m.title}}</strong>
+            <p>{{m.cap}}</p>
+            <div class="mf"><span>{{m.meta}}</span><sc-if value="{{m.url}}" hint-placeholder-val="{{ false }}"><a href="{{m.url}}" target="_blank" rel="noopener">{{m.cta}}</a></sc-if></div>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+    <sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><div style="padding: 40px; text-align: center; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 16px">Nothing here yet.</div></sc-if>
+    <span style="font-size: 12.5px; color: var(--muted)">Made something for the league? Send it to the media team through <a href="support.html" style="color: var(--accent); font-weight: 700">Support</a>, or <a href="apply.html" style="color: var(--accent); font-weight: 700">apply to join the staff</a>.</span>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark !== undefined ? s.dark : !!this.props.dark;
+    const MEDIA0 = [
+      { id: 'M1', type: 'Highlight', title: 'Top 10 saves of Season 8', url: '', lg: 'UHL NHL', team: '', by: 'UHL Media', cap: 'The best stops from last season.', img: '', feat: true, when: 'Nov 20' },
+      { id: 'M2', type: 'Stream', title: 'Season 8 Cup final, game 3 (VOD)', url: '', lg: 'UHL NHL', team: 'Dallas Stars', by: 'UHL Media', cap: 'Full replay of the clinching game.', img: '', feat: false, when: 'Nov 18' },
+      { id: 'M3', type: 'Graphic', title: 'The UHL is back', url: '', lg: 'All leagues', team: '', by: 'x Golden Aces x', cap: 'Comeback announcement.', img: '', feat: false, when: 'Nov 12' }];
+    let L = MEDIA0; try { const v = JSON.parse(localStorage.getItem('uhl-media') || 'null'); if (v) L = v; } catch (e) {}
+    const f = s.f || 'all';
+    const BG = { Highlight: 'linear-gradient(135deg,#0E2A4F,#1D6CB5)', Stream: 'linear-gradient(135deg,#2A1650,#6441A5)', Graphic: 'linear-gradient(135deg,#0B1F3A,#0E7C86)', Podcast: 'linear-gradient(135deg,#3B1F0E,#C9622B)', Interview: 'linear-gradient(135deg,#132238,#46607E)' };
+    const CTA = { Highlight: 'Watch', Stream: 'Watch', Graphic: 'View', Podcast: 'Listen', Interview: 'Watch' };
+    const card = (m) => ({ title: m.title, cap: m.cap, img: m.img || '', noImg: !m.img, bg: BG[m.type] || BG.Graphic, mark: m.type.toUpperCase(), typeU: m.type.toUpperCase(), url: m.url || '', cta: (CTA[m.type] || 'Open') + ' ›', meta: m.when + ' · ' + (m.team || m.lg) + ' · ' + m.by });
+    const shown = L.filter(m => f === 'all' || m.type === f);
+    const ft = shown.find(m => m.feat);
+    const types = ['Highlight', 'Stream', 'Graphic', 'Podcast', 'Interview'];
+    return {
+      mode: dark ? 'dark' : 'light',
+      chips: [['all', 'All']].concat(types.map(t => [t, t + 's'])).map(([v, label]) => ({ label, pressed: f === v ? 'true' : 'false', pick: () => this.setState({ f: v }) })),
+      feat: ft ? card(ft) : null,
+      items: shown.filter(m => m !== ft).map(card), none: !shown.length
+    };
+  }
+}
+</script>
+</body>
+</html>

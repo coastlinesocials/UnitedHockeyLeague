@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>United Hockey League</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--good:#5DD39E}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--good:#17824F}
+.uhl a{color:inherit;text-decoration:none}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:26px;letter-spacing:.03em;text-transform:uppercase;line-height:1}
+.uhl .wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.uhl .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.uhl .btn{height:48px;padding:0 20px;border-radius:12px;display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.uhl .step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.uhl .step:first-of-type{border-top:none}
+.uhl .num{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:26px;line-height:1;color:var(--accent)}
+.uhl .tile{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);transition:border-color .15s}
+.uhl .tile:hover{border-color:var(--accent)}
+.uhl .tile b{font-family:'Barlow Condensed',sans-serif;font-size:22px;text-transform:uppercase;letter-spacing:.02em}
+.uhl .slot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 10px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);min-width:0}
+</style>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+  <section style="background: var(--navy); color: #E8F1FB; position: relative; overflow: hidden">
+    <svg aria-hidden="true" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none">
+      <circle cx="1020" cy="120" r="260" fill="none" stroke="#5BB4F0" stroke-opacity=".08" stroke-width="2"></circle>
+      <circle cx="1020" cy="120" r="160" fill="none" stroke="#5BB4F0" stroke-opacity=".07" stroke-width="2"></circle>
+      <line x1="0" y1="380" x2="1200" y2="380" stroke="#D64545" stroke-opacity=".12" stroke-width="5"></line>
+    </svg>
+    <div class="wrap" style="position: relative; padding-top: 56px; padding-bottom: 52px; display: flex; flex-direction: column; gap: 18px">
+      <span style="font-size: 12px; font-weight: 800; letter-spacing: .2em; color: #8EC9F2">EA NHL · 6V6 · XBOX AND PLAYSTATION</span>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(64px, 11vw, 132px); line-height: .86; text-transform: uppercase; color: #FFFFFF">We're back. <em style="color: #5BB4F0">Finally.</em></h1>
+      <p style="margin: 0; max-width: 60ch; font-size: 18px; line-height: 1.5; color: #B9CCE2">The United Hockey League is returning with a brand new home, built on eight seasons of league history. Season 9 signups are open now.</p>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px">
+        <a class="btn" href="account.html" style="background: #5BB4F0; color: #06111F">Sign up for Season 9</a>
+        <a class="btn" href="https://discord.gg/fSBU8FTW59" target="_blank" rel="noopener" style="border: 1px solid #2E4A73; color: #FFFFFF">Join the Discord</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap" style="padding-top: 28px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px">
+      <section class="card">
+        <h2>The road to puck drop</h2>
+        <div>
+          <div class="step"><span class="num">01</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>New site goes live</strong><span style="font-size: 13.5px; color: var(--muted)">You're looking at it. Log in with Discord; your Discord account is your UHL account.</span></span></div>
+          <div class="step"><span class="num">02</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>Signups and interest check <span style="font-size: 10px; font-weight: 800; letter-spacing: .1em; color: var(--good); margin-left: 6px">NOW</span></strong><span style="font-size: 13.5px; color: var(--muted)">Tell us your position, platform and which game nights you can make.</span></span></div>
+          <div class="step"><span class="num">03</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>Owners and GMs announced</strong><span style="font-size: 13.5px; color: var(--muted)">Interested in running a team? Tick the box when you sign up.</span></span></div>
+          <div class="step"><span class="num">04</span><span style="display: flex; flex-direction: column; gap: 2px"><strong>Draft night, then puck drop</strong><span style="font-size: 13.5px; color: var(--muted)">Dates announced in the Discord.</span></span></div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Game nights</h2>
+        <p style="margin: 0; font-size: 14px; color: var(--muted)">Three nights a week, two games a night. Every game is its own matchup.</p>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+          <sc-for list="{{nights}}" as="n" hint-placeholder-count="3">
+            <div class="slot"><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 22px; text-transform: uppercase">{{n.day}}</span><span style="font-size: 13px; font-weight: 600">10:30 PM</span><span style="font-size: 13px; font-weight: 600">11:00 PM</span></div>
+          </sc-for>
+        </div>
+        <span style="font-size: 12.5px; color: var(--muted)">Eastern time. That's 7:30 and 8:00 PM Pacific.</span>
+        <a href="account.html" style="font-weight: 700; color: var(--accent)">Sign up and pick your nights →</a>
+      </section>
+    </div>
+
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap"><h2>Eight seasons of UHL history</h2><span style="font-size: 13px; color: var(--muted)">Every stat, award and champion from Seasons 1 to 8</span></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px">
+        <a class="tile" href="records.html"><b>Record book</b><span style="font-size: 13px; color: var(--muted)">All time leaders, awards and champions</span></a>
+        <a class="tile" href="history.html"><b>Season archive</b><span style="font-size: 13px; color: var(--muted)">Rosters, drafts and trades, season by season</span></a>
+        <a class="tile" href="franchises.html"><b>Franchises</b><span style="font-size: 13px; color: var(--muted)">Every team in UHL history</span></a>
+        <a class="tile" href="players.html"><b>Player archive</b><span style="font-size: 13px; color: var(--muted)">Find your career, or anyone else's</span></a>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark !== undefined ? s.dark : !!this.props.dark;
+    return { mode: dark ? '' : 'light', nights: [{ day: 'Monday' }, { day: 'Tuesday' }, { day: 'Wednesday' }] };
+  }
+}
+</script>
+</body>
+</html>

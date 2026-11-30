@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL Notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--warn:#E8B84A;--good:#5DD39E;--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--warn:#8A6100;--good:#17824F;--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uhl input::placeholder{color:var(--muted)}
+.uhl .tab{border:none;border-bottom:3px solid transparent;background:transparent;color:#B9CCE2;padding:12px 14px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.uhl .tab[aria-pressed=true]{border-bottom-color:#5BB4F0;color:#FFFFFF}
+.uhl .nt{display:flex;gap:14px;align-items:flex-start;padding:14px 18px;border-top:1px solid var(--line);color:var(--text)}
+.uhl .nt:first-child{border-top:none}
+.uhl .nt.new{background:var(--ice);box-shadow:inset 3px 0 0 var(--accent)}
+.uhl .ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:.04em;flex-shrink:0}
+</style>
+<script src="uhl-lib.js"></script>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 900px; margin: 0 auto; padding: 30px 24px 0; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">MY UHL</span>
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap"><h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">Notifications</h1>
+        <div style="display: flex; gap: 8px"><button type="button" onClick="{{markAll}}" style="height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid #2E4A73; background: transparent; color: #E8F1FB; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Mark all read</button><a href="account.html" style="height: 38px; padding: 0 14px; border-radius: 10px; background: #5BB4F0; color: #06111F; display: inline-flex; align-items: center; font-size: 13px; font-weight: 700">Settings</a></div></div>
+      <span style="font-size: 14px; color: #B9CCE2">{{sub}}</span>
+      <div style="display: flex; gap: 4px; overflow-x: auto; margin-top: 10px">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button type="button" class="tab" aria-pressed="{{t.pressed}}" onClick="{{t.pick}}">{{t.label}} <span style="font-size: 11px; opacity: .7">{{t.n}}</span></button></sc-for>
+      </div>
+    </div>
+  </section>
+  <main style="max-width: 900px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 14px">
+    <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
+      <sc-for list="{{list}}" as="n" hint-placeholder-count="6">
+        <a href="{{n.href}}" class="nt {{n.cls}}" onClick="{{n.read}}">
+          <span class="ic" style="background: {{n.bg}}; color: {{n.fg}}">{{n.ic}}</span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><strong style="font-size: 14.5px">{{n.title}}</strong><span style="font-size: 13px; color: var(--muted)">{{n.body}}</span></span>
+          <span style="font-size: 12px; color: var(--muted); white-space: nowrap">{{n.when}}</span>
+        </a>
+      </sc-for>
+    </section>
+    <span style="font-size: 12px; color: var(--muted)">Choose what reaches you on the site, by email or on Discord in your <a href="account.html" style="color: var(--accent); font-weight: 700">account settings</a>.</span>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1200,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : !!this.props.dark;
+    const N = window.UHLNotes || [], R = window.UHLReadSet ? window.UHLReadSet() : {};
+    const cat = s.cat || 'all';
+    const C = { games: ['GAME', 'rgba(29,108,181,.12)', 'var(--accent)'], team: ['TEAM', 'rgba(23,130,79,.12)', 'var(--good)'], offers: ['OFFER', 'rgba(232,184,74,.16)', 'var(--warn)'], league: ['UHL', 'var(--surface2)', 'var(--muted)'], support: ['HELP', 'rgba(107,63,160,.12)', '#7A5AE0'] };
+    const tabs = [['all', 'All'], ['unread', 'Unread'], ['games', 'Games'], ['team', 'My team'], ['offers', 'Offers'], ['league', 'League'], ['support', 'Support']];
+    const inTab = (n, t) => t === 'all' || (t === 'unread' ? !R[n[0]] : n[1] === t);
+    const un = N.filter(n => !R[n[0]]).length;
+    return {
+      mode: dark ? 'dark' : 'light',
+      sub: un ? un + ' unread' : 'You are all caught up.',
+      tabs: tabs.map(([v, label]) => ({ label, n: N.filter(n => inTab(n, v)).length, pressed: cat === v ? 'true' : 'false', pick: () => set({ cat: v }) })),
+      markAll: () => { window.UHLMarkRead && window.UHLMarkRead(N.map(n => n[0])); this.forceUpdate(); },
+      list: N.filter(n => inTab(n, cat)).map(n => { const c = C[n[1]] || C.league; return { href: n[5], cls: R[n[0]] ? '' : 'new', title: n[2], body: n[3], when: n[4], ic: c[0], bg: c[1], fg: c[2], read: () => { window.UHLMarkRead && window.UHLMarkRead([n[0]]); } }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

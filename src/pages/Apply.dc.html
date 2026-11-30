@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL Apply</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--warn:#E8B84A;--good:#5DD39E;--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--warn:#8A6100;--good:#17824F;--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uhl input::placeholder{color:var(--muted)}
+.uhl input[type=text],.uhl select,.uhl textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:14px}
+.uhl input[type=text],.uhl select{height:44px}
+.uhl textarea{resize:vertical;line-height:1.5}
+.uhl label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.uhl .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.uhl .pick{display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.uhl .pick[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--ice)}
+.uhl .pick strong{font-size:16px}
+.uhl .pick span{font-size:13px;color:var(--muted);line-height:1.45}
+.uhl .chk{flex-direction:row!important;align-items:center;gap:8px!important;height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);color:var(--text)!important;font-size:13px!important;cursor:pointer}
+.uhl .btn{height:46px;padding:0 22px;border-radius:10px;border:none;background:var(--accent);color:var(--accentInk);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.uhl .st{font-size:10.5px;font-weight:800;letter-spacing:.08em;padding:4px 8px;border-radius:6px;border:1px solid;white-space:nowrap}
+.uhl .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}
+</style>
+<script src="uhl-lib.js"></script>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1000px; margin: 0 auto; padding: 30px 24px 28px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">UHL · LEAGUE OFFICE</span>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">Apply to help run the UHL</h1>
+      <span style="font-size: 14px; color: #B9CCE2; max-width: 680px">Own or manage a team, or join the staff. Applications go straight to the league office, and you can follow yours below.</span>
+    </div>
+  </section>
+  <main style="max-width: 1000px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+    <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+      <section class="card" style="border-color: var(--good)">
+        <strong style="font-size: 17px">Application sent. Thanks, {{doneName}}.</strong>
+        <span style="font-size: 14px; color: var(--muted); line-height: 1.5">The league office will review it and reply in your notifications and on Discord. You can check its status below at any time.</span>
+        <button type="button" class="btn" onClick="{{again}}" style="align-self: flex-start">Send another application</button>
+      </section>
+    </sc-if>
+    <sc-if value="{{noneOpen}}" hint-placeholder-val="{{ false }}">
+      <section class="card"><strong style="font-size: 16px">Applications are closed right now.</strong><span style="font-size: 14px; color: var(--muted)">Watch the news page and Discord for the next window.</span></section>
+    </sc-if>
+    <sc-if value="{{form}}" hint-placeholder-val="{{ true }}">
+      <div class="g2">
+        <sc-for list="{{forms}}" as="x" hint-placeholder-count="2"><button type="button" class="pick" aria-pressed="{{x.pressed}}" onClick="{{x.pick}}"><strong>{{x.name}}</strong><span>{{x.intro}}</span><span style="font-weight: 700; color: var(--accent)">{{x.closes}}</span></button></sc-for>
+      </div>
+      <section class="card">
+        <h2>{{cur.name}}</h2>
+        <div class="g2">
+          <label>Gamertag<input id="ap-tag" type="text" value="{{base.tag}}" onInput="{{setBase.tag}}" placeholder="As it shows in EA"></label>
+          <label>Discord name<input id="ap-dc" type="text" value="{{base.dc}}" onInput="{{setBase.dc}}" placeholder="e.g. goldenaces"></label>
+          <label>Platform<select onChange="{{setBase.plat}}"><sc-for list="{{plats}}" as="o" hint-placeholder-count="2"><option value="{{o.v}}" selected="{{o.sel}}">{{o.v}}</option></sc-for></select></label>
+          <label>Time zone<select onChange="{{setBase.tz}}"><sc-for list="{{tzs}}" as="o" hint-placeholder-count="4"><option value="{{o.v}}" selected="{{o.sel}}">{{o.v}}</option></sc-for></select></label>
+        </div>
+        <sc-for list="{{qs}}" as="q" hint-placeholder-count="5">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 12px; font-weight: 600; color: var(--muted)">{{q.label}}<sc-if value="{{q.req}}" hint-placeholder-val="{{ false }}"><span style="color: var(--bad)"> *</span></sc-if></span>
+            <sc-if value="{{q.short}}" hint-placeholder-val="{{ false }}"><input type="text" aria-label="{{q.label}}" value="{{q.val}}" onInput="{{q.onIn}}"></sc-if>
+            <sc-if value="{{q.long}}" hint-placeholder-val="{{ true }}"><textarea rows="3" aria-label="{{q.label}}" onInput="{{q.onIn}}">{{q.val}}</textarea></sc-if>
+            <sc-if value="{{q.choice}}" hint-placeholder-val="{{ false }}"><select aria-label="{{q.label}}" onChange="{{q.onIn}}"><sc-for list="{{q.opts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select></sc-if>
+            <sc-if value="{{q.check}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{q.boxes}}" as="o" hint-placeholder-count="4"><label class="chk" style="border-color: {{o.bd}}; background: {{o.bg}}"><input type="checkbox" checked="{{o.on}}" onChange="{{o.flip}}" style="width: 16px; height: 16px; accent-color: var(--accent)">{{o.v}}</label></sc-for></div></sc-if>
+          </div>
+        </sc-for>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <span style="font-size: 12.5px; color: {{errFg}}">{{note}}</span>
+          <button type="button" class="btn" onClick="{{submit}}">Send application</button>
+        </div>
+      </section>
+    </sc-if>
+    <section class="card">
+      <h2>Your applications</h2>
+      <sc-for list="{{mine}}" as="x" hint-placeholder-count="1">
+        <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap">
+          <span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 14px">{{x.title}}</strong><span style="font-size: 12.5px; color: var(--muted)">{{x.meta}}</span></span>
+          <span class="st" style="color: {{x.fg}}; border-color: {{x.fg}}">{{x.status}}</span>
+        </div>
+      </sc-for>
+      <sc-if value="{{noMine}}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; color: var(--muted)">Nothing sent yet.</span></sc-if>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1200,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set0 = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : !!this.props.dark;
+    const LS = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }, put: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+    const FORMS0 = [
+      { id: 's9-mg', name: 'Season 9 Management', kind: 'mg', season: 'Season 9', status: 'open', closes: 'Dec 15', intro: 'Owner, GM or AGM. Build a roster, run the draft and bidding, set lines on game nights.', questions: [
+        { id: 'role', label: 'Role you want', type: 'choice', options: ['Owner', 'GM', 'AGM', 'Any management role'], req: true },
+        { id: 'lg', label: 'League', type: 'choice', options: ['UHL NHL', 'UHL AHL', 'Either league'], req: true },
+        { id: 'team', label: 'Team you would like', type: 'short', options: [], req: false },
+        { id: 'exp', label: 'Management experience (UHL or other leagues)', type: 'long', options: [], req: true },
+        { id: 'plan', label: 'How would you build and run your team?', type: 'long', options: [], req: false },
+        { id: 'hrs', label: 'Hours a week you can give', type: 'choice', options: ['1 to 2', '3 to 5', '6 to 10', '10 or more'], req: true },
+        { id: 'why', label: 'Why you? Anything else we should know', type: 'long', options: [], req: true }] },
+      { id: 's9-st', name: 'Season 9 Staff', kind: 'st', season: 'Season 9', status: 'open', closes: 'Dec 15', intro: 'Stats and results, transactions, discipline, media, support or Discord moderation.', questions: [
+        { id: 'areas', label: 'Areas you would like to help with', type: 'check', options: ['Stats and results', 'Transactions and contracts', 'Discipline', 'Media and news', 'Streaming', 'Support tickets', 'Discord moderation', 'Graphics'], req: true },
+        { id: 'exp', label: 'Relevant experience', type: 'long', options: [], req: false },
+        { id: 'hrs', label: 'Hours a week you can give', type: 'choice', options: ['1 to 2', '3 to 5', '6 to 10', '10 or more'], req: true },
+        { id: 'why', label: 'Why you? Anything else we should know', type: 'long', options: [], req: true }] }];
+    const open = LS.get('uhl-appforms', FORMS0).filter(x => x.status === 'open');
+    const cur = open.find(x => x.id === s.fid) || open[0] || null;
+    const base = s.base || { tag: '', dc: '', plat: 'Xbox', tz: 'Pacific' };
+    const ans = (s.ans && s.ans._f === (cur && cur.id)) ? s.ans : { _f: cur && cur.id };
+    const setAns = (id, v) => set0({ ans: Object.assign({}, ans, { [id]: v }), note: '' });
+    const myIds = LS.get('uhl-apps-mine', []);
+    const all = LS.get('uhl-apps', []);
+    const mine = all.filter(a => myIds.includes(a.id));
+    const col = { NEW: 'var(--accent)', REVIEWING: 'var(--warn)', INTERVIEW: '#7A5AE0', ACCEPTED: 'var(--good)', DECLINED: 'var(--muted)' };
+    const valOf = (q) => { const v = ans[q.id]; if (v != null) return v; return q.type === 'choice' ? q.options[0] : q.type === 'check' ? [] : ''; };
+    const submit = () => {
+      if (!cur) return;
+      if (!base.tag.trim() || !base.dc.trim()) { set0({ note: 'Add your gamertag and Discord name first.', err: true }); return; }
+      const miss = cur.questions.find(q => q.req && (q.type === 'check' ? !valOf(q).length : !String(valOf(q)).trim()));
+      if (miss) { set0({ note: 'Please answer: ' + miss.label, err: true }); return; }
+      const answers = cur.questions.map(q => ({ id: q.id, q: q.label, a: q.type === 'check' ? valOf(q).join(', ') : String(valOf(q)).trim() }));
+      const get = (id) => (answers.find(x => x.id === id) || {}).a || '';
+      const a = { id: 'A' + Date.now(), formId: cur.id, formName: cur.name, kind: cur.kind, tag: base.tag.trim(), dc: base.dc.trim(), plat: base.plat, tz: base.tz, role: get('role') || (cur.kind === 'st' ? 'Staff' : 'Management'), lg: get('lg'), areas: get('areas') ? get('areas').split(', ') : [], answers, when: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), status: 'NEW', notes: '' };
+      LS.put('uhl-apps', [a].concat(all)); LS.put('uhl-apps-mine', myIds.concat(a.id));
+      set0({ done: true, doneName: a.tag, ans: null, note: '' });
+    };
+    return {
+      mode: dark ? 'dark' : 'light',
+      done: !!s.done, form: !s.done && !!cur, noneOpen: !s.done && !cur, doneName: s.doneName || '', again: () => set0({ done: false }),
+      forms: open.map(x => ({ name: x.name, intro: x.intro, closes: x.closes ? 'Closes ' + x.closes : 'Open now', pressed: cur && x.id === cur.id ? 'true' : 'false', pick: () => set0({ fid: x.id, note: '' }) })),
+      cur: cur || { name: '' },
+      base, setBase: { tag: (e) => set0({ base: Object.assign({}, base, { tag: e.target.value }) }), dc: (e) => set0({ base: Object.assign({}, base, { dc: e.target.value }) }), plat: (e) => set0({ base: Object.assign({}, base, { plat: e.target.value }) }), tz: (e) => set0({ base: Object.assign({}, base, { tz: e.target.value }) }) },
+      plats: ['Xbox', 'PlayStation'].map(v => ({ v, sel: v === base.plat })), tzs: ['Pacific', 'Mountain', 'Central', 'Eastern', 'Other'].map(v => ({ v, sel: v === base.tz })),
+      qs: cur ? cur.questions.map(q => { const v = valOf(q); return { label: q.label, req: !!q.req, short: q.type === 'short', long: q.type === 'long', choice: q.type === 'choice', check: q.type === 'check', val: q.type === 'check' ? '' : v,
+        onIn: (e) => setAns(q.id, e.target.value), opts: (q.options || []).map(o => ({ v: o, label: o, sel: o === v })),
+        boxes: (q.options || []).map(o => { const on = v.includes(o); return { v: o, on, bd: on ? 'var(--accent)' : 'var(--line)', bg: on ? 'var(--ice)' : 'transparent', flip: () => setAns(q.id, on ? v.filter(x => x !== o) : v.concat(o)) }; }) }; }) : [],
+      note: s.note || 'Your application is only seen by league staff.', errFg: s.note && s.err ? 'var(--bad)' : 'var(--muted)', submit,
+      mine: mine.map(a => ({ title: a.formName || (a.kind === 'mg' ? a.role + ' · ' + a.lg : 'Staff application'), meta: 'Sent ' + a.when + (a.reply ? ' · ' + a.reply : ''), status: a.status, fg: col[a.status] || 'var(--muted)' })), noMine: !mine.length
+    };
+  }
+}
+</script>
+</body>
+</html>

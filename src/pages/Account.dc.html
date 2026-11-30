@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL My Account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.uhl input,.uhl select{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:14px;font-weight:500}
+.uhl .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.uhl .btn{height:44px;padding:0 20px;border-radius:10px;border:none;background:var(--accent);color:var(--accentInk);font:inherit;font-weight:700;cursor:pointer}
+.uhl .ghost{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+</style>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <header style="background: var(--surface); border-bottom: 1px solid var(--line)">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 52px; height: 52px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--line)"><img src="/_blob/2974fa283730fef68f60e935f6104bff" alt="UHL logo" style="width: 64px; height: 64px; object-fit: cover"></span>
+        <span style="display: flex; flex-direction: column; line-height: 1"><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: .04em">UHL</span><span style="font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase">United Hockey League</span></span>
+      </a>
+      <nav aria-label="Main" style="display: flex; gap: 20px; flex-wrap: wrap; font-weight: 500; font-size: 14px; flex: 1 1 auto">
+        <a href="Main.dc.html">Home</a><a href="Standings.dc.html">Standings</a><a href="#">Schedule</a><a href="Rosters.dc.html">Rosters</a><a href="Team.dc.html">Teams</a><a href="Stats.dc.html">Stats</a>
+      </nav>
+      <a href="Manager.dc.html" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); display: flex; align-items: center; font-size: 13px; font-weight: 600">Manager hub</a>
+      <button type="button" onClick="{{toggle}}" aria-label="Toggle light and dark mode" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer">{{modeLabel}}</button>
+    </div>
+  </header>
+
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 0; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap">
+        <sc-if value="{{av}}" hint-placeholder-val="{{ false }}"><img src="{{av}}" alt="Your profile picture" style="width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 2px solid #5BB4F0"></sc-if>
+        <sc-if value="{{noAv}}" hint-placeholder-val="{{ true }}"><span style="width: 84px; height: 84px; border-radius: 50%; background: #142238; border: 2px solid #5BB4F0; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 32px; color: #8EC9F2">SC</span></sc-if>
+        <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">MY ACCOUNT</span>
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 40px; line-height: 1">SnipeCity_19</span>
+          <span style="font-size: 13px; color: #B9CCE2">PlayStation · Vancouver Canucks (NHL) · Richmond Riptide (custom)</span>
+        </div>
+        <a href="Player.dc.html" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #2E4A73; color: #E8F1FB; display: flex; align-items: center; font-size: 13px; font-weight: 600">View public profile</a>
+      </div>
+      <div style="display: flex; gap: 4px; overflow-x: auto">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+          <button type="button" onClick="{{t.pick}}" style="border: none; border-bottom: 3px solid {{t.line}}; background: transparent; color: {{t.fg}}; padding: 14px 16px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 8px">{{t.label}}<sc-if value="{{t.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 10px; background: #E8B84A; color: #06111F">{{t.badge}}</span></sc-if></button>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 56px; display: flex; flex-direction: column; gap: 22px">
+
+    <sc-if value="{{v.profile}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <section class="card" style="flex: 1 1 100%">
+          <div style="display: flex; align-items: center; gap: 22px; flex-wrap: wrap">
+            <sc-if value="{{av}}" hint-placeholder-val="{{ false }}"><img src="{{av}}" alt="Profile picture preview" style="width: 104px; height: 104px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent)"></sc-if>
+            <sc-if value="{{noAv}}" hint-placeholder-val="{{ true }}"><span style="width: 104px; height: 104px; border-radius: 50%; background: var(--surface2); border: 2px dashed var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); text-align: center">No picture</span></sc-if>
+            <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
+              <h2>Profile picture</h2>
+              <span style="font-size: 13px; color: var(--muted); line-height: 1.5">Shows on your player profile, in rosters and on your account. Square images work best; PNG or JPG, it gets cropped to a circle.</span>
+              <sc-if value="{{avMsg}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12.5px; font-weight: 600; color: var(--accent)">{{avMsg}}</span></sc-if>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <label class="btn" style="position: relative; flex-direction: row; cursor: pointer; display: inline-flex; align-items: center; color: var(--accentInk); font-size: 14px">Upload picture<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange="{{onAv}}" style="position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden"></label>
+              <sc-if value="{{av}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{rmAv}}" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Remove</button></sc-if>
+            </div>
+          </div>
+        </section>
+        <section class="card" style="flex: 2 1 520px">
+          <h2>Player details</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+            <label>Gamertag (as it appears in EA)<input type="text" value="SnipeCity_19"></label>
+            <label>Platform<select><option>PlayStation</option><option>Xbox</option></select></label>
+            <label>Shoots<select><option>Left</option><option>Right</option></select></label>
+            <label>Preferred number<input type="text" value="19"></label>
+            <label>Time zone<select><option>Pacific (Vancouver)</option><option>Mountain</option><option>Central</option><option>Eastern</option></select></label>
+            <label>Country<select><option>Canada</option><option>United States</option><option>Other</option></select></label>
+          </div>
+          <label>Short bio (shown on your profile)<input type="text" value="Playmaking center. Owner of the Canucks."></label>
+          <div style="padding: 12px 14px; border-radius: 12px; background: var(--ice); border: 1px solid var(--line); font-size: 13px; color: var(--muted); line-height: 1.5">Changing your gamertag here doesn't break your stats. Your history stays attached to your account, and staff can see your past names.</div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" class="ghost">Cancel</button><button type="button" onClick="{{save}}" class="btn">{{saveLabel}}</button></div>
+        </section>
+        <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 20px">
+          <section class="card">
+            <h2>Connected accounts</h2>
+            <sc-for list="{{connections}}" as="c" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line)">
+                <span style="width: 36px; height: 36px; border-radius: 9px; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--accent)">{{c.short}}</span>
+                <span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 14px">{{c.name}}</span><span style="font-size: 12px; color: var(--muted)">{{c.detail}}</span></span>
+                <span style="font-size: 11px; font-weight: 800; color: {{c.fg}}">{{c.status}}</span>
+              </div>
+            </sc-for>
+          </section>
+          <section class="card">
+            <h2>Linked history</h2>
+            <div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--surface2)">
+              <span style="font-weight: 700">SnipeCity19 · old UHL site</span>
+              <span style="font-size: 12px; color: var(--muted)">Seasons 1 to 5 · 96 GP · merged by staff, Nov 2</span>
+            </div>
+            <span style="font-size: 13px; color: var(--muted); line-height: 1.5">Played under a different name before? Ask staff to link it and your old stats, awards and records move to this profile.</span>
+            <button type="button" class="ghost" style="align-self: flex-start" onClick="{{hc.open}}">Request a history merge</button>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.signups}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <div style="padding: 16px 20px; border-radius: 14px; background: var(--ice); border: 1px solid var(--line); display: flex; gap: 14px; align-items: flex-start">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--accent); flex-shrink: 0; margin-top: 2px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          <span style="font-size: 14px; line-height: 1.55">Your position is <strong>locked for the whole season</strong> once you sign up for a league. You can sign up for a staff run event or tournament as a different position, but that one locks for its run too. Changes open again when the next season's signups do.</span>
+        </div>
+        <section class="card" id="history-claim">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Played in the UHL before?</h2><span style="font-size: 11px; font-weight: 800; letter-spacing: .08em; color: {{hc.fg}}">{{hc.tag}}</span></div>
+          <span style="font-size: 13px; color: var(--muted); line-height: 1.5">Tell us your old gamertags and staff will link your past seasons, stats, awards and records to this account.</span>
+          <div style="display: flex; gap: 8px">
+            <sc-for list="{{hc.yn}}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid {{o.border}}; background: {{o.bg}}; color: {{o.fg}}; font: inherit; font-weight: 700; cursor: pointer">{{o.label}}</button></sc-for>
+          </div>
+          <sc-if value="{{hc.showForm}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <label>Gamertags you played under (comma separated)<input id="hc-tags" type="text" value="{{hc.tags}}" onInput="{{hc.onTags}}" placeholder="e.g. SnipeCity19, Snipe x 19"></label>
+              <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--muted)">Seasons you remember playing</span>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{hc.seasons}}" as="c" hint-placeholder-count="8"><button type="button" onClick="{{c.flip}}" aria-pressed="{{c.pressed}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{c.label}}</button></sc-for></div>
+              </div>
+              <label>Teams or anything else that helps (optional)<input type="text" placeholder="e.g. Vancouver in Season 3, goalie for Ottawa"></label>
+              <sc-if value="{{hc.hasMatches}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--muted)">Is this you?</span>
+                  <sc-for list="{{hc.matches}}" as="m" hint-placeholder-count="2"><a href="{{m.href}}" style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2)"><strong>{{m.name}}</strong><span style="font-size: 12px; color: var(--muted)">{{m.sub}}</span></a></sc-for>
+                </div>
+              </sc-if>
+              <button type="button" class="btn" style="align-self: flex-start" onClick="{{hc.send}}">Send to staff</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{hc.sent}}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 14px; border-radius: 10px; border: 1px solid var(--good, #5DD39E); background: var(--surface2); font-size: 13px">Sent. Staff will check the archive and link your history, usually within a day. You'll get a notification when it's done.</div></sc-if>
+        </section>
+        <section class="card">
+          <h2>My leagues this season</h2>
+          <sc-for list="{{regs}}" as="r" hint-placeholder-count="2">
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 12px; background: var(--surface2)">
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700">{{r.league}}</span><span style="font-size: 12px; color: var(--muted)">{{r.team}}</span></span>
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted)">POSITION</span><span style="font-weight: 700">{{r.pos}}</span></span>
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted)">NIGHTS</span><span style="font-size: 13px">{{r.nights}}</span></span>
+              <span style="font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 5px 9px; border-radius: 7px; border: 1px solid {{r.fg}}; color: {{r.fg}}; white-space: nowrap">{{r.status}}</span>
+            </div>
+          </sc-for>
+        </section>
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Sign up for a season</h2><span style="font-size: 12px; color: var(--muted)">Signups open for 2 leagues</span></div>
+          <div role="group" aria-label="League" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px">
+            <sc-for list="{{open}}" as="o" hint-placeholder-count="3">
+              <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" disabled="{{o.disabled}}" style="display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; border: 1.5px solid {{o.border}}; background: {{o.bg}}; color: var(--text); font: inherit; cursor: pointer; text-align: left; opacity: {{o.op}}">
+                <span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 700">{{o.name}}</span><span style="font-size: 10px; font-weight: 800; color: {{o.tagFg}}">{{o.tag}}</span></span>
+                <span style="font-size: 12px; color: var(--muted)">{{o.detail}}</span>
+              </button>
+            </sc-for>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+            <label>Primary position<select value="{{prim}}" onChange="{{onPrim}}"><option value="C">C</option><option value="LW">LW</option><option value="RW">RW</option><option value="LD">LD</option><option value="RD">RD</option><option value="G">G</option></select></label>
+            <label>Platform<select><option>PlayStation</option><option>Xbox</option></select></label>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 12px; font-weight: 600; color: var(--muted)">Secondary positions <span style="font-weight: 500">· tick every spot you're happy to play</span></span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <sc-for list="{{secs}}" as="p" hint-placeholder-count="6">
+                <label style="flex-direction: row; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid {{p.border}}; background: {{p.bg}}; color: var(--text); font-size: 13px; font-weight: 600; cursor: {{p.cur}}; opacity: {{p.op}}"><input type="checkbox" checked="{{p.on}}" disabled="{{p.dis}}" onChange="{{p.flip}}" style="height: 16px; width: 16px; accent-color: var(--accent)">{{p.label}}</label>
+              </sc-for>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn ghost" onClick="{{allSk}}" style="height: 30px; font-size: 12px; padding: 0 10px">All skater spots</button><button type="button" class="btn ghost" onClick="{{noneSec}}" style="height: 30px; font-size: 12px; padding: 0 10px">Clear</button><span style="font-size: 12px; color: var(--muted); align-self: center">{{secNote}}</span></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 12px; font-weight: 600; color: var(--muted)">Nights you can usually play</span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <sc-for list="{{nights}}" as="n" hint-placeholder-count="6">
+                <button type="button" onClick="{{n.pick}}" aria-pressed="{{n.pressed}}" style="height: 38px; min-width: 56px; padding: 0 12px; border-radius: 9px; border: 1px solid {{n.border}}; background: {{n.bg}}; color: {{n.fg}}; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">{{n.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <label style="flex-direction: row; align-items: center; gap: 10px; color: var(--text); font-weight: 500; font-size: 13px"><input type="checkbox" checked style="height: 18px; width: 18px"> I'm also happy to play as a spare for other teams</label>
+          <label>Anything else management should know<input type="text" placeholder="Optional"></label>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line)">
+            <span style="font-size: 13px; color: var(--muted)">{{signNote}}</span>
+            <button type="button" onClick="{{signUp}}" class="btn">{{signLabel}}</button>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.offers}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <section class="card" style="flex: 2 1 520px">
+          <h2>Offers for you</h2>
+          <sc-for list="{{offers}}" as="o" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line)">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px">
+                <span style="display: flex; align-items: center; gap: 12px"><span data-logo="{{o.abbr}}" data-px="38" style="width: 38px; height: 38px; border-radius: 10px; background: {{o.color}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 13px"></span><span style="display: flex; flex-direction: column"><span style="font-weight: 700">{{o.title}}</span><span style="font-size: 12px; color: var(--muted)">{{o.from}}</span></span></span>
+                <span style="font-size: 10px; font-weight: 800; letter-spacing: .06em; color: {{o.fg}}">{{o.status}}</span>
+              </div>
+              <span style="font-size: 13px; line-height: 1.5; color: var(--muted)">"{{o.msg}}"</span>
+              <sc-if value="{{o.pending}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" onClick="{{o.decline}}" class="ghost">Decline</button><button type="button" onClick="{{o.accept}}" class="btn" style="height: 40px">Accept</button></div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </section>
+        <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 20px">
+          <section class="card">
+            <h2>Free agency</h2>
+            <span style="font-size: 13px; color: var(--muted); line-height: 1.5">When you're a free agent, teams bid on you during bidding windows. Bids are sealed, so you see how many teams are interested, not the amounts, until the window closes.</span>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 10px 0; border-top: 1px solid var(--line)"><span style="color: var(--muted)">Status in NHL</span><strong>Signed through Season 7</strong></div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 10px 0; border-top: 1px solid var(--line)"><span style="color: var(--muted)">Custom league bids on you</span><strong>2 teams interested</strong></div>
+          </section>
+          <section class="card">
+            <h2>Draft</h2>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 10px 0; border-bottom: 1px solid var(--line)"><span style="color: var(--muted)">Season 7 draft</span><strong>Not eligible (signed)</strong></div>
+            <span style="font-size: 13px; color: var(--muted); line-height: 1.5">New players who sign up before the draft deadline go into the prospect pool, and teams can scout their tryout stats.</span>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{v.notify}}" hint-placeholder-val="{{ false }}">
+      <section class="card">
+        <h2>Notifications</h2>
+        <div style="overflow-x: auto">
+          <div style="display: grid; grid-template-columns: minmax(200px, 1fr) repeat(3, 90px); gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted)"><span>WHEN</span><span style="text-align: center">DISCORD</span><span style="text-align: center">EMAIL</span><span style="text-align: center">ON SITE</span></div>
+          <sc-for list="{{notifs}}" as="n" hint-placeholder-count="6">
+            <div style="display: grid; grid-template-columns: minmax(200px, 1fr) repeat(3, 90px); gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line)">
+              <span style="font-size: 14px; font-weight: 500">{{n.label}}</span>
+              <sc-for list="{{n.cells}}" as="c" hint-placeholder-count="3">
+                <span style="display: flex; justify-content: center"><button type="button" onClick="{{c.flip}}" aria-pressed="{{c.pressed}}" aria-label="{{c.aria}}" style="width: 44px; height: 26px; border-radius: 13px; border: none; background: {{c.track}}; position: relative; cursor: pointer"><span style="position: absolute; top: 3px; left: {{c.knob}}px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button></span>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const tab = s.tab || 'profile';
+    const AVKEY = 'uhl-avatar:snipecity19';
+    let av = ''; try { av = localStorage.getItem(AVKEY) || ''; } catch (e) {}
+    const onAv = (e) => { const file = e.target.files && e.target.files[0]; if (!file) return;
+      if (file.size > 8 * 1024 * 1024) { set({ avMsg: 'That image is over 8 MB. Pick a smaller one.' }); return; }
+      const rd = new FileReader(); rd.onload = () => { const img = new Image(); img.onload = () => { const n = 320, c = document.createElement('canvas'); c.width = n; c.height = n; const x = c.getContext('2d'); const m = Math.min(img.width, img.height);
+        x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, n, n); let url = ''; try { url = c.toDataURL('image/png'); if (url.length > 400000) url = c.toDataURL('image/jpeg', .88); } catch (er) {}
+        try { localStorage.setItem(AVKEY, url); set({ avMsg: 'Saved. It now shows on your profile.' }); } catch (er) { set({ avMsg: 'Could not save the picture in this browser.' }); } };
+        img.onerror = () => set({ avMsg: 'That file is not an image we can read.' }); img.src = rd.result; }; rd.readAsDataURL(file); };
+    const offerSt = s.offerSt || {};
+    const pendingCount = ['a', 'b'].filter(k => !offerSt[k]).length;
+    const tabDefs = [['profile', 'Profile'], ['signups', 'Season signups'], ['offers', 'Offers and bids', pendingCount], ['notify', 'Notifications']];
+    const pick = s.pick || 'ahl7';
+    const nightsOn = s.nightsOn || { Tue: true, Wed: true, Thu: true };
+    const signed = s.signed || [];
+    const openDefs = [
+      ['ahl7', 'AHL · Season 7', 'Opens Dec 1 · main league', 'OPEN', false],
+      ['summer', 'Summer Showdown · staff event', '6 week tournament · any position', 'OPEN', false],
+      ['nhl6', 'NHL · Season 6', 'You are already registered', 'REGISTERED', true]
+    ];
+    const pickName = (openDefs.find(o => o[0] === pick) || [])[1];
+    const notifOn = s.notifOn || {};
+    const notifDefs = [['trade', 'I get traded or my team makes a trade'], ['offer', 'I get a contract or role offer'], ['lineup', 'A game lineup I am in is confirmed'], ['bid', 'Bidding opens or closes'], ['game', 'Game night reminders'], ['news', 'League news and announcements']];
+    const defaults = { 'trade:0': 1, 'trade:2': 1, 'offer:0': 1, 'offer:1': 1, 'offer:2': 1, 'lineup:0': 1, 'lineup:2': 1, 'bid:2': 1, 'game:0': 1, 'news:2': 1 };
+    const mkOffer = (k, o) => {
+      const st = offerSt[k];
+      return { ...o, pending: !st, status: st === 'yes' ? 'ACCEPTED · SENT TO STAFF FOR A CAP CHECK' : st === 'no' ? 'DECLINED' : 'WAITING ON YOU', fg: st === 'yes' ? 'var(--good)' : st === 'no' ? 'var(--muted)' : 'var(--warn)',
+        accept: () => set({ offerSt: { ...offerSt, [k]: 'yes' } }), decline: () => set({ offerSt: { ...offerSt, [k]: 'no' } }) };
+    };    // history claim
+    const hcAns = s.hcAns;
+    const hcSeasons = s.hcSeasons || {};
+    const hcTags = s.hcTags !== undefined ? s.hcTags : '';
+    const pal = (on) => ({ border: on ? 'var(--accent)' : 'var(--line)', bg: on ? 'var(--accent)' : 'transparent', fg: on ? 'var(--accentInk)' : 'var(--text)' });
+    let hcMatches = [];
+    if (this.hist && hcTags.trim()) {
+      const want = hcTags.split(',').map(x => x.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(x => x.length >= 3);
+      const P = this.hist.players;
+      hcMatches = Object.keys(P).filter(k => want.some(w => k.includes(w) || [P[k].n].concat(P[k].aka).some(a => a.toLowerCase().replace(/[^a-z0-9]/g, '').includes(w)))).slice(0, 4)
+        .map(k => ({ name: P[k].n, href: 'player.html#' + k, sub: Array.from(new Set(P[k].s.map(r => 'S' + r[0].replace('-AHL', ' AHL')))).join(', ') || 'Stats only' }));
+    }
+    const hc = {
+      tag: s.hcSent ? 'SENT TO STAFF' : hcAns === 'yes' ? 'RETURNING PLAYER' : hcAns === 'no' ? 'NEW TO THE UHL' : 'OPTIONAL', fg: s.hcSent ? 'var(--good, #5DD39E)' : 'var(--muted)',
+      yn: [['yes', 'Yes, I have'], ['no', 'No, I\'m new']].map(([k, label]) => Object.assign({ label, pressed: hcAns === k ? 'true' : 'false', pick: () => set({ hcAns: k, hcSent: false }) }, pal(hcAns === k))),
+      showForm: hcAns === 'yes' && !s.hcSent, sent: !!s.hcSent, tags: hcTags,
+      onTags: (e) => { set({ hcTags: e.target.value }); if (!this.hist && !this.histLoading) { this.histLoading = true; fetch('history.json').then(r => r.json()).then(d => { this.hist = d; this.forceUpdate(); }).catch(() => {}); } },
+      seasons: ['1', '2', '3', '4', '5', '6', '7', '8', '8 AHL'].map(x => Object.assign({ label: 'S' + x, pressed: hcSeasons[x] ? 'true' : 'false', flip: () => set({ hcSeasons: Object.assign({}, hcSeasons, { [x]: !hcSeasons[x] }) }) }, pal(!!hcSeasons[x]))),
+      hasMatches: hcMatches.length > 0, matches: hcMatches,
+      send: () => set({ hcSent: true }), open: () => { set({ tab: 'signups', hcAns: 'yes', hcSent: false }); setTimeout(() => { const el = document.getElementById('history-claim'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 60); }
+    };
+
+    return {
+      hc,
+      mode: dark ? 'dark' : 'light',
+      modeLabel: dark ? 'Light mode' : 'Dark mode',
+      toggle: () => set({ dark: !dark }),
+      av, noAv: !av, onAv, avMsg: s.avMsg || '', rmAv: () => { try { localStorage.removeItem(AVKEY); } catch (e) {} set({ avMsg: 'Picture removed.' }); },
+      tabs: tabDefs.map(t => ({ label: t[1], hasBadge: !!t[2], badge: t[2] || '', line: tab === t[0] ? '#5BB4F0' : 'transparent', fg: tab === t[0] ? '#E8F1FB' : '#B9CCE2', pick: () => set({ tab: t[0] }) })),
+      v: { profile: tab === 'profile', signups: tab === 'signups', offers: tab === 'offers', notify: tab === 'notify' },
+      save: () => set({ saved: true }), saveLabel: s.saved ? 'Saved' : 'Save changes',
+      connections: [
+        { short: 'DC', name: 'Discord', detail: 'snipecity#0019', status: 'CONNECTED', fg: 'var(--good)' },
+        { short: 'PSN', name: 'PlayStation Network', detail: 'SnipeCity_19', status: 'VERIFIED', fg: 'var(--good)' },
+        { short: 'TW', name: 'Twitch', detail: 'Show when I am live', status: 'CONNECT', fg: 'var(--accent)' }
+      ],
+      regs: [
+        { league: 'NHL · Season 6', team: 'Vancouver Canucks · Owner', pos: 'C (LW backup)', nights: 'Tue, Wed, Thu, Fri', status: 'LOCKED UNTIL SEASON ENDS', fg: 'var(--muted)' },
+        { league: 'Lower Mainland Showdown · Season 2', team: 'Richmond Riptide', pos: 'LD', nights: 'Thu', status: 'LOCKED UNTIL SEASON ENDS', fg: 'var(--muted)' },
+        ...signed.map(n => ({ league: n, team: 'Waiting for the draft or bidding', pos: 'C (LW backup)', nights: Object.keys(nightsOn).filter(k => nightsOn[k]).join(', '), status: 'SIGNED UP', fg: 'var(--good)' }))
+      ],
+      open: openDefs.map(o => ({ name: o[1], detail: o[2], tag: signed.includes(o[1]) ? 'SIGNED UP' : o[3], tagFg: o[4] || signed.includes(o[1]) ? 'var(--muted)' : 'var(--good)', disabled: o[4], op: o[4] ? 0.5 : 1,
+        pressed: pick === o[0] ? 'true' : 'false', border: pick === o[0] ? 'var(--accent)' : 'var(--line)', bg: pick === o[0] ? 'var(--ice)' : 'transparent', pick: () => { if (!o[4]) set({ pick: o[0] }); } })),
+      prim: s.prim || 'C', onPrim: (e) => { const v = e.target.value; const sec = { ...(s.sec || {}) }; delete sec[v]; set({ prim: v, sec }); },
+      secs: ['C', 'LW', 'RW', 'LD', 'RD', 'G'].map(p => { const prim = s.prim || 'C'; const isP = p === prim; const on = !isP && !!(s.sec || {})[p];
+        return { label: isP ? p + ' · primary' : p, on, dis: isP, op: isP ? '.5' : '1', cur: isP ? 'default' : 'pointer', bg: on ? 'var(--ice)' : 'transparent', border: on ? 'var(--accent)' : 'var(--line)', flip: () => set({ sec: { ...(s.sec || {}), [p]: !on } }) }; }),
+      allSk: () => { const prim = s.prim || 'C'; const sec = { ...(s.sec || {}) }; ['C', 'LW', 'RW', 'LD', 'RD'].forEach(p => { if (p !== prim) sec[p] = true; }); set({ sec }); },
+      noneSec: () => set({ sec: {} }),
+      secNote: (() => { const l = Object.keys(s.sec || {}).filter(p => s.sec[p] && p !== (s.prim || 'C')); return l.length ? 'Listed as ' + (s.prim || 'C') + ' first, then ' + l.join(', ') : 'No secondary spots yet'; })(),
+      nights: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sun'].map(n => { const on = !!nightsOn[n]; return { label: n, pressed: on ? 'true' : 'false', bg: on ? 'var(--accent)' : 'transparent', fg: on ? 'var(--accentInk)' : 'var(--text)', border: on ? 'var(--accent)' : 'var(--line)', pick: () => set({ nightsOn: { ...nightsOn, [n]: !on } }) }; }),
+      signNote: pick === 'summer' ? 'Staff event: you can pick a different position than your main league. It locks once the event starts.' : 'Main league: this position locks for the whole season once it starts.',
+      signLabel: signed.includes(pickName) ? 'Signed up' : 'Sign up for ' + pickName,
+      signUp: () => { if (pickName && !signed.includes(pickName)) set({ signed: [...signed, pickName] }); },
+      offers: [
+        mkOffer('a', { abbr: 'BBY', color: '#3D5A80', title: 'Contract offer · $2.0M · 1 season', from: 'Burnaby Blizzard · Summer Showdown (staff event)', msg: 'Need a center who can run the power play. You would be our 1C.' }),
+        mkOffer('b', { abbr: 'RIC', color: '#0F6E9E', title: 'Assistant GM role', from: 'Richmond Riptide · Lower Mainland Showdown', msg: 'Want you helping with lines and lineups this season.' }),
+        { abbr: 'VAN', color: '#00843D', title: 'Re-sign · $6.8M · 3 seasons', from: 'Vancouver Canucks · NHL', msg: 'Signed off season 5.', pending: false, status: 'ACCEPTED · FINAL', fg: 'var(--good)', accept: () => {}, decline: () => {} }
+      ],
+      notifs: notifDefs.map(([k, label]) => ({ label, cells: ['Discord', 'Email', 'On site'].map((ch, i) => { const key = k + ':' + i; const on = notifOn[key] !== undefined ? notifOn[key] : !!defaults[key]; return { aria: label + ' by ' + ch, pressed: on ? 'true' : 'false', track: on ? 'var(--accent)' : 'var(--line)', knob: on ? 21 : 3, flip: () => set({ notifOn: { ...notifOn, [key]: !on } }) }; }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

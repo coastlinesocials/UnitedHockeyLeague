@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UHL Player Profile</title>
+<meta name="description" content="The United Hockey League: EA NHL 6v6 on Xbox and PlayStation. Season 9 signups are open.">
+<link rel="icon" href="logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--good:#5DD39E;--bad:#F08A7E;--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--gold:#E8B84A}
+.uhl.light{--good:#17824F;--bad:#B4382B;--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--gold:#9A6B00}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:right;padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl th:first-child,.uhl td:first-child,.uhl th:nth-child(2),.uhl td:nth-child(2){text-align:left}
+.uhl td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px;white-space:nowrap}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+</style>
+<script src="uhl-lib.js"></script>
+<style>
+:root{--uhl-page:#F2F6FB;--uhl-ink:#0B1A30;--uhl-muted:#4A6280;--uhl-menu:#FFFFFF;--uhl-glass:rgba(255,255,255,.82);--uhl-line:#D3E0EE;--uhl-soft:#EAF1F8;--uhl-accent:#1D6CB5;--uhl-accent-ink:#FFFFFF;--uhl-shadow:0 1px 2px rgba(11,31,58,.06),0 8px 24px rgba(11,31,58,.06);--uhl-pop:0 18px 48px rgba(11,31,58,.18)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--uhl-page:#070D18;--uhl-ink:#E8F1FB;--uhl-muted:#93A9C4;--uhl-menu:#0E1828;--uhl-glass:rgba(9,17,31,.8);--uhl-line:#1F3150;--uhl-soft:#142238;--uhl-accent:#5BB4F0;--uhl-accent-ink:#06111F;--uhl-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);--uhl-pop:0 22px 60px rgba(0,0,0,.55);color-scheme:dark}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{background:var(--uhl-page);color:var(--uhl-ink);margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+::selection{background:rgba(91,180,240,.3)}
+/* shared header */
+#uhl-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:80;background:var(--uhl-glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--uhl-line);font-family:Inter,system-ui,sans-serif;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:81;background:var(--uhl-menu)}
+.uhl-top-in{max-width:1240px;margin:0 auto;height:64px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:24px}
+.uhl-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--uhl-ink);flex-shrink:0}
+.uhl-mark{width:38px;height:38px;border-radius:50%;background:#E8F1FB;border:1px solid var(--uhl-line);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.uhl-mark img{width:46px;height:46px;object-fit:cover}
+.uhl-mark.sm{width:44px;height:44px}
+.uhl-word{display:flex;flex-direction:column;line-height:1}
+.uhl-word b{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:23px;letter-spacing:.05em}
+.uhl-word small{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--uhl-muted);margin-top:2px}
+.uhl-nav{display:flex;align-items:center;gap:2px;flex:1 1 auto;min-width:0}
+.uhl-ni{position:relative}
+.uhl-nl{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px;border-radius:9px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:500;text-decoration:none;cursor:pointer;opacity:.82;transition:background .15s,opacity .15s,color .15s;white-space:nowrap}
+.uhl-nl:hover,.uhl-nl[aria-expanded="true"]{background:var(--uhl-soft);opacity:1}
+.uhl-nl[aria-current="page"],.uhl-nl[data-on="1"]{opacity:1;color:var(--uhl-accent);font-weight:650;box-shadow:inset 0 -2px 0 var(--uhl-accent);border-radius:9px 9px 0 0}
+.uhl-nl svg{opacity:.6;transition:transform .15s}
+.uhl-nl[aria-expanded="true"] svg{transform:rotate(180deg)}
+.uhl-dd{position:absolute;top:calc(100% + 8px);left:-8px;z-index:90;width:290px;padding:8px;border-radius:14px;background:var(--uhl-menu);border:1px solid var(--uhl-line);box-shadow:var(--uhl-pop);display:flex;flex-direction:column;gap:2px;animation:uhlIn .14s ease-out}
+.uhl-dd.right{left:auto;right:0}
+.uhl-dd[hidden]{display:none}
+.uhl-dd::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.uhl-dd a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;color:var(--uhl-ink);text-decoration:none}
+.uhl-dd a strong{font-size:14px;font-weight:650}
+.uhl-dd a span{font-size:12px;color:var(--uhl-muted)}
+.uhl-dd a:hover{background:var(--uhl-soft)}
+.uhl-dd a[aria-current="page"] strong{color:var(--uhl-accent)}
+@keyframes uhlIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.uhl-act{display:flex;align-items:center;gap:8px;margin-left:auto}
+.uhl-ib{width:38px;height:38px;border-radius:10px;border:1px solid var(--uhl-line);background:transparent;color:var(--uhl-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,border-color .15s}
+.uhl-ib:hover{background:var(--uhl-soft);border-color:var(--uhl-accent)}
+.uhl-me{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;border:none;background:var(--uhl-accent);color:var(--uhl-accent-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:filter .15s}
+.uhl-me:hover{filter:brightness(1.08)}
+.uhl-burger{display:none}
+.uhl-drawer{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);padding:12px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;max-height:calc(100vh - 64px);overflow:auto}
+.uhl-drawer[hidden]{display:none}
+.uhl-dg{display:flex;flex-direction:column;gap:2px}
+.uhl-dg span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:4px 10px}
+.uhl-dg a{padding:9px 10px;border-radius:8px;color:var(--uhl-ink);text-decoration:none;font-size:14px;font-weight:600}
+.uhl-dg a:hover{background:var(--uhl-soft)}
+.uhl-dg a[aria-current="page"]{color:var(--uhl-accent)}
+#uhl-top :focus-visible,#uhl-foot :focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+@media (max-width:1060px){.uhl-nav{display:none}.uhl-burger{display:inline-flex}.uhl-me span{display:none}.uhl-me{padding:0 11px}}
+@media (max-width:480px){.uhl-top-in{gap:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.uhl-word small{display:none}}
+/* shared footer */
+#uhl-foot{border-top:1px solid var(--uhl-line);background:var(--uhl-menu);font-family:Inter,system-ui,sans-serif;color:var(--uhl-ink)}
+.uhl-foot-in{max-width:1240px;margin:0 auto;padding:36px max(24px,env(safe-area-inset-right,0px)) 24px max(24px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(auto-fit,minmax(140px,1fr));gap:28px}
+.uhl-fb{display:flex;gap:12px;align-items:flex-start}
+.uhl-fb b{display:block;font-size:14px;margin-bottom:4px}
+.uhl-fb small{font-size:12px;color:var(--uhl-muted);line-height:1.5}
+.uhl-fc{display:flex;flex-direction:column;gap:8px}
+.uhl-fc span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted)}
+.uhl-fc a{font-size:13px;color:var(--uhl-ink);text-decoration:none;opacity:.85}
+.uhl-fc a:hover{color:var(--uhl-accent);opacity:1}
+.uhl-foot-base{max-width:1240px;margin:0 auto;padding:16px max(24px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));border-top:1px solid var(--uhl-line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--uhl-muted)}
+/* page tool bar (mock toggles that used to live in each page's header) */
+.uhl-pagebar{max-width:1240px;margin:0 auto;padding:10px 24px 0;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+/* page polish: cards, tables, controls */
+.uhl{min-height:auto!important}
+.uhl section[style*="border-radius: 16px"],.uhl section[style*="border-radius: 18px"],.uhl section[style*="border-radius: 14px"],.uhl aside[style*="border-radius: 18px"]{box-shadow:var(--uhl-shadow)}
+.uhl a[href]{transition:color .15s}
+.uhl button{transition:background .15s,border-color .15s,color .15s,filter .15s,transform .1s}
+.uhl button:active{transform:translateY(1px)}
+.uhl button:focus-visible,.uhl a:focus-visible,.uhl select:focus-visible,.uhl input:focus-visible{outline:2px solid var(--uhl-accent);outline-offset:2px}
+.uhl tbody tr{transition:background .12s}
+.uhl tbody tr:hover{background:var(--uhl-soft)!important}
+.uhl h1{letter-spacing:-.005em}
+.uhl select,.uhl input{transition:border-color .15s}
+.uhl select:hover,.uhl input:hover{border-color:var(--uhl-accent)!important}
+.uhl a[href^="player.html#"]:hover,.uhl a[href^="team.html#"]:hover,.uhl a[href^="franchises.html#"]:hover{text-decoration:underline;text-underline-offset:3px}
+*::-webkit-scrollbar{width:10px;height:10px}*::-webkit-scrollbar-thumb{background:var(--uhl-line);border-radius:10px;border:2px solid transparent;background-clip:padding-box}*::-webkit-scrollbar-track{background:transparent}
+@media (max-width:760px){.uhl-foot-in{grid-template-columns:repeat(2,minmax(0,1fr))}.uhl-fb{grid-column:1/-1}}
+.uhl section,.uhl aside{min-width:0}
+@media (max-width:560px){.uhl h1{font-size:clamp(32px,10vw,44px)!important;line-height:1!important}.uhl [aria-hidden="true"][style*="font-size: 3"]{display:none}.uhl [style*="grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)"]{grid-template-columns:1fr!important;text-align:center}.uhl [style*="flex: 1 1"],.uhl [style*="flex: 999 1"],.uhl [style*="flex: 2 1"],.uhl [style*="flex: 3 1"]{flex-basis:100%!important}.uhl-pagebar{padding:10px 16px 0;justify-content:flex-start}}
+#dc-root{flex:1 0 auto}
+#uhl-tick{flex:0 0 auto;display:flex;align-items:stretch;height:44px;background:#06101F;color:#E8F1FB;font-family:Inter,system-ui,sans-serif;border-bottom:1px solid #16263F;padding-top:env(safe-area-inset-top,0px)}
+.uhl-tbadge{display:flex;align-items:center;gap:8px;padding:0 14px 0 max(14px,env(safe-area-inset-left,0px));background:#0B1F3A;color:#E8F1FB;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;flex-shrink:0;box-shadow:8px 0 16px rgba(6,16,31,.9);z-index:1}
+.uhl-tv{flex:1;overflow:hidden;min-width:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.uhl-tt{display:flex;width:max-content;height:100%;animation:uhlTick 50s linear infinite}
+.uhl-tdup{display:flex}
+#uhl-tick:hover .uhl-tt,#uhl-tick.paused .uhl-tt,#uhl-tick:focus-within .uhl-tt{animation-play-state:paused}
+@keyframes uhlTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.uhl-tt{animation:none}.uhl-tv{overflow-x:auto}.uhl-tdup{display:none}}
+.uhl-tl{display:flex;align-items:center;padding:0 14px;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8EC9F2;white-space:nowrap}
+.uhl-tg{display:grid;grid-template-columns:auto auto;grid-template-rows:1fr 1fr;column-gap:12px;align-content:center;padding:0 16px;border-left:1px solid #16263F;color:#E8F1FB;text-decoration:none;font-size:12px;line-height:1.25;white-space:nowrap}
+.uhl-tg:hover{background:#0E1C33}
+.uhl-tr{display:flex;justify-content:space-between;gap:10px;min-width:74px;color:#93A9C4}
+.uhl-tr b{font-weight:650;margin-right:auto}
+.uhl-tr .uhl-crest{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-tr em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
+.uhl-tr.w{color:#FFFFFF}
+.uhl-tg.up .uhl-tr em{font-weight:500;font-size:11px;color:#93A9C4}
+.uhl-ts{grid-column:2;grid-row:1/3;align-self:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#5BB4F0}
+.uhl-tg.up .uhl-ts{color:#E8B84A}
+.uhl-tp{flex-shrink:0;width:40px;border:none;border-left:1px solid #16263F;background:#0B1F3A;color:#93A9C4;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.uhl-tp:hover{color:#fff}
+#uhl-tick :focus-visible{outline:2px solid #5BB4F0;outline-offset:-2px}
+@media (max-width:640px){.uhl-tbadge span{display:none}}
+.uhl-lgb{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:22px;padding:0 6px;border-radius:6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#fff;background:#1D6CB5}
+.uhl-lgb.ahl{background:#0E8A7A}.uhl-lgb.evt{background:#C9622B}
+.uhl-lgbtn{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 12px 0 6px;border-radius:11px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer;margin-right:10px;transition:border-color .15s,box-shadow .15s}
+.uhl-lgbtn:hover,.uhl-lgbtn[aria-expanded="true"],.uhl-lgbtn.on{border-color:var(--uhl-accent)}
+.uhl-lgbtn.on{box-shadow:0 0 0 3px rgba(91,180,240,.15)}
+.uhl-lgbtn svg{opacity:.6}
+.uhl-dd.lg{width:330px;left:0}
+.uhl-ddh{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted);padding:6px 12px 4px}
+.uhl-lgo{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:none;background:transparent;color:var(--uhl-ink);font:inherit;text-align:left;cursor:pointer}
+.uhl-lgo:hover{background:var(--uhl-soft)}
+.uhl-lgo[aria-current="true"]{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-lgo>span{display:flex;flex-direction:column;gap:2px}
+.uhl-lgo strong{font-size:14px;font-weight:650}
+.uhl-lgo>span>span{font-size:12px;color:var(--uhl-muted)}
+.uhl-sub{border-top:1px solid var(--uhl-line)}
+.uhl-sub-in{max-width:1240px;margin:0 auto;height:46px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:18px}
+.uhl-sub-t{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:750;white-space:nowrap;padding-right:18px;border-right:1px solid var(--uhl-line)}
+.uhl-sub nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.uhl-sub nav::-webkit-scrollbar{display:none}
+.uhl-sub nav a{position:relative;display:inline-flex;align-items:center;height:46px;padding:0 12px;font-size:13.5px;font-weight:550;color:var(--uhl-ink);opacity:.75;text-decoration:none;white-space:nowrap;transition:opacity .15s,color .15s}
+.uhl-sub nav a:hover{opacity:1}
+.uhl-sub nav a[aria-current="page"]{opacity:1;color:var(--uhl-accent);font-weight:700}
+.uhl-sub nav a[aria-current="page"]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--uhl-accent)}
+html{scroll-padding-top:120px}
+@media (max-width:1060px){.uhl-nav{display:flex!important}.uhl-nav .uhl-ni:not(:first-child),.uhl-nav>a.uhl-nl{display:none}.uhl-lgbtn span{display:none}.uhl-lgbtn{padding:0 8px 0 6px;margin-right:0}}
+@media (max-width:640px){.uhl-sub-t{display:none}.uhl-sub-in{padding-left:8px;padding-right:8px;gap:0}}
+#uhl-top,#uhl-foot{flex:0 0 auto}
+
+[data-logo]{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:transparent!important;font-size:0!important;border:none!important;flex-shrink:0}
+[data-logo] svg,[data-logo] img{display:block;filter:drop-shadow(0 1px 1.5px rgba(6,17,31,.25))}
+.uhl-il{display:inline-flex;vertical-align:-4px;margin-right:7px}
+.uhl-il svg,.uhl-il img{display:block}
+.uhl-logo-img{object-fit:contain}
+.uhl-tr .uhl-logo-img{flex-shrink:0;align-self:center;margin-right:-4px}
+.uhl-bell{position:relative}
+.uhl-bell i{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#D64545;color:#FFFFFF;font-style:normal;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--uhl-menu)}
+.uhl-nd{width:340px}
+.uhl-ndh{display:flex;justify-content:space-between;align-items:center;padding:6px 10px 8px}
+.uhl-ndh b{font-size:13px}
+.uhl-dd .uhl-mark{width:auto!important;display:inline-block!important;white-space:nowrap;padding:4px 6px!important;height:auto!important;border:none;background:transparent;color:var(--uhl-accent);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.uhl-nd a.new{background:var(--uhl-soft);box-shadow:inset 3px 0 0 var(--uhl-accent)}
+.uhl-nd a strong{font-size:13px}
+.uhl-ndall{align-items:center;border-top:1px solid var(--uhl-line);border-radius:0 0 10px 10px!important;margin-top:4px}
+.uhl-ndall strong{color:var(--uhl-accent)!important}
+@media (max-width:560px){.uhl-nd{width:min(340px,calc(100vw - 24px));right:-90px}}
+@media (max-width:560px){#uhl-theme{display:none}}
+#uhl-back{font-family:Inter,system-ui,sans-serif;background:var(--uhl-page);border-bottom:1px solid var(--uhl-line)}
+.uhl-back-in{max-width:1240px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.uhl-back-in a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--uhl-accent);text-decoration:none;padding:4px 10px 4px 6px;border-radius:8px}
+.uhl-back-in a:hover{background:var(--uhl-soft)}
+</style>
+<style>
+/* live site: season bar, header login, page apps (My account, Staff panel) */
+:root{--ua-good:#17824F;--ua-bad:#B4382B;--ua-discord:#5865F2}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ua-good:#5DD39E;--ua-bad:#F08A7E}}
+:root[data-theme="dark"]{--ua-good:#5DD39E;--ua-bad:#F08A7E}
+a.uhl-live-bar{display:flex;align-items:center;justify-content:center;gap:6px 12px;min-height:40px;box-sizing:border-box;padding:calc(6px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px));background:#071528;color:#E8F1FB;text-decoration:none;font:600 13px/1.3 Inter,system-ui,sans-serif;flex-wrap:wrap;text-align:center}
+a.uhl-live-bar b{display:inline-block;font:800 12px/1 'Barlow Condensed',sans-serif;letter-spacing:.14em;color:#071528;background:#5BB4F0;padding:4px 8px;border-radius:6px}
+a.uhl-live-bar em{font-style:normal;font-weight:800;color:#8EC9F2}
+a.uhl-live-bar:hover em{color:#FFFFFF}
+a.uhl-live-bar i{font-style:normal}
+@media (max-width:560px){a.uhl-live-bar i{display:none}}
+.uhl-me.uhl-login{background:var(--ua-discord);color:#FFFFFF;border-color:transparent}
+.uhl-me.uhl-login:hover{background:#4752C4;color:#FFFFFF}
+.uhl-me .uhl-av{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.uhl-me span{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:560px){.uhl-me span{max-width:84px}}
+
+.ua{max-width:980px;margin:0 auto;padding:4px max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:20px;font:15px/1.5 Inter,system-ui,sans-serif;color:var(--uhl-ink)}
+.ua:empty{display:none}
+.ua h2{margin:0;font:800 28px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.ua-card{background:var(--uhl-menu);border:1px solid var(--uhl-line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:20px;box-shadow:var(--uhl-shadow);min-width:0}
+.ua-head{display:flex;flex-direction:column;gap:6px}
+.ua-sub{margin:0;color:var(--uhl-muted);font-size:14px}
+.ua-fine{font-size:12.5px;color:var(--uhl-muted)}
+.ua-btn{height:46px;padding:0 20px;border-radius:12px;border:none;background:var(--uhl-accent);color:var(--uhl-accent-ink);font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.ua-btn:disabled{opacity:.6;cursor:progress}
+.ua-btn.ghost{background:transparent;color:var(--uhl-ink);border:1px solid var(--uhl-line)}
+.ua-btn.ua-discord{background:var(--ua-discord);color:#FFFFFF;height:54px;font-size:16px;padding:0 24px}
+.ua-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ua-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ua-field>label,.ua-lbl{font-size:13px;font-weight:700}
+.ua-hint{font-size:12.5px;color:var(--uhl-muted)}
+.ua input[type=text],.ua select,.ua textarea{width:100%;box-sizing:border-box;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-soft);color:var(--uhl-ink);font:inherit}
+.ua textarea{height:90px;padding:12px 14px;resize:vertical}
+.ua-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px}
+.ua-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ua-chip{position:relative}
+.ua-chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.ua-chip span{display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--uhl-line);background:var(--uhl-soft);font-weight:700;font-size:14px;user-select:none}
+.ua-chip.pos span{font:800 19px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em}
+.ua-chip input:checked+span{background:var(--uhl-accent);border-color:var(--uhl-accent);color:var(--uhl-accent-ink)}
+.ua-chip input:disabled+span{opacity:.35}
+.ua-chip input:focus-visible+span,.ua-btn:focus-visible{outline:3px solid rgba(91,180,240,.5);outline-offset:2px}
+.ua-check{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:var(--uhl-soft);cursor:pointer}
+.ua-check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--uhl-accent);flex-shrink:0}
+.ua-note{padding:14px 16px;border-radius:12px;font-size:14px;border:1px solid var(--uhl-line);background:var(--uhl-soft)}
+.ua-note.bad{color:var(--ua-bad);border-color:currentColor}
+.ua-status{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ua-badge{font-size:11px;font-weight:800;letter-spacing:.1em;padding:6px 10px;border-radius:8px;background:var(--uhl-soft);color:var(--ua-good)}
+.ua-badge.off{color:var(--uhl-muted)}
+.ua-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.ua-tile{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:var(--uhl-soft)}
+.ua-tile b{font:800 28px/1 'Barlow Condensed',sans-serif}
+.ua-tile span{font-size:12px;color:var(--uhl-muted);font-weight:600}
+.ua-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ua-filters input[type=text]{flex:1 1 220px;width:auto}
+.ua-filters select{width:auto;flex:0 1 auto}
+.ua-inline{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:600}
+.ua-tablewrap{overflow-x:auto;margin:0 -8px}
+.ua-table{border-collapse:collapse;width:100%;font-size:13.5px}
+.ua-table th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--uhl-muted);font-weight:700;text-align:left;padding:9px 8px;border-bottom:1px solid var(--uhl-line);white-space:nowrap}
+.ua-table td{padding:10px 8px;border-bottom:1px solid var(--uhl-line);white-space:nowrap;vertical-align:middle}
+.ua-table select{height:34px;padding:0 8px;font-size:13px;width:auto}
+.ua-who{display:flex;gap:10px;align-items:center}
+.ua-who img,.ua-who i{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--uhl-soft);flex-shrink:0}
+.ua-who span{display:flex;flex-direction:column;min-width:0}
+.ua-who small{font-size:12px;color:var(--uhl-muted)}
+.ua-who .ua-notes{max-width:240px;overflow:hidden;text-overflow:ellipsis;font-style:italic}
+.ua-pos{font:800 16px/1 'Barlow Condensed',sans-serif;color:var(--uhl-accent)}
+.ua-flag{color:var(--ua-bad);font-weight:700}
+</style>
+
+<script>window.UHL_LIVE = true;</script>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-template">
+
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+    <main style="max-width: 1240px; margin: 0 auto; padding: 60px 24px"><div style="padding: 48px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted)">{{loadingText}}</div></main>
+  </sc-if>
+
+  <sc-if value="{{loaded}}" hint-placeholder-val="{{ true }}">
+  <div>
+  <section style="background: var(--navy); color: #E8F1FB; position: relative; overflow: hidden">
+    <div aria-hidden="true" style="position: absolute; right: 3%; top: -40px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 340px; line-height: 1; color: rgba(142,201,242,.07); white-space: nowrap">{{bigMark}}</div>
+    <div style="max-width: 1240px; margin: 0 auto; padding: 18px 24px 0; position: relative"><a href="players.html" style="color: #8EC9F2; font-size: 13px; font-weight: 600">‹ Player archive</a></div>
+    <div style="max-width: 1240px; margin: 0 auto; padding: 18px 24px 28px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; position: relative">
+      <sc-if value="{{avatar}}" hint-placeholder-val="{{ false }}">
+        <div style="position: relative; width: 148px; height: 148px; flex-shrink: 0">
+          <img src="{{avatar}}" alt="{{name}} profile picture" style="width: 148px; height: 148px; border-radius: 50%; object-fit: cover; display: block; box-shadow: 0 0 0 4px #0B1F3A, 0 0 0 6px #2E4A73, 0 18px 40px rgba(0,0,0,.45)">
+          <span style="position: absolute; right: -6px; bottom: 4px; height: 30px; min-width: 30px; padding: 0 10px; border-radius: 15px; background: #5BB4F0; color: #06111F; font-size: 12px; font-weight: 800; letter-spacing: .08em; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #0B1F3A">{{posLong}}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{noAvatar}}" hint-placeholder-val="{{ true }}">
+      <div style="width: 148px; height: 148px; border-radius: 28px; background: #142238; border: 1px solid #2E4A73; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+        <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 64px; line-height: 1; color: #8EC9F2">{{posShort}}</span>
+        <span style="font-size: 11px; letter-spacing: .14em; color: #B9CCE2">{{posLong}}</span>
+      </div>
+      </sc-if>
+      <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <sc-for list="{{badges}}" as="b" hint-placeholder-count="2"><span style="font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 4px 8px; border-radius: 6px; background: {{b.bg}}; border: 1px solid {{b.line}}; color: {{b.fg}}">{{b.label}}</span></sc-for>
+        </div>
+        <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 64px; line-height: .95; letter-spacing: .01em; overflow-wrap: anywhere">{{name}}</h1>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: #B9CCE2">
+          <sc-for list="{{facts}}" as="f" hint-placeholder-count="3"><span>{{f}}</span></sc-for>
+        </div>
+        <sc-if value="{{hasAka}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #B9CCE2">Also played as {{aka}}</div></sc-if>
+        <sc-if value="{{hasDraftLine}}" hint-placeholder-val="{{ true }}"><div style="font-size: 13px; color: #8EC9F2">{{draftLine}}</div></sc-if>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex: 1 1 340px">
+        <sc-for list="{{career}}" as="c" hint-placeholder-count="6">
+          <div style="padding: 12px 14px; border-radius: 12px; background: #142238; border: 1px solid #2E4A73; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+            <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 28px; line-height: 1; white-space: nowrap">{{c.val}}</span>
+            <span style="font-size: 10px; letter-spacing: .12em; color: #8EC9F2; font-weight: 600">{{c.label}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="max-width: 1240px; margin: 0 auto; padding: 0 24px; display: flex; gap: 6px; overflow-x: auto; position: relative">
+      <sc-for list="{{jumps}}" as="j" hint-placeholder-count="5"><button type="button" onClick="{{j.go}}" style="border: none; background: transparent; color: #B9CCE2; padding: 14px 16px; font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap">{{j.label}}</button></sc-for>
+    </div>
+  </section>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 56px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+    <div style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Win-loss record</h2><span style="font-size: 12px; color: var(--muted)">{{recordNote}}</span></div>
+        <sc-if value="{{noRecord}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">No win-loss record on file. Skater records were only tracked from Season 6 on, and Seasons 1 to 5 only kept goalie records.</span></sc-if>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+          <sc-for list="{{records}}" as="r" hint-placeholder-count="3">
+            <div style="padding: 18px; border-radius: 14px; background: {{r.bg}}; border: 1px solid {{r.border}}; display: flex; flex-direction: column; gap: 6px">
+              <span style="font-size: 11px; font-weight: 800; letter-spacing: .12em; color: {{r.labelFg}}">{{r.label}}</span>
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums">{{r.rec}}</span>
+              <div style="height: 6px; border-radius: 99px; background: var(--surface2); overflow: hidden; display: flex"><div style="width: {{r.wp}}%; background: var(--good)"></div><div style="width: {{r.op}}%; background: var(--line)"></div></div>
+              <span style="display: flex; justify-content: space-between; font-size: 12px; color: var(--muted)"><span><strong style="color: var(--text)">{{r.pct}}</strong> win %</span><span>{{r.gp}} GP</span></span>
+              <span style="font-size: 12px; color: var(--muted); padding-top: 6px; border-top: 1px solid var(--line)">{{r.foot}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section id="stats" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px">
+          <h2>Career stats</h2>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <sc-if value="{{showKindTabs}}" hint-placeholder-val="{{ false }}">
+              <div role="group" aria-label="Skater or goalie" style="display: flex; padding: 3px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--line); gap: 2px">
+                <sc-for list="{{kindTabs}}" as="b" hint-placeholder-count="2"><button type="button" onClick="{{b.pick}}" aria-pressed="{{b.pressed}}" style="height: 32px; padding: 0 12px; border: none; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: {{b.bg}}; color: {{b.fg}}">{{b.label}}</button></sc-for>
+              </div>
+            </sc-if>
+            <div role="group" aria-label="Season type" style="display: flex; padding: 3px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--line); gap: 2px">
+              <sc-for list="{{typeTabs}}" as="b" hint-placeholder-count="2"><button type="button" onClick="{{b.pick}}" aria-pressed="{{b.pressed}}" style="height: 32px; padding: 0 12px; border: none; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: {{b.bg}}; color: {{b.fg}}">{{b.label}}</button></sc-for>
+            </div>
+          </div>
+        </div>
+        <sc-if value="{{noStats}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">{{noStatsText}}</span></sc-if>
+        <sc-if value="{{isSkTable}}" hint-placeholder-val="{{ true }}">
+          <div style="overflow-x: auto">
+            <table>
+              <thead><tr><th>Season</th><th>Team</th><th>GP</th><th>Record</th><th>G</th><th>A</th><th>P</th><th>+/-</th><th>PIM</th><th>Hits</th><th>Shots</th><th>SHT%</th></tr></thead>
+              <tbody>
+                <sc-for list="{{skRows}}" as="r" hint-placeholder-count="6">
+                  <tr style="background: {{r.bg}}">
+                    <td><span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: var(--surface2); color: var(--accent); margin-right: 8px">{{r.lg}}</span><strong>{{r.season}}</strong></td>
+                    <td style="font-weight: {{r.fw}}">{{r.team}}</td>
+                    <td>{{r.gp}}</td><td style="font-weight: 700">{{r.rec}}</td><td>{{r.g}}</td><td>{{r.a}}</td><td style="font-weight: 700">{{r.p}}</td><td>{{r.pm}}</td><td>{{r.pim}}</td><td>{{r.hits}}</td><td>{{r.sh}}</td><td>{{r.shp}}</td>
+                  </tr>
+                </sc-for>
+                <tr style="background: var(--ice)"><td colspan="2" style="font-weight: 700; letter-spacing: .06em; font-size: 12px">{{totalLabel}}</td><td style="font-weight: 700">{{skTot.gp}}</td><td style="font-weight: 800; color: var(--accent)">{{skTot.rec}}</td><td style="font-weight: 700">{{skTot.g}}</td><td style="font-weight: 700">{{skTot.a}}</td><td style="font-weight: 800; color: var(--accent)">{{skTot.p}}</td><td style="font-weight: 700">{{skTot.pm}}</td><td style="font-weight: 700">{{skTot.pim}}</td><td style="font-weight: 700">{{skTot.hits}}</td><td style="font-weight: 700">{{skTot.sh}}</td><td style="font-weight: 700">{{skTot.shp}}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </sc-if>
+        <sc-if value="{{isGlTable}}" hint-placeholder-val="{{ false }}">
+          <div style="overflow-x: auto">
+            <table>
+              <thead><tr><th>Season</th><th>Team</th><th>GP</th><th>Record</th><th>Shots against</th><th>GA</th><th>SV%</th><th>GAA</th><th>SO</th></tr></thead>
+              <tbody>
+                <sc-for list="{{glRows}}" as="r" hint-placeholder-count="4">
+                  <tr style="background: {{r.bg}}">
+                    <td><span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: var(--surface2); color: var(--accent); margin-right: 8px">{{r.lg}}</span><strong>{{r.season}}</strong></td>
+                    <td style="font-weight: {{r.fw}}">{{r.team}}</td>
+                    <td>{{r.gp}}</td><td style="font-weight: 700">{{r.rec}}</td><td>{{r.sa}}</td><td>{{r.ga}}</td><td style="font-weight: 700">{{r.sv}}</td><td>{{r.gaa}}</td><td>{{r.so}}</td>
+                  </tr>
+                </sc-for>
+                <tr style="background: var(--ice)"><td colspan="2" style="font-weight: 700; letter-spacing: .06em; font-size: 12px">{{totalLabel}}</td><td style="font-weight: 700">{{glTot.gp}}</td><td style="font-weight: 800; color: var(--accent)">{{glTot.rec}}</td><td style="font-weight: 700">{{glTot.sa}}</td><td style="font-weight: 700">{{glTot.ga}}</td><td style="font-weight: 800; color: var(--accent)">{{glTot.sv}}</td><td style="font-weight: 700">{{glTot.gaa}}</td><td style="font-weight: 700">{{glTot.so}}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </sc-if>
+        <sc-if value="{{hasArc}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 6px">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--muted)">{{arcTitle}}</span>
+            <div style="display: flex; align-items: flex-end; gap: 10px; height: 120px; padding-bottom: 4px; border-bottom: 1px solid var(--line)">
+              <sc-for list="{{arc}}" as="b" hint-placeholder-count="6">
+                <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%">
+                  <span style="font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums">{{b.v}}</span>
+                  <div style="width: 100%; max-width: 56px; height: {{b.h}}%; border-radius: 8px 8px 2px 2px; background: {{b.fill}}"></div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display: flex; gap: 10px">
+              <sc-for list="{{arc}}" as="b" hint-placeholder-count="6"><span style="flex: 1; text-align: center; font-size: 11px; color: var(--muted)">{{b.label}}</span></sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <span style="font-size: 12px; color: var(--muted)">Seasons 1 to 5 from MyStatsOnline, Seasons 6 and 7 from the league bot. Season 8 has rosters only. Records read W-L-OTL.</span>
+      </section>
+
+      <section id="records" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Records held</h2><span style="font-size: 12px; color: var(--muted)">{{recNote}}</span></div>
+        <sc-if value="{{noRecs}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">Not in the top 10 of any league record or the top 5 of any franchise record yet.</span></sc-if>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start">
+          <sc-for list="{{recGroups}}" as="g" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--line)">{{g.title}}</span>
+              <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="6">
+                <div style="display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line)">
+                  <span style="height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: {{r.bg}}; color: {{r.fg}}">{{r.rank}}</span>
+                  <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; font-size: 13.5px">{{r.title}}</span><span style="font-size: 11px; color: var(--muted)">{{r.sub}}</span></span>
+                  <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 20px">{{r.v}}</span>
+                </div>
+              </sc-for>
+              <sc-if value="{{g.more}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{g.toggle}}" style="align-self: flex-start; margin-top: 6px; border: none; background: transparent; color: var(--accent); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 0">{{g.moreLabel}}</button></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section id="contracts" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Contracts &amp; roster history</h2><span style="font-size: 12px; color: var(--muted)">{{earnLine}}</span></div>
+        <sc-if value="{{noContracts}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">Not on any recorded end of season roster. This player shows up in the stat sheets only.</span></sc-if>
+        <sc-if value="{{hasContracts}}" hint-placeholder-val="{{ true }}">
+          <div style="overflow-x: auto">
+            <table>
+              <thead><tr><th>Season</th><th>Team</th><th>How they got there</th><th>Pos</th><th>Cap hit</th><th>Status</th></tr></thead>
+              <tbody>
+                <sc-for list="{{contracts}}" as="c" hint-placeholder-count="5">
+                  <tr>
+                    <td style="color: var(--muted)">{{c.when}}</td>
+                    <td><span style="display: inline-flex; align-items: center; gap: 8px"><strong>{{c.team}}</strong><sc-if value="{{c.folded}}" hint-placeholder-val="{{ false }}"><span style="font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--bad); color: var(--bad)">FOLDED</span></sc-if></span></td>
+                    <td style="text-align: right"><span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--surface2); color: {{c.typeFg}}">{{c.type}}</span></td>
+                    <td style="color: var(--accent); font-weight: 700">{{c.pos}}</td>
+                    <td style="font-weight: 700">{{c.cap}}</td>
+                    <td><span style="font-size: 11px; font-weight: 700; color: {{c.statusFg}}">{{c.status}}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </sc-if>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <sc-for list="{{contractCards}}" as="k" hint-placeholder-count="2">
+            <div style="flex: 1 1 200px; padding: 14px; border-radius: 12px; background: var(--ice); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px"><span style="font-size: 10px; letter-spacing: .12em; color: var(--muted); font-weight: 700">{{k.k}}</span><span style="font-weight: 700">{{k.v}}</span><span style="font-size: 12px; color: var(--muted)">{{k.sub}}</span></div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section id="transactions" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin-bottom: 10px">Transaction history</h2>
+        <sc-for list="{{moves}}" as="m" hint-placeholder-count="6">
+          <div style="display: grid; grid-template-columns: 96px 20px minmax(0, 1fr); gap: 14px; align-items: stretch">
+            <div style="font-size: 12px; color: var(--muted); padding-top: 4px; text-align: right">{{m.when}}</div>
+            <div style="display: flex; flex-direction: column; align-items: center">
+              <span style="width: 14px; height: 14px; border-radius: 50%; border: 3px solid {{m.dot}}; background: var(--surface); margin-top: 4px; flex-shrink: 0"></span>
+              <span style="flex: 1; width: 2px; background: var(--line); margin-top: 4px"></span>
+            </div>
+            <div style="padding-bottom: 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <span style="font-size: 10px; font-weight: 800; letter-spacing: .12em; color: {{m.dot}}">{{m.type}}</span>
+              <span style="font-weight: 600; line-height: 1.4">{{m.title}}</span>
+              <sc-if value="{{m.detail}}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere">{{m.detail}}</span></sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+
+    <aside style="flex: 1 1 330px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+      <section id="accounts" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px"><h2>Accounts</h2><span style="font-size: 11px; font-weight: 800; letter-spacing: .08em; color: {{acctFg}}">{{acctTag}}</span></div>
+        <sc-for list="{{accounts}}" as="a" hint-placeholder-count="5">
+          <div style="display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line)">
+            <span style="width: 34px; height: 34px; border-radius: 9px; background: {{a.bg}}; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; letter-spacing: .04em">{{a.mark}}</span>
+            <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 11px; color: var(--muted); font-weight: 600">{{a.label}}</span><span style="font-weight: 700; font-size: 14px; color: {{a.fg}}; overflow-wrap: anywhere; user-select: all">{{a.value}}</span></span>
+            <sc-if value="{{a.canCopy}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{a.copy}}" aria-label="Copy {{a.label}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer">{{a.copyLabel}}</button></sc-if>
+          </div>
+        </sc-for>
+        <span style="font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: 4px">{{acctNote}}</span>
+      </section>
+
+      <section id="awards" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><h2>Trophy case</h2><span style="font-size: 12px; color: var(--muted)">{{awardCount}}</span></div>
+        <sc-if value="{{noAwards}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">No awards or stat titles on record yet.</span></sc-if>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <sc-for list="{{awards}}" as="a" hint-placeholder-count="4">
+            <div style="padding: 14px; border-radius: 14px; background: var(--surface2); border: 1px solid {{a.line}}; display: flex; flex-direction: column; gap: 8px">
+              <span style="color: {{a.fg}}; display: flex"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"></path></svg></span>
+              <span style="font-weight: 700; font-size: 14px; line-height: 1.25">{{a.name}}</span>
+              <span style="font-size: 11px; color: var(--muted)">{{a.when}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <span style="font-size: 11px; color: var(--muted)">Gold cards are Cup wins and league awards from the record book. Blue cards are stat titles worked out from the regular season stats.</span>
+      </section>
+
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <h2>Career highs</h2>
+        <sc-if value="{{noHighs}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">Nothing on file yet.</span></sc-if>
+        <sc-for list="{{milestones}}" as="m" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line)">
+            <span style="min-width: 60px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 22px; color: var(--accent)">{{m.num}}</span>
+            <div style="display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 14px">{{m.label}}</span><span style="font-size: 12px; color: var(--muted)">{{m.when}}</span></div>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <h2>Longest running teammates</h2>
+        <span style="font-size: 12px; color: var(--muted); margin-top: -4px">Most seasons on the same end of season roster</span>
+        <sc-if value="{{noMates}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">No shared rosters on record.</span></sc-if>
+        <sc-for list="{{mates}}" as="m" hint-placeholder-count="5">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line)">
+            <span style="width: 36px; height: 36px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--accent)">{{m.pos}}</span>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><a href="{{m.href}}" style="font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{m.name}}</a><span style="font-size: 12px; color: var(--muted)">{{m.where}}</span></div>
+            <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 22px">{{m.n}}</span>
+          </div>
+        </sc-for>
+      </section>
+    </aside>
+  </main>
+  </div>
+  </sc-if>
+</div>
+</script>
+<script src="dc-lite.js"></script>
+<script id="dc-logic-src">
+class Component extends DCLogic {
+  componentDidMount() {
+    const readHash = () => { this.setState({ pick: (location.hash || '').slice(1) || null, kind: undefined, type: undefined, recOpen: undefined, copied: undefined }); try { window.scrollTo({ top: 0 }); } catch (e) {} };
+    window.addEventListener('hashchange', readHash);
+    readHash();
+    fetch('history.json').then(r => r.json()).then(d => { this.data = d; this.prep(d); this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
+  }
+  prep(d) {
+    // league leaders per season (regular season, trades combined)
+    const lead = {};
+    const per = {};
+    Object.keys(d.players).forEach(k => (d.players[k].st || []).forEach(r => {
+      if (r[1] !== 'R') return;
+      const key = r[0] + '|' + k + '|' + r[3];
+      const t = per[key] || (per[key] = { sid: r[0], k, kind: r[3], v: {} });
+      const idx = r[3] === 'S' ? { gp: 5, g: 6, a: 7, p: 8, hit: 12 } : { gp: 4, w: 5, sa: 8, ga: 9, so: 10 };
+      Object.keys(idx).forEach(f => { t.v[f] = (t.v[f] || 0) + (r[idx[f]] || 0); });
+    }));
+    const cats = [['S', 'p', 'Points leader'], ['S', 'g', 'Goals leader'], ['S', 'a', 'Assists leader'], ['S', 'hit', 'Hits leader'], ['G', 'w', 'Goalie wins leader'], ['G', 'so', 'Shutouts leader']];
+    const bySeason = {};
+    Object.values(per).forEach(t => (bySeason[t.sid] = bySeason[t.sid] || []).push(t));
+    Object.keys(bySeason).forEach(sid => cats.forEach(([kind, f, label]) => {
+      const pool = bySeason[sid].filter(t => t.kind === kind);
+      const best = Math.max(0, ...pool.map(t => t.v[f] || 0));
+      if (!best) return;
+      pool.filter(t => t.v[f] === best).forEach(t => { (lead[t.k] = lead[t.k] || []).push({ sid, label, v: best }); });
+    }));
+    this.lead = lead;
+    // teammates: same team, same season, end of season roster
+    const room = {};
+    d.seasons.forEach(s => s.teams.forEach(t => { const ks = t.roster.map(r => r[0]).concat(t.mgmt.map(m => m[2])); room[s.id + '|' + t.name] = Array.from(new Set(ks)); }));
+    this.room = room;
+    this.posOf = {};
+    d.seasons.forEach(s => s.teams.forEach(t => t.roster.forEach(r => { this.posOf[r[0]] = r[2] || this.posOf[r[0]]; })));
+    this.topKey = Object.keys(d.players).sort((a, b) => new Set(d.players[b].s.map(r => r[0])).size - new Set(d.players[a].s.map(r => r[0])).size)[0];
+  }
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const base = { mode: dark ? 'dark' : 'light', modeLabel: dark ? 'Light mode' : 'Dark mode', toggle: () => set({ dark: !dark }) };
+    const d = this.data;
+    if (!d) return Object.assign(base, { loading: true, loaded: false, loadingText: s.failed ? 'The archive could not be loaded. Refresh the page to try again.' : 'Loading player…' });
+    const key = s.pick && d.players[s.pick] ? s.pick : this.topKey;
+    const p = d.players[key];
+    const st = p.st || [];
+    const lgOf = (sid) => sid.endsWith('AHL') ? 'AHL' : 'NHL';
+    const short = (sid) => sid === '8-AHL' ? 'S8' : 'S' + sid;
+    const longL = (sid) => sid === '8-AHL' ? 'Season 8 AHL' : 'Season ' + sid;
+    const num = (v) => v == null ? 0 : v;
+    const sum = (rs, i) => rs.reduce((t, r) => t + num(r[i]), 0);
+    const rec = (w, l, o) => w + '-' + l + '-' + (o || 0);
+    const pmF = (v) => (v > 0 ? '+' : '') + v;
+    const href = (k) => 'player.html#' + k;
+    const skR = st.filter(r => r[3] === 'S'), glR = st.filter(r => r[3] === 'G');
+    const isGoalie = glR.length > 0 && sum(glR, 4) >= sum(skR, 5);
+    const kind = s.kind || (isGoalie ? 'G' : 'S');
+    const type = s.type || 'R';
+
+    // positions
+    const posCount = {};
+    p.s.forEach(r => { if (r[3]) posCount[r[3]] = (posCount[r[3]] || 0) + 2; });
+    skR.forEach(r => { if (r[4]) posCount[r[4]] = (posCount[r[4]] || 0) + 1; });
+    if (glR.length) posCount.G = (posCount.G || 0) + glR.length;
+    const pos = Object.keys(posCount).sort((a, b) => posCount[b] - posCount[a])[0] || '';
+    const posName = { C: 'CENTER', LW: 'LEFT WING', RW: 'RIGHT WING', D: 'DEFENSE', LD: 'LEFT DEFENSE', RD: 'RIGHT DEFENSE', G: 'GOALIE', F: 'FORWARD', W: 'WING' };
+    const mgmt = p.s.filter(r => r[2] === 'Management');
+    const last = p.s.at(-1);
+    const allSeasons = Array.from(new Set(p.s.map(r => r[0]).concat(st.map(r => r[0])))).sort((a, b) => parseFloat(a) - parseFloat(b) || a.length - b.length);
+
+    // records: goalie games always count, skater games only where tracked
+    const recRows = (ph) => st.filter(r => r[1] === ph).map(r => r[3] === 'G' ? [r[4], r[5], r[6], r[7]] : (r[13] == null ? null : [r[5], r[13], r[14], r[15]])).filter(Boolean);
+    const tally = (rows) => rows.reduce((t, r) => [t[0] + r[0], t[1] + r[1], t[2] + r[2], t[3] + num(r[3])], [0, 0, 0, 0]);
+    const reg = tally(recRows('R')), po = tally(recRows('P'));
+    const recCard = (label, t, foot, total) => { const gp = t[1] + t[2] + t[3]; return { label, rec: rec(t[1], t[2], t[3]), gp, pct: gp ? (t[1] / gp).toFixed(3).replace(/^0/, '') : '-', wp: gp ? Math.round(t[1] / gp * 100) : 0, op: gp ? Math.round(t[3] / gp * 100) : 0, foot,
+      bg: total ? 'var(--ice)' : 'var(--surface2)', border: total ? 'var(--accent)' : 'var(--line)', labelFg: total ? 'var(--accent)' : 'var(--muted)' }; };
+    const tracked = Array.from(new Set(st.filter(r => r[3] === 'G' || r[13] != null).map(r => r[0])));
+    const all = [0, reg[1] + po[1], reg[2] + po[2], reg[3] + po[3]];
+    const records = (reg[1] + reg[2] + reg[3] + po[1] + po[2] + po[3]) ? [
+      recCard('REGULAR SEASON', reg, tracked.length ? 'Seasons tracked: ' + tracked.map(short).join(', ') : ''),
+      recCard('PLAYOFFS', po, (po[1] + po[2] + po[3]) ? Array.from(new Set(st.filter(r => r[1] === 'P').map(r => r[0]))).length + ' playoff runs on record' : 'No playoff games tracked'),
+      recCard('CAREER TOTAL', all, 'Regular season and playoffs', true)
+    ] : [];
+
+    // stat tables with HockeyDB style splits
+    const build = (R, line) => {
+      const out = [];
+      const sids = Array.from(new Set(R.map(r => r[0])));
+      sids.forEach(sid => {
+        const g = R.filter(r => r[0] === sid);
+        if (g.length === 1) out.push(line(g, { lg: lgOf(sid), season: short(sid), team: g[0][2] || '-', fw: 600, bg: 'transparent' }));
+        else {
+          g.forEach(r => out.push(line([r], { lg: lgOf(sid), season: short(sid), team: '↳ ' + (r[2] || '-'), fw: 400, bg: 'transparent' })));
+          out.push(line(g, { lg: lgOf(sid), season: short(sid), team: g.length + ' teams', fw: 800, bg: 'var(--surface2)' }));
+        }
+      });
+      return out;
+    };
+    const skLine = (rs, x) => { const wr = rs.filter(r => r[13] != null); const sh = sum(rs, 11), g = sum(rs, 6);
+      return Object.assign({ gp: sum(rs, 5), rec: wr.length ? rec(sum(wr, 13), sum(wr, 14), sum(wr, 15)) : '-', g, a: sum(rs, 7), p: sum(rs, 8), pm: pmF(sum(rs, 9)), pim: sum(rs, 10), hits: sum(rs, 12), sh, shp: sh ? (g / sh * 100).toFixed(1) : '-' }, x); };
+    const glLine = (rs, x) => { const sa = sum(rs, 8), ga = sum(rs, 9), toi = sum(rs, 11);
+      return Object.assign({ gp: sum(rs, 4), rec: rec(sum(rs, 5), sum(rs, 6), sum(rs, 7)), sa, ga, sv: sa ? (1 - ga / sa).toFixed(3).replace(/^0/, '') : '-', gaa: toi ? (ga * 60 / toi).toFixed(2) : '-', so: sum(rs, 10) }, x); };
+    const skSel = skR.filter(r => r[1] === type), glSel = glR.filter(r => r[1] === type);
+    const tab = (cur, id, label, k) => ({ label, pressed: cur === id ? 'true' : 'false', bg: cur === id ? 'var(--accent)' : 'transparent', fg: cur === id ? 'var(--accentInk)' : 'var(--muted)', pick: () => set({ [k]: id }) });
+    const showSk = kind === 'S' && skSel.length > 0, showGl = kind === 'G' && glSel.length > 0;
+
+    // points per game (skaters) or save % (goalies) arc
+    const arcSrc = (kind === 'G' ? glR : skR).filter(r => r[1] === 'R');
+    const arcSids = Array.from(new Set(arcSrc.map(r => r[0])));
+    const arcVals = arcSids.map(sid => { const g = arcSrc.filter(r => r[0] === sid);
+      if (kind === 'G') { const sa = sum(g, 8); return { sid, val: sa ? 1 - sum(g, 9) / sa : 0 }; }
+      const gp = sum(g, 5); return { sid, val: gp ? sum(g, 8) / gp : 0 }; });
+    const maxV = Math.max(0.0001, ...arcVals.map(x => x.val));
+    const minV = kind === 'G' ? Math.min(...arcVals.map(x => x.val)) - 0.05 : 0;
+    const bestSid = arcVals.length ? arcVals.reduce((a, b) => b.val > a.val ? b : a).sid : null;
+    const arc = arcVals.map(x => ({ label: short(x.sid), v: kind === 'G' ? x.val.toFixed(3).replace(/^0/, '') : x.val.toFixed(2), h: Math.max(6, Math.round((x.val - minV) / (maxV - minV || 1) * 82)), fill: x.sid === bestSid ? 'var(--accent)' : 'var(--line)' }));
+
+    // contracts
+    const money = (v) => v == null ? '-' : '$' + (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
+    const listLabel = { 'Active': 'ACTIVE ROSTER', 'Training Camp': 'TRAINING CAMP', 'Injured Reserve': 'INJURED RESERVE', 'Management': 'MANAGEMENT' };
+    const contracts = p.s.slice().reverse().map(r => ({ when: longL(r[0]), team: r[1], folded: !!r[6], type: r[2] === 'Management' ? (r[4] || 'Management') : (r[4] || 'Not listed'), typeFg: r[2] === 'Management' ? 'var(--gold)' : 'var(--accent)', pos: r[2] === 'Management' ? '' : (r[3] || '-'), cap: r[2] === 'Management' ? '' : money(r[5]),
+      status: listLabel[r[2]] || (r[2] || '').toUpperCase(), statusFg: r[2] === 'Management' ? 'var(--gold)' : r[2] === 'Active' ? 'var(--accent)' : 'var(--muted)' }));
+    const paid = p.s.filter(r => r[5] != null && r[2] !== 'Management');
+    const top = paid.slice().sort((a, b) => b[5] - a[5])[0];
+    const teamsAll = Array.from(new Set(p.s.map(r => r[1]).concat(st.map(r => r[2])).filter(Boolean)));
+    const contractCards = [];
+    if (top) contractCards.push({ k: 'BIGGEST CAP HIT', v: money(top[5]) + ' · ' + top[1], sub: longL(top[0]) + (top[4] ? ' · ' + top[4] : '') });
+    contractCards.push({ k: 'FRANCHISES', v: teamsAll.length + (teamsAll.length === 1 ? ' team' : ' teams'), sub: teamsAll.slice(0, 4).join(', ') + (teamsAll.length > 4 ? ' and ' + (teamsAll.length - 4) + ' more' : '') });
+
+    // transaction timeline: newest first
+    const moves = [];
+    const seasonIdx = (sid) => parseFloat(sid) + (sid.endsWith('AHL') ? 0.5 : 0);
+    const draftedIn = new Set(p.d.map(x => x[0]));
+    const contractEvent = (r) => {
+      const t = (r[4] || '').trim(), tm = 'the ' + r[1];
+      if (!t) return null;
+      const rd = (t.match(/(?:draft \(r?|^d|round |\(r)(\d+)/i) || [])[1];
+      if (/bid/i.test(t)) return ['BIDDING', 'Won in free agent bidding by ' + tm, 'var(--gold)'];
+      if (/re-?sign/i.test(t)) return ['RE-SIGNED', 'Re-signed with ' + tm, 'var(--good)'];
+      if (/protect/i.test(t)) return ['PROTECTED', 'Protected by ' + tm, 'var(--accent)'];
+      if (/^f?cpt$/i.test(t)) return ['ROLE', (/^f/i.test(t) ? 'Former captain on ' : 'Named captain of ') + tm, 'var(--gold)'];
+      if (/^(om|fm|former)/i.test(t)) return ['ROLE', 'Moved from management to the ' + r[1] + ' roster', 'var(--muted)'];
+      if (/pre.?(draft|add)/i.test(t)) return ['SIGNED', 'Signed by ' + tm + ' before the draft', 'var(--good)'];
+      if (/tc ?d|draft \(tc\)|tc draft/i.test(t)) return ['TC DRAFT', 'Picked in the training camp draft by ' + tm, 'var(--good)'];
+      if (/draft ra/i.test(t)) return ['ASSIGNED', 'Assigned to ' + tm + ' from the draft pool', 'var(--accent)'];
+      if (rd && !/ls/i.test(t)) return draftedIn.has(r[0]) ? null : ['DRAFTED', 'Drafted by ' + tm + ' in round ' + rd, 'var(--good)'];
+      if (/ls|late/i.test(t)) return ['ASSIGNED', (/\(d\)|draft/i.test(t) ? 'Picked in the late signup draft by ' : 'Assigned to ' ) + (/\(d\)|draft/i.test(t) ? tm : tm + ' as a late signup') + (/np/i.test(t) ? ', not playoff eligible' : '') + (/\(c\)/i.test(t) ? ', as compensation' : ''), 'var(--accent)'];
+      if (/tc/i.test(t)) return ['ASSIGNED', 'Assigned to the ' + r[1] + ' training camp', 'var(--accent)'];
+      if (/ra/i.test(t)) return ['ASSIGNED', 'Randomly assigned to ' + tm, 'var(--accent)'];
+      return ['SIGNED', 'Joined ' + tm, 'var(--accent)'];
+    };
+    p.s.forEach(r => {
+      if (r[2] === 'Management') { moves.push({ o: seasonIdx(r[0]) + 0.02, when: longL(r[0]), type: 'MANAGEMENT', dot: 'var(--gold)', title: 'Named ' + (r[4] || 'management') + ' of the ' + r[1], detail: '' }); return; }
+      const ev = contractEvent(r);
+      if (!ev) return;
+      moves.push({ o: seasonIdx(r[0]) + 0.01, when: longL(r[0]), type: ev[0], dot: ev[2], title: ev[1], detail: [r[4], r[5] != null ? money(r[5]) + ' cap hit' : ''].filter(Boolean).join(' · ') });
+    });
+    p.d.forEach(x => moves.push({ o: seasonIdx(x[0]), when: longL(x[0]), type: 'DRAFTED', dot: 'var(--good)', title: 'Drafted by the ' + x[2] + ', pick ' + x[1], detail: x[3] ? 'Listed as ' + x[3] : '' }));
+    p.t.forEach(t => moves.push({ o: seasonIdx(t[0]) + 0.05, when: short(t[0]) + (t[1] ? ' · ' + t[1] : ''), type: t[2] === 'Trade' ? 'TRADED' : 'WAIVERS', dot: t[2] === 'Trade' ? '#E8A33D' : 'var(--muted)',
+      title: t[2] === 'Trade' ? 'Traded from the ' + (t[3] || 'unknown team') + ' to the ' + (t[4] || 'unknown team') : 'Waived by the ' + t[3] + ' · ' + t[5], detail: t[2] === 'Trade' && t[6] && t[6].length ? 'Deal included ' + t[6].join(', ') : '' }));
+    moves.sort((a, b) => b.o - a.o);
+
+    // awards from league leading seasons
+    const lead = (this.lead[key] || []).slice().sort((a, b) => parseFloat(a.sid) - parseFloat(b.sid));
+    const grouped = {};
+    lead.forEach(x => { (grouped[x.label] = grouped[x.label] || []).push(x); });
+    const real = (d.awards || []).filter(a => a[4] === key);
+    const realGroups = {};
+    real.forEach(a => { (realGroups[a[1]] = realGroups[a[1]] || []).push(a); });
+    const realCards = Object.keys(realGroups).map(l => ({ name: l + (realGroups[l].length > 1 ? ' ×' + realGroups[l].length : ''), when: realGroups[l].map(a => short(a[0]) + (a[5] ? ' · ' + a[5] : '')).join(', '), fg: 'var(--gold)', line: 'var(--gold)' }));
+    const teamCups = (d.awards || []).filter(a => /^(Stanley|Calder) Cup$/.test(a[1]) && p.s.some(r => r[0] === a[0] && r[1] === a[5] && r[2] !== 'Not on final roster (removed or left)'));
+    if (teamCups.length) realCards.unshift({ name: (teamCups.every(a => a[1] === 'Calder Cup') ? 'Calder Cup champion' : 'Stanley Cup champion') + (teamCups.length > 1 ? ' ×' + teamCups.length : ''), when: teamCups.map(a => short(a[0]) + ' · ' + a[5]).join(', '), fg: 'var(--gold)', line: 'var(--gold)' });
+    const awards = realCards.concat(Object.keys(grouped).map(l => ({ name: l + (grouped[l].length > 1 ? ' ×' + grouped[l].length : ''), when: grouped[l].map(x => short(x.sid) + ' (' + x.v + ')').join(', '), fg: 'var(--accent)', line: 'var(--line)' })));
+
+    // career highs
+    const highs = [];
+    const bySeason = (R, i) => { const m = {}; R.filter(r => r[1] === 'R').forEach(r => { m[r[0]] = (m[r[0]] || 0) + num(r[i]); }); return Object.entries(m).sort((a, b) => b[1] - a[1])[0]; };
+    if (skR.length) {
+      [[8, 'Most points in a season'], [6, 'Most goals in a season'], [12, 'Most hits in a season']].forEach(([i, l]) => { const b = bySeason(skR, i); if (b && b[1]) highs.push({ num: b[1], label: l, when: longL(b[0]) }); });
+      highs.push({ num: sum(skR, 5), label: 'Career games as a skater', when: 'Regular season and playoffs' });
+    }
+    if (glR.length) {
+      const b = bySeason(glR, 5); if (b && b[1]) highs.push({ num: b[1], label: 'Most goalie wins in a season', when: longL(b[0]) });
+      highs.push({ num: sum(glR, 10), label: 'Career shutouts', when: sum(glR, 4) + ' games in net' });
+    }
+    if (mgmt.length) highs.push({ num: mgmt.length, label: mgmt.length === 1 ? 'Season in management' : 'Seasons in management', when: Array.from(new Set(mgmt.map(r => r[1]))).join(', ') });
+
+    // teammates
+    const mate = {};
+    p.s.forEach(r => (this.room[r[0] + '|' + r[1]] || []).forEach(k => { if (k === key) return; const m = mate[k] || (mate[k] = { n: 0, where: [] }); m.n += 1; m.where.push(short(r[0]) + ' ' + r[1].split(' ').slice(-1)[0]); }));
+    const mates = Object.keys(mate).filter(k => mate[k].n > 1).sort((a, b) => mate[b].n - mate[a].n).slice(0, 5).map(k => ({ name: d.players[k] ? d.players[k].n : k, href: href(k), pos: this.posOf[k] || '-', n: mate[k].n, where: mate[k].where.join(', ') }));
+
+    // records held: league top 10 and franchise top 5, worked out live from the stats
+    const recsHeld = (() => {
+      if (!window.UHL) return [];
+      const L = window.UHL, U = L.prep(d);
+      if (!this.recCache) this.recCache = {};
+      if (this.recCache[key]) return this.recCache[key];
+      const out = [];
+      const svf = (r) => L.svp(r.sa, r.ga), gaaf = (r) => r.toi ? r.ga * 60 / r.toi : null;
+      const pmF2 = (v) => (v > 0 ? '+' : '') + v;
+      const cats = [
+        ['S', 'Points', r => r.pts], ['S', 'Goals', r => r.g], ['S', 'Assists', r => r.a], ['S', 'Hits', r => r.hit], ['S', 'Penalty minutes', r => r.pim], ['S', 'Faceoff wins', r => r.fow], ['S', 'Plus / minus', r => r.pm, pmF2], ['S', 'Games played', r => r.gp],
+        ['G', 'Goalie wins', r => r.w], ['G', 'Shutouts', r => r.so], ['G', 'Save %', svf, L.fmtSv, 'min'], ['G', 'GAA', gaaf, v => v.toFixed(2), 'min', true], ['G', 'Goalie games', r => r.gp]
+      ];
+      const rankIn = (pool, val, mine, asc) => { const v = val(mine); if (v == null || isNaN(v) || v === 0) return null; return 1 + pool.filter(r => { const x = val(r); return x != null && !isNaN(x) && (asc ? x < v : x > v); }).length; };
+      const scan = (scope, lines, keyFn, mins, limit, sub, catsUse) => {
+        ['S', 'G'].forEach(kind => {
+          const pool = L.sumBy(lines.filter(x => x.kind === kind), keyFn);
+          const mineRows = pool.filter(r => r.k === key);
+          if (!mineRows.length) return;
+          (catsUse || cats).filter(c => c[0] === kind).forEach(([_, label, val, fmt, min, asc]) => {
+            const P2 = min ? pool.filter(r => r.gp >= mins) : pool;
+            let best = null;
+            mineRows.forEach(m => { if (min && m.gp < mins) return; const rk = rankIn(P2, val, m, asc); if (rk && rk <= limit && (!best || rk < best.rk)) best = { rk, m }; });
+            if (best) out.push({ scope, label, rank: best.rk, v: fmt ? fmt(val(best.m)) : val(best.m), sub: sub(best.m) + (min ? ' · ' + mins + '+ GP' : '') });
+          });
+        });
+      };
+      const R = U.lines.filter(x => x.ph === 'R'), P2 = U.lines.filter(x => x.ph === 'P');
+      scan('League · career', R, x => x.k, 40, 10, r => Object.keys(r.seasons).length + ' seasons · ' + r.gp + ' GP');
+      scan('League · single season', R, x => x.k + '|' + x.sid, 15, 10, r => longL(r.sid) + ' · ' + (r.teams.length > 1 ? r.teams.length + ' teams' : r.teams[0]));
+      scan('League · career playoffs', P2, x => x.k, 10, 10, r => Object.keys(r.seasons).length + ' playoff runs · ' + r.gp + ' GP');
+      scan('League · single playoffs', P2, x => x.k + '|' + x.sid, 6, 10, r => longL(r.sid) + ' playoffs');
+      const myTeams = Array.from(new Set(U.lines.filter(x => x.k === key).map(x => x.team).filter(Boolean)));
+      const fcats = cats.filter(c => ['Points', 'Goals', 'Assists', 'Hits', 'Games played', 'Goalie wins', 'Shutouts', 'Save %'].includes(c[1]));
+      myTeams.forEach(t => {
+        const mine = R.filter(x => x.team === t);
+        scan(t + ' · franchise career', mine, x => x.k, 20, 5, r => Object.keys(r.seasons).map(short).join(', ') + ' · ' + r.gp + ' GP', fcats);
+        scan(t + ' · single season', mine, x => x.k + '|' + x.sid, 10, 5, r => longL(r.sid) + ' · ' + r.gp + ' GP', fcats);
+      });
+      const dupe = (r) => / · single season$/.test(r.scope) && out.some(c => c.scope === r.scope.replace(/single season$/, 'franchise career') && c.label === r.label && String(c.v) === String(r.v) && c.rank === r.rank);
+      const kept = out.filter(r => !dupe(r));
+      this.recCache[key] = kept;
+      return kept;
+    })();
+    const recOpen = s.recOpen || {};
+    const groupsMap = {};
+    recsHeld.forEach(r => { const grp = r.scope.includes('League') ? 'LEAGUE RECORDS' : 'FRANCHISE RECORDS'; (groupsMap[grp] = groupsMap[grp] || []).push(r); });
+    const recGroups = ['LEAGUE RECORDS', 'FRANCHISE RECORDS'].filter(g => groupsMap[g]).map(g => {
+      const all = groupsMap[g].sort((a, b) => a.rank - b.rank || a.scope.localeCompare(b.scope));
+      const open = !!recOpen[g];
+      return { title: g + ' · ' + all.length, rows: (open ? all : all.slice(0, 8)).map(r => ({ rank: '#' + r.rank, title: r.label + ' · ' + r.scope.replace(/^League · /, ''), sub: r.sub, v: r.v,
+        bg: r.rank === 1 ? 'var(--gold)' : r.rank <= 3 ? 'var(--accent)' : 'var(--surface2)', fg: r.rank <= 3 ? 'var(--accentInk)' : 'var(--text)' })),
+        more: all.length > 8, moreLabel: open ? 'Show fewer' : 'Show all ' + all.length, toggle: () => set({ recOpen: Object.assign({}, recOpen, { [g]: !open }) }) };
+    });
+    const holds = recsHeld.filter(r => r.rank === 1).length;
+    // linked accounts: platform and EA ID come from the game logs, the rest from the player's account
+    const ea = (p.ea || [])[0] || null;
+    const platOf = ea ? ea[1] : null;
+    const isX = platOf && /xb|xbox/i.test(platOf), isP = platOf && /ps/i.test(platOf);
+    const copied = s.copied;
+    const acc = (key2, label, mark, bg, value, linked) => ({ label, mark, bg, value: linked ? value : 'Not linked', fg: linked ? 'var(--text)' : 'var(--muted)', canCopy: !!linked, copyLabel: copied === key2 ? 'Copied' : 'Copy',
+      copy: () => { const done = () => set({ copied: key2 }); try { navigator.clipboard.writeText(value).then(done, done); } catch (e) { done(); } } });
+    const accounts = [
+      acc('xbl', 'Xbox gamertag', 'XBOX', '#107C10', p.n, isX),
+      acc('psn', 'PlayStation ID', 'PSN', '#0070D1', p.n, isP),
+      acc('ea', 'EA ID', 'EA', '#E4002B', ea ? ea[0] : '', !!ea),
+      acc('dc', 'Discord', 'DC', '#5865F2', '', false),
+      acc('tw', 'Twitch', 'TW', '#9146FF', '', false)
+    ];
+    const acctTag = ea ? (isX ? 'XBOX' : isP ? 'PLAYSTATION' : 'EA LINKED') : 'NOT CLAIMED';
+    const badges = [];
+    if (mgmt.length) { const m = mgmt.at(-1); badges.push({ label: (m[4] || 'MANAGEMENT').toUpperCase() + ' · ' + m[1].toUpperCase(), bg: '#5BB4F0', line: '#5BB4F0', fg: '#06111F' }); }
+    if (teamCups.length) badges.push({ label: teamCups.length + '× CHAMPION', bg: 'transparent', line: '#E8B84A', fg: '#E8B84A' });
+    if (real.length) badges.push({ label: real.length + (real.length === 1 ? ' AWARD' : ' AWARDS'), bg: 'transparent', line: '#E8B84A', fg: '#E8B84A' });
+    if (holds) badges.push({ label: holds + (holds === 1 ? ' RECORD HELD' : ' RECORDS HELD'), bg: 'transparent', line: '#5BB4F0', fg: '#8EC9F2' });
+    if (lead.length) badges.push({ label: lead.length + '× STAT LEADER', bg: 'transparent', line: '#2E4A73', fg: '#B9CCE2' });
+    if (allSeasons.length >= 6) badges.push({ label: 'UHL VETERAN · ' + allSeasons.length + ' SEASONS', bg: 'transparent', line: '#2E4A73', fg: '#B9CCE2' });
+    if (!p.s.length) badges.push({ label: 'STATS ONLY', bg: 'transparent', line: '#2E4A73', fg: '#B9CCE2' });
+
+    const firstDraft = p.d[0];
+    const skP = sum(skR.filter(r => r[1] === 'R'), 8), skG = sum(skR.filter(r => r[1] === 'R'), 6);
+    const gpReg = sum(skR.filter(r => r[1] === 'R'), 5) + sum(glR.filter(r => r[1] === 'R'), 4);
+    const allGp = all[1] + all[2] + all[3];
+    const totGp = sum(skR, 5) + sum(glR, 4);
+    const wlTracked = allGp > 0 && allGp >= totGp * 0.5;
+    const skA = sum(skR.filter(r => r[1] === 'R'), 7), skPM = sum(skR.filter(r => r[1] === 'R'), 9);
+    const career = (!wlTracked && !isGoalie) ? [
+      { val: gpReg || '-', label: 'GAMES' }, { val: skG, label: 'GOALS' }, { val: skA, label: 'ASSISTS' },
+      { val: skP, label: 'POINTS' }, { val: (skPM > 0 ? '+' : '') + skPM, label: 'PLUS / MINUS' }, { val: allSeasons.length, label: 'SEASONS' }
+    ] : [
+      { val: allGp ? rec(all[1], all[2], all[3]) : '-', label: 'CAREER RECORD' },
+      { val: allGp ? (all[1] / allGp).toFixed(3).replace(/^0/, '') : '-', label: 'WIN %' },
+      { val: gpReg || '-', label: 'GAMES' },
+      isGoalie ? { val: (() => { const sa = sum(glR, 8); return sa ? (1 - sum(glR, 9) / sa).toFixed(3).replace(/^0/, '') : '-'; })(), label: 'CAREER SV%' } : { val: skG, label: 'GOALS' },
+      isGoalie ? { val: sum(glR, 10), label: 'SHUTOUTS' } : { val: skP, label: 'POINTS' },
+      { val: allSeasons.length, label: 'SEASONS' }
+    ];
+    return Object.assign(base, {
+      jumps: [['stats', 'Stats'], ['accounts', 'Accounts'], ['records', 'Records'], ['contracts', 'Contracts'], ['transactions', 'Transactions'], ['awards', 'Awards']].map(([id, label]) => ({ label, go: () => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })),
+      recGroups, noRecs: recsHeld.length === 0, recNote: holds ? holds + (holds === 1 ? ' record held outright or shared' : ' records held outright or shared') + ' · ' + recsHeld.length + ' top marks' : recsHeld.length + ' top marks',
+      accounts, acctTag, acctFg: ea ? 'var(--good)' : 'var(--muted)', acctNote: ea ? 'Platform and EA ID come from the league bot game logs. Discord and Twitch show once ' + p.n + ' claims this profile from My account.' : 'Accounts show once ' + p.n + ' claims this profile from My account. Older seasons did not record platforms or EA IDs.',
+      loading: false, loaded: true,
+      avatar: (window.UHLAvatar ? window.UHLAvatar(key) : '') || '', noAvatar: !(window.UHLAvatar && window.UHLAvatar(key)),
+      bigMark: pos || p.n.slice(0, 2), posShort: pos || '-', posLong: posName[pos] || 'PLAYER', name: p.n, badges,
+      facts: [last ? last[1] + ' · ' + lgOf(last[0]) : (st.length ? st.at(-1)[2] + ' · NHL' : ''), allSeasons.length ? 'UHL since ' + longL(allSeasons[0]) : '', allSeasons.length ? 'Last seen ' + longL(allSeasons.at(-1)) : ''].filter(Boolean),
+      hasAka: p.aka.length > 0, aka: p.aka.join(', '),
+      hasDraftLine: !!firstDraft, draftLine: firstDraft ? 'Drafted ' + longL(firstDraft[0]) + ' · Pick ' + firstDraft[1] + ' by the ' + firstDraft[2] + (p.d.length > 1 ? ' · drafted ' + p.d.length + ' times' : '') : '',
+      career, records, noRecord: records.length === 0, recordNote: 'Team record in games this player dressed for · W-L-OTL',
+      showKindTabs: skR.length > 0 && glR.length > 0,
+      kindTabs: [tab(kind, 'S', 'Skater', 'kind'), tab(kind, 'G', 'Goalie', 'kind')],
+      typeTabs: [tab(type, 'R', 'Regular season', 'type'), tab(type, 'P', 'Playoffs', 'type')],
+      isSkTable: showSk, isGlTable: showGl,
+      noStats: !showSk && !showGl, noStatsText: st.length ? 'No ' + (type === 'P' ? 'playoff' : 'regular season') + ' ' + (kind === 'G' ? 'goalie' : 'skater') + ' stats on record.' : 'No stats on record. Season 8 and the AHL only have rosters, and some early fill ins never made the stat sheets.',
+      skRows: showSk ? build(skSel, skLine) : [], glRows: showGl ? build(glSel, glLine) : [],
+      skTot: skLine(skSel, {}), glTot: glLine(glSel, {}),
+      totalLabel: type === 'R' ? 'CAREER TOTAL' : 'CAREER PLAYOFF TOTAL',
+      hasArc: arc.length > 1, arc, arcTitle: kind === 'G' ? 'SAVE PERCENTAGE BY SEASON' : 'POINTS PER GAME BY SEASON',
+      contracts, hasContracts: contracts.length > 0, noContracts: contracts.length === 0, contractCards,
+      earnLine: paid.length ? 'Total cap hits on record ' + money(paid.reduce((t, r) => t + r[5], 0)) : '',
+      moves, awards, awardCount: awards.length ? (real.length + teamCups.length) + ' awards · ' + lead.length + ' stat titles' : '', noAwards: awards.length === 0,
+      milestones: highs, noHighs: highs.length === 0, mates, noMates: mates.length === 0
+    });
+  }
+}
+
+;window.__DCComponent = Component;</script>
+<script type="application/json" id="dc-logic" data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":2600}}'></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="live.js"></script>
+</body>
+</html>

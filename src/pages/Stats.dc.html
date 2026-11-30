@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL League Stats</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08)}
+.uhl.light{--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06)}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{padding:0;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.uhl th:nth-child(-n+3),.uhl td:nth-child(-n+3){text-align:left}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px;white-space:nowrap}
+.uhl tbody tr:hover td{background:var(--ice)}
+</style>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <header style="background: var(--surface); border-bottom: 1px solid var(--line)">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 52px; height: 52px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--line)"><img src="/_blob/2974fa283730fef68f60e935f6104bff" alt="UHL logo" style="width: 64px; height: 64px; object-fit: cover"></span>
+        <span style="display: flex; flex-direction: column; line-height: 1"><span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: .04em">UHL</span><span style="font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase">United Hockey League</span></span>
+      </a>
+      <nav aria-label="Main" style="display: flex; gap: 20px; flex-wrap: wrap; font-weight: 500; font-size: 14px; flex: 1 1 auto">
+        <a href="Main.dc.html">Home</a><a href="Standings.dc.html">Standings</a><a href="#">Schedule</a><a href="Rosters.dc.html">Rosters</a><a href="Team.dc.html">Teams</a><a href="#" style="color: var(--accent)">Stats</a><a href="History.dc.html">History</a>
+      </nav>
+      <button type="button" onClick="{{toggle}}" aria-label="Toggle light and dark mode" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer">{{modeLabel}}</button>
+    </div>
+  </header>
+
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 26px 24px 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">{{eyebrow}}</span>
+          <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">League stats</h1>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <div role="group" aria-label="League" style="display: flex; padding: 4px; border-radius: 12px; background: #142238; border: 1px solid #2E4A73; gap: 2px">
+            <sc-for list="{{lgTabs}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="height: 34px; padding: 0 12px; border: none; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: {{t.bg}}; color: {{t.fg}}">{{t.label}}</button></sc-for>
+          </div>
+          <div role="group" aria-label="Season type" style="display: flex; padding: 4px; border-radius: 12px; background: #142238; border: 1px solid #2E4A73; gap: 2px">
+            <sc-for list="{{typeTabs}}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="height: 34px; padding: 0 12px; border: none; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: {{t.bg}}; color: {{t.fg}}">{{t.label}}</button></sc-for>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 6px; overflow-x: auto">
+        <sc-for list="{{seasonTabs}}" as="t" hint-placeholder-count="7"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="flex: 0 0 auto; height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: #E8F1FB; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{t.label}}</button></sc-for>
+      </div>
+      <div style="display: flex; gap: 4px; overflow-x: auto">
+        <sc-for list="{{viewTabs}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{t.pick}}" style="border: none; border-bottom: 3px solid {{t.line}}; background: transparent; color: {{t.fg}}; padding: 12px 16px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer">{{t.label}}</button></sc-for>
+      </div>
+    </div>
+  </section>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 26px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+      <sc-for list="{{leaders}}" as="l" hint-placeholder-count="4">
+        <a href="{{l.href}}" style="padding: 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; gap: 14px">
+          <span style="width: 8px; height: 44px; border-radius: 4px; background: {{l.color}}"></span>
+          <span style="flex: 1; display: flex; flex-direction: column; min-width: 0"><span style="font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted)">{{l.cat}}</span><span style="font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{l.who}}</span><span style="font-size: 12px; color: var(--muted)">{{l.team}}</span></span>
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px">{{l.val}}</span>
+        </a>
+      </sc-for>
+    </div>
+
+    <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{posTabs}}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{t.label}}</button></sc-for>
+        </div>
+        <span style="font-size: 12px; color: var(--muted)">{{tableNote}}</span>
+      </div>
+      <div style="overflow-x: auto">
+        <table>
+          <thead><tr>
+            <sc-for list="{{cols}}" as="c" hint-placeholder-count="12">
+              <th><button type="button" onClick="{{c.pick}}" aria-label="{{c.aria}}" style="width: 100%; border: none; background: {{c.bg}}; color: {{c.fg}}; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 10px; cursor: pointer; text-align: inherit; white-space: nowrap">{{c.label}}{{c.arrow}}</button></th>
+            </sc-for>
+          </tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+              <tr>
+                <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="12">
+                  <td style="font-weight: {{c.w}}; color: {{c.fg}}"><sc-if value="{{c.link}}" hint-placeholder-val="{{ false }}"><a href="{{c.link}}" style="font-weight: 600">{{c.v}}</a></sc-if><sc-if value="{{c.plain}}" hint-placeholder-val="{{ true }}">{{c.v}}</sc-if></td>
+                </sc-for>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <sc-if value="{{hasMore}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{more}}" style="align-self: center; height: 40px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Show all {{total}}</button></sc-if>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid var(--line); background: var(--surface)">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted)">
+      <span>© 2026 United Hockey League</span>
+      <span>Click any column to sort. Sample data shown for layout.</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const lg = s.lg || 'NHL', type = s.type || 'REG', view = s.view || 'sk', pos = s.pos || 'ALL';
+    const sn = s.sn !== undefined ? s.sn : 6;
+    const teamSets = {
+      NHL: [['VAN', '#00843D'], ['EDM', '#D2541B'], ['CGY', '#C8102E'], ['SEA', '#0E7C86'], ['TOR', '#00205B'], ['MTL', '#AF1E2D'], ['BOS', '#8A6D1F'], ['COL', '#6F263D']],
+      AHL: [['HER', '#6B4A2B'], ['ABB', '#0B6E4F'], ['TOR', '#00205B'], ['CGY', '#B01E2E'], ['LAV', '#9E1B32'], ['HFD', '#2D5D8A'], ['CV', '#0E7C86'], ['BAK', '#C4511B']],
+      EVT: [['RIC', '#0F6E9E'], ['BBY', '#3D5A80'], ['LGL', '#B8641A'], ['NSN', '#2B2D42'], ['DEL', '#2E7D4F'], ['SUR', '#8C2F39']]
+    };
+    const teamNames = { VAN: 'Vancouver Canucks', EDM: 'Edmonton Oilers', CGY: 'Calgary', SEA: 'Seattle Kraken', TOR: 'Toronto', MTL: 'Montreal Canadiens', BOS: 'Boston Bruins', COL: 'Colorado Avalanche', HER: 'Hershey Bears', ABB: 'Abbotsford Canucks', LAV: 'Laval Rocket', HFD: 'Hartford Wolf Pack', CV: 'Coachella Valley', BAK: 'Bakersfield Condors', RIC: 'Richmond Riptide', BBY: 'Burnaby Blizzard', LGL: 'Lions Gate Lynx', NSN: 'North Shore Nighthawks', DEL: 'Delta Dragons', SUR: 'Surrey Sentinels' };
+    const teams = teamSets[lg];
+    const maxS = lg === 'EVT' ? 2 : 6;
+    const season = sn === 0 ? 0 : Math.min(sn, maxS);
+    const tags = ['SnipeCity_19', 'WristerWes', 'DangleDan88', 'BlueLineBen', 'HipCheckHank', 'TopShelfTony', 'DishMaster22', 'OneTimerOli', 'Saucer_Pass', 'CrossbarCal', 'ForecheckFinn', 'SlotMachine7', 'GrinderGabe', 'BackhandBo', 'DeflectDev', 'PointShotPat', 'TapeToTape', 'LeftWingLeo', 'ZoneEntryZed', 'LowSlotLuca', 'CycleKingKai', 'RinkRat_44', 'BreakawayBree', 'PowerPlayPax', 'FaceoffFitz', 'StickhandleSam', 'HatTrickHal', 'IcedOutIvan', 'BoardBattleBo', 'ShotBlockerShay', 'PokeCheckPete', 'OneTouchOwen'];
+    const goalies = ['BrickWall_31', 'GlovesideGus', 'FiveHoleFred', 'MitsMarty', 'GoalLightGio', 'PaddleDownPaul', 'BlockerBrody', 'SprawlSteve'];
+    const positions = ['C', 'LW', 'RW', 'LD', 'RD'];
+    const seed0 = (lg.length * 97 + season * 31 + (type === 'REG' ? 0 : 500)) || 1;
+    let x = seed0;
+    const rnd = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
+    const seasonsCount = season === 0 ? maxS : 1;
+    const gpBase = (lg === 'EVT' ? 15 : (type === 'REG' ? 63 : 12)) * seasonsCount;
+    const skaters = tags.slice(0, lg === 'EVT' ? 24 : 32).map((name, i) => {
+      const t = teams.at(i % teams.length), p = positions.at(i % 5), d = p === 'LD' || p === 'RD';
+      const gp = Math.max(1, Math.round(gpBase * (0.75 + rnd() * 0.25)));
+      const skill = 1.1 - (i % 9) * 0.08 + rnd() * 0.3;
+      const g = Math.round(gp * (d ? 0.12 : 0.38) * skill), a = Math.round(gp * (d ? 0.45 : 0.5) * skill);
+      const w = Math.round(gp * (0.35 + rnd() * 0.35)), otl = Math.round(gp * 0.06), l = Math.max(0, gp - w - otl);
+      const sog = Math.round(g / (0.12 + rnd() * 0.1));
+      return { name, team: t[0], color: t[1], pos: p, gp, rec: w + '-' + l + '-' + otl, g, a, p: g + a, pm: Math.round((rnd() - 0.4) * gp * 0.5), pim: Math.round(gp * rnd() * 0.8), sog, sh: (g / Math.max(1, sog) * 100), hits: Math.round(gp * (d ? 2.2 : 1.1) * (0.6 + rnd())), fo: p === 'C' ? 45 + rnd() * 18 : null, ppg: Math.round(g * 0.25), gwg: Math.round(g * 0.12), ppgp: (g + a) / gp };
+    });
+    const gks = goalies.slice(0, teams.length).map((name, i) => {
+      const t = teams.at(i), gp = Math.round(gpBase * (0.55 + rnd() * 0.4));
+      const w = Math.round(gp * (0.65 - i * 0.05)), otl = Math.round(gp * 0.07), l = Math.max(0, gp - w - otl);
+      const sa = Math.round(gp * (24 + rnd() * 6)), pct = 0.88 + rnd() * 0.045, sv = Math.round(sa * pct), ga = sa - sv;
+      return { name, team: t[0], color: t[1], gp, w, l, otl, sa, sv, ga, pct: sv / sa, gaa: ga / gp, so: Math.round(rnd() * 4 * seasonsCount) };
+    });
+    const tms = teams.map((t, i) => {
+      const gp = gpBase, w = Math.round(gp * (0.68 - i * 0.055) + rnd() * 3), otl = Math.round(gp * 0.07), l = Math.max(0, gp - w - otl);
+      const gf = Math.round(gp * (3.2 + rnd())), ga = Math.round(gp * (2.6 + rnd()));
+      return { name: teamNames[t[0]], team: t[0], color: t[1], gp, w, l, otl, pts: w * 2 + otl, gf, ga, diff: gf - ga, pp: 14 + rnd() * 12, pk: 74 + rnd() * 14, sogpg: 22 + rnd() * 8, fo: 45 + rnd() * 10 };
+    });
+    const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2), f3 = (v) => v.toFixed(3).replace(/^0/, ''), sgn = (v) => (v > 0 ? '+' : '') + v;
+    const defs = {
+      sk: [['name', 'Player'], ['team', 'Team'], ['pos', 'Pos'], ['gp', 'GP'], ['rec', 'Record'], ['g', 'G'], ['a', 'A'], ['p', 'P'], ['pm', '+/-'], ['pim', 'PIM'], ['sog', 'SOG'], ['sh', 'SH%'], ['hits', 'Hits'], ['fo', 'FO%'], ['ppg', 'PPG'], ['gwg', 'GWG'], ['ppgp', 'P/GP']],
+      gk: [['name', 'Goalie'], ['team', 'Team'], ['gp', 'GP'], ['w', 'W'], ['l', 'L'], ['otl', 'OTL'], ['sa', 'SA'], ['sv', 'SV'], ['ga', 'GA'], ['pct', 'SV%'], ['gaa', 'GAA'], ['so', 'SO']],
+      tm: [['name', 'Team'], ['team', 'Abbr'], ['gp', 'GP'], ['w', 'W'], ['l', 'L'], ['otl', 'OTL'], ['pts', 'PTS'], ['gf', 'GF'], ['ga', 'GA'], ['diff', 'Diff'], ['pp', 'PP%'], ['pk', 'PK%'], ['sogpg', 'SOG/GP'], ['fo', 'FO%']]
+    };
+    const fmt = {
+      sk: { pm: sgn, sh: f1, fo: (v) => v == null ? '-' : f1(v), ppgp: f2 },
+      gk: { pct: f3, gaa: f2 },
+      tm: { diff: sgn, pp: f1, pk: f1, sogpg: f1, fo: f1 }
+    };
+    const defaultSort = { sk: 'p', gk: 'pct', tm: 'pts' };
+    const sortKey = s.sort && defs[view].some(d => d[0] === s.sort) ? s.sort : defaultSort[view];
+    const asc = sortKey === 'gaa' || sortKey === 'ga' ? !s.flip : !!s.flip;
+    let data = view === 'sk' ? skaters : view === 'gk' ? gks : tms;
+    if (view === 'sk' && pos === 'F') data = data.filter(r => ['C', 'LW', 'RW'].includes(r.pos));
+    if (view === 'sk' && pos === 'D') data = data.filter(r => ['LD', 'RD'].includes(r.pos));
+    if (view === 'sk' && pos === 'R') data = data.filter(r => r.gp <= gpBase * 0.85);
+    const val = (r, k) => { const v = r[k]; return v == null ? -1 : v; };
+    data = [...data].sort((a, b) => { const va = val(a, sortKey), vb = val(b, sortKey); if (typeof va === 'string') return asc ? va.localeCompare(vb) : vb.localeCompare(va); return asc ? va - vb : vb - va; });
+    const limit = s.all ? data.length : 15;
+    const cols = [['#', '#'], ...defs[view]].map((d, i) => {
+      const on = d[0] === sortKey;
+      return { label: d[1], arrow: on ? (asc ? ' ▲' : ' ▼') : '', aria: 'Sort by ' + d[1], bg: on ? 'var(--ice)' : 'transparent', fg: on ? 'var(--accent)' : 'var(--muted)',
+        pick: () => { if (d[0] === '#') return; if (on) set({ flip: !s.flip }); else set({ sort: d[0], flip: false }); } };
+    });
+    const rows = data.slice(0, limit).map((r, i) => ({
+      cells: [{ v: i + 1, w: 500, fg: 'var(--muted)', plain: true, link: '' }, ...defs[view].map(d => {
+        const raw = r[d[0]], f = fmt[view][d[0]];
+        const v = f ? f(raw) : raw;
+        const isName = d[0] === 'name';
+        return { v, w: d[0] === sortKey ? 800 : (isName ? 600 : 500), fg: d[0] === sortKey ? 'var(--text)' : (d[0] === 'team' ? 'var(--muted)' : 'var(--text)'),
+          link: isName ? (view === 'tm' ? 'Team.dc.html' : 'Player.dc.html') : '', plain: !isName };
+      })]
+    }));
+    const top = (arr, k, f, desc = true) => { const r = [...arr].sort((a, b) => desc ? b[k] - a[k] : a[k] - b[k]).at(0); return { who: r.name, team: teamNames[r.team] || r.team, val: f ? f(r[k]) : r[k], color: r.color }; };
+    const leaders = view === 'gk' ? [
+      { cat: 'Save %', ...top(gks, 'pct', f3) }, { cat: 'GAA', ...top(gks, 'gaa', f2, false) }, { cat: 'Wins', ...top(gks, 'w') }, { cat: 'Shutouts', ...top(gks, 'so') }
+    ] : view === 'tm' ? [
+      { cat: 'Points', ...top(tms, 'pts') }, { cat: 'Goals for', ...top(tms, 'gf') }, { cat: 'Power play %', ...top(tms, 'pp', f1) }, { cat: 'Penalty kill %', ...top(tms, 'pk', f1) }
+    ] : [
+      { cat: 'Points', ...top(skaters, 'p') }, { cat: 'Goals', ...top(skaters, 'g') }, { cat: 'Assists', ...top(skaters, 'a') }, { cat: 'Plus/minus', ...top(skaters, 'pm', sgn) }
+    ];
+    const pill = (on) => ({ bg: on ? '#5BB4F0' : 'transparent', fg: on ? '#06111F' : '#B9CCE2', pressed: on ? 'true' : 'false' });
+    return {
+      mode: dark ? 'dark' : 'light',
+      modeLabel: dark ? 'Light mode' : 'Dark mode',
+      toggle: () => set({ dark: !dark }),
+      eyebrow: (lg === 'EVT' ? 'STAFF EVENTS' : 'UHL · ' + lg) + ' · ' + (season === 0 ? 'ALL TIME' : (lg === 'EVT' ? 'EVENT ' : 'SEASON ') + season) + ' · ' + (type === 'REG' ? 'REGULAR SEASON' : 'PLAYOFFS'),
+      lgTabs: [['NHL', 'NHL'], ['AHL', 'AHL'], ['EVT', 'Staff events']].map(([k, label]) => ({ label, ...pill(lg === k), pick: () => set({ lg: k, sn: k === 'EVT' ? 2 : 6, all: false }) })),
+      typeTabs: [['REG', 'Regular season'], ['PO', 'Playoffs']].map(([k, label]) => ({ label, ...pill(type === k), pick: () => set({ type: k, all: false }) })),
+      seasonTabs: [0, ...Array.from({ length: maxS }, (_, i) => maxS - i)].map(n => { const on = n === season; return { label: n === 0 ? 'All time' : (lg === 'EVT' ? 'Event ' : 'Season ') + n + (n === maxS ? ' · current' : ''), pressed: on ? 'true' : 'false', bg: on ? '#1B3358' : 'transparent', border: on ? '#5BB4F0' : '#2E4A73', pick: () => set({ sn: n, all: false }) }; }),
+      viewTabs: [['sk', 'Skaters'], ['gk', 'Goalies'], ['tm', 'Teams']].map(([k, label]) => ({ label, line: view === k ? '#5BB4F0' : 'transparent', fg: view === k ? '#E8F1FB' : '#B9CCE2', pick: () => set({ view: k, sort: undefined, flip: false, all: false }) })),
+      leaders: leaders.map(l => ({ ...l, href: view === 'tm' ? 'Team.dc.html' : 'Player.dc.html' })),
+      posTabs: view === 'sk' ? [['ALL', 'All skaters'], ['F', 'Forwards'], ['D', 'Defense'], ['R', 'Rookies']].map(([k, label]) => { const on = pos === k; return { label, pressed: on ? 'true' : 'false', bg: on ? 'var(--accent)' : 'transparent', fg: on ? 'var(--accentInk)' : 'var(--text)', border: on ? 'var(--accent)' : 'var(--line)', pick: () => set({ pos: k, all: false }) }; }) : [],
+      tableNote: view === 'tm' ? 'Team totals' : (season === 0 ? 'Career totals across every season' : 'Minimum 5 games played'),
+      cols, rows, hasMore: data.length > limit, total: data.length, more: () => set({ all: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

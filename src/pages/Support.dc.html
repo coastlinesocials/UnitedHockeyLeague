@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UHL Support</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uhl{--warn:#E8B84A;--good:#5DD39E;--bg:#070D18;--surface:#0E1828;--surface2:#142238;--line:#1F3150;--text:#E8F1FB;--muted:#93A9C4;--accent:#5BB4F0;--accentInk:#06111F;--navy:#0B1F3A;--chip:#E8F1FB;--ice:rgba(91,180,240,.08);--good:#5DD39E;--warn:#E8B84A;--bad:#F08A7E}
+.uhl.light{--warn:#8A6100;--good:#17824F;--bg:#F2F6FB;--surface:#FFFFFF;--surface2:#EAF1F8;--line:#D3E0EE;--text:#0B1A30;--muted:#4A6280;--accent:#1D6CB5;--accentInk:#FFFFFF;--navy:#0B1F3A;--chip:#FFFFFF;--ice:rgba(29,108,181,.06);--good:#17824F;--warn:#8A6100;--bad:#B4382B}
+.uhl a{color:var(--text);text-decoration:none}
+.uhl a:hover{color:var(--accent)}
+.uhl h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.uhl table{border-collapse:collapse;width:100%}
+.uhl th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.uhl td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uhl input::placeholder{color:var(--muted)}
+</style>
+<script src="uhl-lib.js"></script>
+</helmet>
+<div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; min-height: 100vh">
+
+  <section style="background: var(--navy); color: #E8F1FB">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 30px 24px 26px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8EC9F2">MY UHL · SUPPORT</span>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">Help and tickets</h1>
+      <span style="font-size: 14px; color: #B9CCE2">Questions, complaints, game disputes or reports. Staff answer every ticket here, and you get a notification when they do.</span>
+    </div>
+  </section>
+  <main style="max-width: 1240px; margin: 0 auto; padding: 26px 24px 56px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+    <section style="flex: 1 1 360px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+      <h2>New ticket</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="text-align: left; padding: 10px 12px; border-radius: 10px; border: 1.5px solid {{c.border}}; background: {{c.bg}}; color: var(--text); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 13.5px">{{c.label}}</strong><span style="font-size: 11.5px; color: var(--muted)">{{c.help}}</span></button></sc-for>
+      </div>
+      <sc-if value="{{needsGame}}" hint-placeholder-val="{{ false }}"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted)">Which game<select style="height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 14px"><option>Wed, Jan 20 · Edmonton at Vancouver</option><option>Tue, Jan 19 · Vancouver at Montreal</option><option>Thu, Jan 14 · Boston at Vancouver</option></select></label></sc-if>
+      <sc-if value="{{needsPlayer}}" hint-placeholder-val="{{ false }}"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted)">Player or team involved<input type="text" placeholder="Gamertag or team" style="height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 14px"></label></sc-if>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted)">Subject<input id="tk-subject" type="text" value="{{subject}}" onInput="{{onSubject}}" placeholder="A short summary" style="height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 14px"></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted)">Details<textarea id="tk-body" onInput="{{onBody}}" rows="5" placeholder="What happened, when, and what you'd like staff to do" style="padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 14px; resize: vertical">{{body}}</textarea></label>
+      <div style="padding: 12px; border-radius: 10px; border: 1px dashed var(--line); font-size: 12.5px; color: var(--muted); text-align: center">Drop screenshots or clips here · PNG, JPG or MP4</div>
+      <sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12.5px; color: var(--bad, #F08A7E); font-weight: 600">{{err}}</span></sc-if>
+      <button type="button" onClick="{{submit}}" style="height: 44px; border-radius: 10px; border: none; background: var(--accent); color: var(--accentInk); font: inherit; font-weight: 700; cursor: pointer">Send ticket</button>
+      <span style="font-size: 12px; color: var(--muted)">Before you send: the <a href="Rules.dc.html" style="color: var(--accent); font-weight: 600">rulebook</a> answers most questions.</span>
+    </section>
+    <section style="flex: 2 1 520px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>My tickets</h2><span style="font-size: 12px; color: var(--muted)">{{countLine}}</span></div>
+      <sc-for list="{{tickets}}" as="t" hint-placeholder-count="3">
+        <div style="border: 1px solid {{t.border}}; border-radius: 14px; overflow: hidden">
+          <button type="button" onClick="{{t.flip}}" aria-expanded="{{t.expanded}}" style="width: 100%; text-align: left; border: none; background: var(--surface2); color: var(--text); font: inherit; cursor: pointer; padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center">
+            <span style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 11px; color: var(--muted)">#{{t.id}} · {{t.cat}} · {{t.when}}</span><strong style="font-size: 14.5px">{{t.subject}}</strong></span>
+            <span style="font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 4px 8px; border-radius: 6px; background: {{t.stBg}}; color: #06111F">{{t.status}}</span>
+          </button>
+          <sc-if value="{{t.open}}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+              <sc-for list="{{t.thread}}" as="m" hint-placeholder-count="2">
+                <div style="align-self: {{m.side}}; max-width: 85%; padding: 10px 12px; border-radius: 12px; background: {{m.bg}}; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 11px; color: var(--muted); font-weight: 700">{{m.who}} · {{m.when}}</span><span style="font-size: 13.5px; line-height: 1.5">{{m.text}}</span></div>
+              </sc-for>
+              <sc-if value="{{t.canReply}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 8px"><input type="text" placeholder="Reply to staff" aria-label="Reply" style="flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); font: inherit; font-size: 14px"><button type="button" style="height: 40px; padding: 0 14px; border-radius: 10px; border: none; background: var(--accent); color: var(--accentInk); font: inherit; font-weight: 700; cursor: pointer">Reply</button></div></sc-if>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const dark = s.dark !== undefined ? s.dark : (this.props.dark ?? true);
+    const CATS = [['question', 'Question', 'Rules, signups, how things work'], ['dispute', 'Game dispute', 'Score, stats or a result'], ['complaint', 'Complaint', 'Something that was not fair'], ['report', 'Report a player', 'Conduct, cheating, alt accounts'], ['trade', 'Trade or contract', 'Approvals, bids, cap'], ['account', 'Account', 'Gamertag, history, access']];
+    const cat = s.cat || 'question';
+    const base = [
+      { id: 1042, cat: 'Game dispute', when: 'Jan 20', subject: 'Edmonton result shows the wrong OT goal scorer', status: 'WAITING ON STAFF', stBg: '#E8B84A', thread: [['You', 'Jan 20, 11:48 PM', 'The OT winner was SnipeCity_19, not WristerWes. Screenshot attached.'], ['x Golden Aces x (staff)', 'Jan 21, 9:02 AM', 'Thanks, checking the EA data now. We will update the box score if it matches your screenshot.']] },
+      { id: 1029, cat: 'Account', when: 'Jan 8', subject: 'Link my old gamertag SnipeCity19', status: 'RESOLVED', stBg: '#5DD39E', thread: [['You', 'Jan 8', 'I played Seasons 1 to 5 as SnipeCity19.'], ['Shlarchey (staff)', 'Jan 8', 'Done. Your old history is now on your profile.']] }
+    ];
+    const mine = (s.added || []).concat(base);
+    const openId = s.openId !== undefined ? s.openId : 1042;
+    return {
+      mode: dark ? 'dark' : 'light', modeLabel: dark ? 'Light mode' : 'Dark mode', toggle: () => set({ dark: !dark }),
+      cats: CATS.map(c => ({ label: c[1], help: c[2], pressed: cat === c[0] ? 'true' : 'false', border: cat === c[0] ? 'var(--accent)' : 'var(--line)', bg: cat === c[0] ? 'var(--ice)' : 'transparent', pick: () => set({ cat: c[0], err: '' }) })),
+      needsGame: cat === 'dispute', needsPlayer: cat === 'report' || cat === 'complaint' || cat === 'trade',
+      subject: s.subject || '', body: s.body || '', onSubject: (e) => set({ subject: e.target.value }), onBody: (e) => set({ body: e.target.value }),
+      hasErr: !!s.err, err: s.err || '',
+      submit: () => { if (!(s.subject || '').trim()) { set({ err: 'Add a subject so staff know what it is about.' }); return; } const id = 1043 + (s.added || []).length; set({ added: [{ id, cat: CATS.find(c => c[0] === cat)[1], when: 'Just now', subject: s.subject.trim(), status: 'OPEN', stBg: '#5BB4F0', thread: [['You', 'Just now', (s.body || '').trim() || 'No details added.'], ['UHL', 'Just now', 'Ticket received. Staff usually reply within a day.']] }].concat(s.added || []), subject: '', body: '', err: '', openId: id }); },
+      countLine: mine.filter(t => t.status !== 'RESOLVED').length + ' open · ' + mine.length + ' total',
+      tickets: mine.map(t => { const open = openId === t.id; return { id: t.id, cat: t.cat, when: t.when, subject: t.subject, status: t.status, stBg: t.stBg, open, expanded: open ? 'true' : 'false', border: open ? 'var(--accent)' : 'var(--line)', canReply: t.status !== 'RESOLVED', flip: () => set({ openId: open ? null : t.id }),
+        thread: t.thread.map(m => ({ who: m[0], when: m[1], text: m[2], side: m[0] === 'You' ? 'flex-end' : 'flex-start', bg: m[0] === 'You' ? 'var(--ice)' : 'var(--surface2)' })) }; })
+    };
+  }
+}
+</script>
+</body>
+</html>
