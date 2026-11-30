@@ -16,7 +16,7 @@
   function setLeague(id) { try { localStorage.setItem('uhl-league', id); } catch (e) {} }
   var MINE = [['My account', 'account.html', 'Profile and season sign ups'], ['Notifications', 'notifications.html', 'Games, offers, trades and replies'], ['Manager hub', 'manager.html', 'Trades, bids, draft and lineups'], ['Apply', 'apply.html', 'Management and staff applications'], ['Support', 'support.html', 'Tickets, questions and disputes'], ['Staff panel', 'admin.html', 'Run the league']];
   var LIVE = typeof window !== 'undefined' && !!window.UHL_LIVE;
-  if (LIVE) { LEAGUES = LEAGUES.filter(function (l) { return l[0] !== 'evt'; }); MINE = [['My account', 'account.html', 'Your profile and Season 9 signup'], ['Staff panel', 'admin.html', 'League staff only']]; }
+  if (LIVE) { LEAGUES = LEAGUES.filter(function (l) { return l[0] === 'nhl'; }); MINE = [['My account', 'account.html', 'Your profile and Season 9 signup'], ['Staff panel', 'admin.html', 'League staff only']]; }
   // Team marks: original crest badges in each club's colours. Drop a real file into TEAM_IMG to override one.
   var TEAMS = {
     'Anaheim Ducks': ['ANA', '#B5985A', '#F47A38'], 'Arizona Coyotes': ['ARI', '#8C2633', '#E2D6B5'], 'Boston Bruins': ['BOS', '#111111', '#FFB81C'], 'Buffalo Sabres': ['BUF', '#003087', '#FFB81C'],
@@ -196,9 +196,10 @@
       return '<button type="button" class="uhl-lgo" data-lg="' + l[0] + '"' + (l[0] === lg[0] ? ' aria-current="true"' : '') + '><i class="uhl-lgb ' + l[0] + '">' + l[2] + '</i><span><strong>' + esc(l[1]) + '</strong><span>' + esc(l[3]) + '</span></span></button>';
     }).join('') + '</div>';
     var leagueBtn = '<div class="uhl-ni"><button type="button" class="uhl-lgbtn' + (inLeague ? ' on' : '') + '" data-dd="ddlg" aria-expanded="false"><i class="uhl-lgb ' + lg[0] + '">' + lg[2] + '</i><span>' + esc(lg[1]) + '</span>' + ICON.chev + '</button>' + lgMenu + '</div>';
+    if (LEAGUES.length === 1) leagueBtn = '<div class="uhl-ni"><a class="uhl-lgbtn' + (inLeague ? ' on' : '') + '" href="index.html" style="text-decoration:none"><i class="uhl-lgb ' + lg[0] + '">' + lg[2] + '</i><span>' + esc(lg[1]) + '</span></a></div>';
     var sub = '<div class="uhl-sub"><div class="uhl-sub-in"><span class="uhl-sub-t"><i class="uhl-lgb ' + lg[0] + '">' + lg[2] + '</i>' + esc(lg[1]) + '</span><nav aria-label="' + esc(lg[1]) + '">' + SECTIONS.map(function (x) { return '<a href="' + x[1] + '"' + (x[1] === here() ? ' aria-current="page"' : '') + '>' + x[0] + '</a>'; }).join('') + '</nav></div></div>';
     var drawer = '<div class="uhl-dg"><span>' + esc(lg[1]) + '</span>' + SECTIONS.map(function (x) { return '<a href="' + x[1] + '"' + (x[1] === here() ? ' aria-current="page"' : '') + '>' + x[0] + '</a>'; }).join('') + '</div>' +
-      '<div class="uhl-dg"><span>Switch league</span>' + LEAGUES.map(function (l) { return '<a href="#" data-lg="' + l[0] + '"' + (l[0] === lg[0] ? ' aria-current="page"' : '') + '>' + esc(l[1]) + '</a>'; }).join('') + '</div>' +
+      (LEAGUES.length > 1 ? '<div class="uhl-dg"><span>Switch league</span>' + LEAGUES.map(function (l) { return '<a href="#" data-lg="' + l[0] + '"' + (l[0] === lg[0] ? ' aria-current="page"' : '') + '>' + esc(l[1]) + '</a>'; }).join('') + '</div>' : '') +
       NAV.map(function (n) { return '<div class="uhl-dg"><span>' + n[0] + '</span>' + (n[2] || [[n[0], n[1]]]).map(function (c) { return '<a href="' + c[1] + '"' + (c[1] === here() ? ' aria-current="page"' : '') + '>' + esc(c[0]) + '</a>'; }).join('') + '</div>'; }).join('') +
       '<div class="uhl-dg"><span>My UHL</span>' + MINE.map(function (c) { return '<a href="' + c[1] + '">' + c[0] + '</a>'; }).join('') + '<a href="#" id="uhl-theme2">Switch light or dark mode</a></div>';
     top.innerHTML = '<div class="uhl-top-in">' +
