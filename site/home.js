@@ -70,22 +70,29 @@
     var allDone = D.tonight.every(function (g) { return g.status === 'final' || g.status === 'postponed'; });
     var n = D.tonight.length;
     var title = isTonight ? (allDone ? 'Tonight\'s finals' : n + ' game' + (n === 1 ? '' : 's') + ' tonight') : 'Next up: ' + new Date(D.night + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long' });
-    var card = function (g) {
+    // compact tiles grouped by puck drop, so a full night (every team in every slot) still fits
+    var rec = function (id) { var r = D.R[id] || { w: 0, l: 0, otl: 0 }; return r.w + '-' + r.l + '-' + r.otl; };
+    var tileOf = function (g) {
       var a = D.teams[g.away_id] || {}, h = D.teams[g.home_id] || {}, fin = g.status === 'final' && g.home_score != null;
       var ms = Date.parse(g.starts_at) - Date.now(), lA = D.lineups[g.id + ':' + g.away_id], lH = D.lineups[g.id + ':' + g.home_id];
-      var chip = fin ? '<i class="hm-chip fin">FINAL' + (g.decided === 'ot' ? ' / OT' : g.decided === 'so' ? ' / SO' : '') + '</i>' : g.status === 'postponed' ? '<i class="hm-chip">POSTPONED</i>' : ms <= 0 ? '<i class="hm-chip live">' + (ms > -2 * 3600e3 ? 'LIVE' : 'RESULT PENDING') + '</i>' : lA && lH ? '<i class="hm-chip ok">LINEUPS IN</i>' : '<i class="hm-chip">SCHEDULED</i>';
-      var foot = fin ? 'Final' : g.status === 'postponed' ? 'Postponed' : ms <= 0 ? 'Playing now' : lA && lH ? 'Both lineups set' : ms < 864e5 ? 'Lineups lock at puck drop' : 'Lineups open 24 hours before';
-      var rec = function (id) { var r = D.R[id] || { w: 0, l: 0, otl: 0 }; return r.w + '-' + r.l + '-' + r.otl; };
-      var side = function (t, id, sc, w, where) { return '<div class="hm-tm' + (fin && !w ? ' dim' : '') + '">' + logo(t.name || '', 34) + '<span><strong>' + esc(t.name || '?') + '</strong><small>' + rec(id) + ' · ' + where + '</small></span>' + (fin ? '<b>' + sc + '</b>' : '') + '</div>'; };
-      return '<div class="hm-g"><div class="hm-gh"><b>' + esc(time(g.starts_at)) + '</b>' + chip + '</div>' + side(a, g.away_id, g.away_score, fin && g.away_score > g.home_score, 'away') + side(h, g.home_id, g.home_score, fin && g.home_score > g.away_score, 'home') +
-        '<div class="hm-gf"><span>' + foot + '</span><a href="game.html?id=' + g.id + '">' + (fin ? 'Recap' : 'Preview') + '</a></div></div>';
+      // the slot header carries live/upcoming; tiles only flag what differs from it
+      var st = fin ? (g.decided === 'ot' || g.decided === 'so' ? [g.decided.toUpperCase(), 'fin'] : ['', '']) : g.status === 'postponed' ? ['PPD', 'ppd'] : ms <= -2 * 3600e3 ? ['PENDING', 'live'] : ms > 0 && lA && lH ? ['✓', 'ok'] : ['', ''];
+      var row = function (t, id, sc, w) { return '<span class="hc-r' + (fin && !w ? ' dim' : '') + '">' + logo(t.name || '', 20) + '<b>' + esc(t.abbr || '?') + '</b><small>' + rec(id) + '</small>' + (fin ? '<em>' + sc + '</em>' : '') + '</span>'; };
+      return '<a class="hc-t' + (fin ? ' fin' : '') + '" href="game.html?id=' + g.id + '" aria-label="' + esc((a.name || '') + ' at ' + (h.name || '')) + '">' + row(a, g.away_id, g.away_score, fin && g.away_score > g.home_score) + row(h, g.home_id, g.home_score, fin && g.home_score > g.away_score) + (st[0] ? '<i class="hc-s ' + st[1] + '">' + st[0] + '</i>' : '') + '</a>';
     };
+    var slots = []; D.tonight.forEach(function (g) { var s = slots[slots.length - 1]; if (!s || s.t !== g.starts_at) slots.push(s = { t: g.starts_at, g: [] }); s.g.push(g); });
+    var slotHtml = slots.map(function (s) {
+      var ms = Date.parse(s.t) - Date.now(), done = s.g.every(function (g) { return g.status === 'final' || g.status === 'postponed'; });
+      var live = !done && ms <= 0, fins = s.g.filter(function (g) { return g.status === 'final'; }).length;
+      var note = done ? 'Finals' : ms <= 0 ? 'In progress' + (fins ? ' · ' + fins + ' final' : '') : ms < 3600e3 ? 'Puck drop in ' + Math.max(1, Math.round(ms / 6e4)) + ' min' : 'Lineups lock at puck drop';
+      return '<div class="hc-slot"><div class="hc-sh">' + (live ? '<i class="hc-dot" aria-hidden="true"></i>' : '') + '<b>' + esc(time(s.t)) + '</b><span>' + s.g.length + ' game' + (s.g.length === 1 ? '' : 's') + ' · ' + note + '</span></div><div class="hc-grid">' + s.g.map(tileOf).join('') + '</div></div>';
+    }).join('');
     var last = D.lastGames.filter(function (g) { return g.status === 'final' && g.home_score != null; }).map(function (g) {
       var a = D.teams[g.away_id] || {}, h = D.teams[g.home_id] || {}, aw = g.away_score > g.home_score;
       return '<a class="hm-l" href="game.html?id=' + g.id + '"><span><span class="' + (aw ? 'w' : '') + '">' + logo(a.name || '', 16) + esc(a.name || '') + '<b>' + g.away_score + '</b></span><span class="' + (aw ? '' : 'w') + '">' + logo(h.name || '', 16) + esc(h.name || '') + '<b>' + g.home_score + '</b></span></span><em>FINAL' + (g.decided === 'ot' ? ' OT' : g.decided === 'so' ? ' SO' : '') + '</em></a>';
     }).join('');
     return '<section class="hm-hero" data-hm><div class="hm-in"><div class="hm-top"><div><span class="hm-k"><i class="' + (isTonight && !allDone ? 'on' : '') + '"></i>GAME NIGHT · ' + dayTxt + ' · UHL NHL</span><h1>' + esc(title) + '</h1></div><div class="hm-btns"><a class="hm-btn pri" href="matchups.html">Matchup previews</a><a class="hm-btn" href="schedule.html">Full schedule</a></div></div>' +
-      '<div class="hm-grid">' + D.tonight.map(card).join('') + '</div>' + (last ? '<div class="hm-last"><span>' + (D.last === etDay(Date.now() - 864e5) ? 'Last night' : 'Last game night') + '</span><div>' + last + '</div></div>' : '') + '</div></section>';
+      '<div class="hc-slots">' + slotHtml + '</div>' + (last ? '<div class="hm-last"><span>' + (D.last === etDay(Date.now() - 864e5) ? 'Last night' : 'Last game night') + '</span><div>' + last + '</div></div>' : '') + '</div></section>';
   }
 
   function bodyHtml(D) {
