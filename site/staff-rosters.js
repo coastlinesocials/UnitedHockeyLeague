@@ -55,7 +55,7 @@
         '<label>Seasons<select data-f="seasons">' + [1, 2, 3, 4, 5].map(function (n) { return '<option' + (x.contract_seasons === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
         '<label>Title<select data-f="title">' + [['', 'Player only'], ['owner', 'Owner'], ['gm', 'GM'], ['agm', 'AGM']].map(function (o) { return '<option value="' + o[0] + '"' + ((ttl ? ttl.role : '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label>Move to<select data-f="team">' + R.teams.map(function (t2) { return '<option value="' + t2.id + '"' + (t2.id === x.team_id ? ' selected' : '') + '>' + esc(t2.name) + '</option>'; }).join('') + '</select></label>' +
-        '<span class="rs-btns"><button class="ua-btn small" type="button" data-save="' + x.id + '">Save</button><button class="ua-btn ghost small" type="button" data-release="' + x.id + '">Release (staff override)</button>' + (x.status === 'active' || x.status === 'ir' ? '<button class="ua-btn ghost small" type="button" data-waive="' + x.user_id + '">Waive to camp (24h)</button>' : '') + '</span></div></td></tr>';
+        '<span class="rs-btns"><button class="ua-btn small" type="button" data-save="' + x.id + '">Save</button><button class="ua-btn ghost small" type="button" data-release="' + x.id + '">' + (x.status === 'waivers' ? 'Cancel waivers & release (override)' : 'Release (staff override)') + '</button>' + (x.status === 'active' || x.status === 'ir' ? '<button class="ua-btn ghost small" type="button" data-waive="' + x.user_id + '">Waive to camp (24h)</button>' : '') + '</span></div></td></tr>';
     }).join('') : '<tr><td colspan="6"><span class="ua-fine">No players yet. Add players below, or they\'ll arrive through the draft and bidding.</span></td></tr>';
     var fa = (s.is_test ? (R.testPool || []) : (U.staff.rows || [])).filter(function (r) { return !onRoster[r.user_id] && ['pending', 'draft_eligible', 'bidding_eligible'].indexOf(r.status) >= 0; })
       .filter(function (r) { var p = r.profiles || {}; return (!R.q || ((p.gamertag || '') + ' ' + (p.discord_name || '')).toLowerCase().indexOf(R.q.toLowerCase()) >= 0) && (!R.pos || p.primary_pos === R.pos || (p.secondary_pos || []).indexOf(R.pos) >= 0); });
@@ -94,7 +94,10 @@
     }; });
     el.querySelectorAll('[data-release]').forEach(function (b) { b.onclick = async function () {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to release'; return; }
-      var r = await sb.from('roster_spots').delete().eq('id', Number(b.getAttribute('data-release')));
+      var rid=Number(b.getAttribute('data-release')), spot=R.spots.find(function(x){return x.id===rid;});
+      var override=!!(spot && spot.status==='waivers');
+      if(override && !window.confirm('Cancel this player’s open waiver and any pending claims, and release directly to free agency?')){b.dataset.sure='';b.textContent='Cancel waivers & release (override)';return;}
+      var r=await sb.rpc('staff_release_player',{p_roster:rid,p_override_waivers:override});
       if (r.error) R.err = r.error.message; else { R.msg = 'Released straight to free agency (skipping waivers), and any management title on that team ended.'; R.edit = null; }
       await U.loadStaff(); rerender();
     }; });
