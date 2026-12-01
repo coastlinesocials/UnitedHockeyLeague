@@ -146,8 +146,8 @@ def build_live():
             s = open(os.path.join(ROOT, f'src/pages/{key}.dc.html')).read(); t = title_of(key, s)
         elif key in LIVE_EXTRA:
             s = open(os.path.join(ROOT, 'src', LIVE_EXTRA[key])).read(); t = 'United Hockey League'
-        elif key in ('Admin', 'Account', 'Team', 'Rosters', 'Draft', 'Manager', 'Schedule', 'Standings', 'Stats', 'Game'):
-            s, t = synth({'Admin': 'UHL Staff Panel', 'Account': 'UHL My Account', 'Team': 'UHL Team', 'Rosters': 'UHL Rosters', 'Draft': 'UHL Draft', 'Manager': 'UHL Manager Hub', 'Schedule': 'UHL Schedule', 'Standings': 'UHL Standings', 'Stats': 'UHL League Stats', 'Game': 'UHL Game Center'}[key], '<div class="uhl {{mode}}"></div>')
+        elif key in ('Admin', 'Account', 'Team', 'Rosters', 'Draft', 'Manager', 'Schedule', 'Standings', 'Stats', 'Game', 'Lineup'):
+            s, t = synth({'Admin': 'UHL Staff Panel', 'Account': 'UHL My Account', 'Team': 'UHL Team', 'Rosters': 'UHL Rosters', 'Draft': 'UHL Draft', 'Manager': 'UHL Manager Hub', 'Schedule': 'UHL Schedule', 'Standings': 'UHL Standings', 'Stats': 'UHL League Stats', 'Game': 'UHL Game Center', 'Lineup': 'UHL Lineups'}[key], '<div class="uhl {{mode}}"></div>')
         elif key in HERO:
             k, ti, sub = HERO[key]; s, t = synth('UHL ' + {'Apply': 'Apply', 'Support': 'Support'}.get(key, ti), hero(k, ti, sub, wide=(key == 'Support')))
         elif key in COMING:

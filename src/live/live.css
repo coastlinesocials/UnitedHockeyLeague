@@ -776,4 +776,51 @@ body:not(.uhl-is-staff) .uhl-fc a[href="admin.html"],body:not(.uhl-is-staff) .uh
 .gr-dn{margin:0 0 8px;font-size:13px;color:var(--uhl-muted)}
 .ss-team.gone{opacity:.6}
 .ss-team small{font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--uhl-muted)}
+
+/* Lineups */
+.lu-card{gap:14px}
+.lu-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.lu-date{display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:68px;border-radius:12px;background:var(--uhl-soft);flex-shrink:0}
+.lu-date small{font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--uhl-muted)}
+.lu-date b{font:800 26px/1 'Barlow Condensed',sans-serif}
+.lu-opp{display:grid;grid-template-columns:auto auto 1fr;align-items:center;column-gap:8px;flex:1 1 220px;min-width:0}
+.lu-opp b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lu-opp small{grid-column:1/-1;font-size:13px;color:var(--uhl-muted)}
+.lu-vs{font-size:12px;font-weight:700;color:var(--uhl-muted)}
+.lu-pick{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-left:auto}
+.lu-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.lu-pos{width:52px;height:52px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:inherit}
+.lu-pos b{font:800 20px/1 'Barlow Condensed',sans-serif}
+.lu-pos small{font-size:8.5px;font-weight:800;letter-spacing:.08em;color:var(--uhl-muted)}
+.lu-pos.extra{opacity:.7}
+.lu-pos.on{border-color:var(--uhl-accent);box-shadow:0 0 0 1px var(--uhl-accent);background:var(--uhl-soft);opacity:1}
+.lu-pos.in{background:#17824F;border-color:#17824F;color:#fff;opacity:1}
+.lu-pos.in small{color:#e6fff1}
+.lu-out{border:none;background:none;padding:0;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+.lu-out:disabled{text-decoration:none;color:var(--uhl-muted);cursor:default}
+.lu-state{padding:12px 14px;border-radius:12px;background:var(--uhl-soft);font-size:14px;font-weight:600;color:var(--uhl-muted)}
+.lu-state.ok{background:rgba(23,130,79,.12);color:var(--ua-good)}
+.lu-state.off{color:var(--ua-bad)}
+.lu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lu-slot{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-soft);min-width:0}
+.lu-slot.on{background:var(--uhl-menu);border-color:var(--ua-good)}
+.lu-slot.me{box-shadow:0 0 0 1px var(--ua-good)}
+.lu-slot b{font-size:11px;font-weight:800;min-width:30px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:var(--uhl-menu);border:1px solid var(--uhl-line)}
+.lu-slot.on b{background:#17824F;border-color:#17824F;color:#fff}
+.lu-slot .lg-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lu-open{font-size:13px;color:var(--uhl-muted)}
+.lu-lock{margin:0;font-size:12.5px;color:var(--uhl-muted)}
+.lu-pub{display:flex;flex-direction:column;gap:10px;padding:12px 0;border-top:1px solid var(--uhl-line)}
+.lu-ph{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--uhl-muted)}
+.lu-ph b{color:var(--uhl-ink)}
+.lu-ph a{margin-left:auto}
+.lu-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lu-two>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lu-tn{display:flex;align-items:center;gap:8px}
+.lu-count{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.lu-set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lu-sel{display:flex;align-items:center;gap:8px;min-width:0}
+.lu-sel b{font-size:12px;font-weight:800;min-width:30px}
+.lu-sel select{flex:1;min-width:0;height:42px;border-radius:10px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;padding:0 8px}
+@media (max-width:760px){.lu-pick{align-items:flex-start;margin-left:0;width:100%}.lu-chips{justify-content:flex-start}.lu-pos{width:46px;height:48px}.lu-grid,.lu-set{grid-template-columns:repeat(2,minmax(0,1fr))}.lu-two{grid-template-columns:1fr}}
 </style>
