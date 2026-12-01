@@ -290,17 +290,6 @@
   }
 
   // ---------- Game day: private code and server selection ----------
-  async function gdLocation(box, refresh) {
-    var msg = box.querySelector('[data-gd-message]');
-    try {
-      var res = await fetch('/api/game-day-region', {cache:'no-store'});
-      var loc = await res.json();
-      if (!res.ok || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lon)) throw new Error('Approximate location unavailable.');
-      var saved = await sb.rpc('gd_save_location',{p_lat:loc.lat,p_lon:loc.lon});
-      if (saved.error) throw new Error(saved.error.message);
-      await refresh();
-    } catch(e) { msg.textContent = e.message || 'Could not save location.'; }
-  }
   async function gdPanel(g, host) {
     var box = host.querySelector('#gd-panel');
     if (!box || !U.user) return;
@@ -323,14 +312,11 @@
       '<div class="gm-scroll"><table class="gm-tbl"><thead><tr><th class="l">Server</th><th>Away avg.</th><th>Home avg.</th><th>Overall</th><th>Located away / home</th></tr></thead><tbody>'+servers.map(function(s){return '<tr><td class="l">'+esc(s.name)+(s.server_id===d.veto_id?' · Vetoed':s.server_id===d.chosen_id?' · Chosen':'')+'</td><td>'+fmt(s.away_km)+'</td><td>'+fmt(s.home_km)+'</td><td>'+fmt(s.overall_km)+'</td><td>'+(s.away_count==null?'—':esc(String(s.away_count))+' / '+esc(String(s.home_count)))+'</td></tr>';}).join('')+'</tbody></table></div>'+
       (d.can_veto||d.can_choose?'<div class="ua-actions"><label class="gm-pick"><span>'+ (d.can_veto?'Away veto':'Home selection')+'</span><select data-gd-select>'+options(d.can_veto?servers:eligible)+'</select></label><button type="button" class="ua-btn" data-gd-action="'+(d.can_veto?'veto':'choose')+'">'+(d.can_veto?'Confirm veto':'Confirm server')+'</button></div>':'')+
       (d.staff?'<div class="ua-actions"><label class="gm-pick"><span>Staff override</span><select data-gd-override>'+options(servers)+'</select></label><button type="button" class="ua-btn ghost" data-gd-action="override">Override server</button><button type="button" class="ua-btn ghost" data-gd-action="reset">Reset selection</button></div><details><summary>Selection audit history</summary>'+((d.audit||[]).map(function(a){return '<p class="ua-fine">'+esc(new Date(a.at).toLocaleString())+' · '+esc(a.action)+(a.server?' · '+esc(a.server):'')+'</p>';}).join('')||'<p class="ua-fine">No changes yet.</p>')+'</details>':'')+
-      (d.member?'<div style="border-top:1px solid var(--line);padding-top:12px"><p class="ua-fine" style="margin:0 0 8px">Optional connection estimate: use your approximate IP region to improve server recommendations. The game day feature stores rounded coordinates for your account, not your IP address. Only aggregated distances are displayed.</p><div class="ua-actions"><button type="button" class="ua-btn ghost small" data-gd-loc>'+(d.has_location?'Update my approximate region':'Share my approximate region')+'</button>'+(d.has_location?'<button type="button" class="ua-btn ghost small" data-gd-clear>Remove my region</button>':'')+'</div></div>':'')+
       '<div class="ua-actions"><button type="button" class="ua-btn ghost small" data-gd-refresh>Refresh game day information</button></div><p class="ua-fine" role="status" data-gd-message style="margin:0"></p></section>';
     var refresh=function(){return gdPanel(g,host);};
     var msg=box.querySelector('[data-gd-message]');
     var copy=box.querySelector('[data-gd-copy]'); if(copy)copy.onclick=async function(){try{await navigator.clipboard.writeText(d.code);msg.textContent='Game code copied.';}catch(e){msg.textContent='Select and copy the code manually.';}};
     box.querySelector('[data-gd-refresh]').onclick=refresh;
-    var loc=box.querySelector('[data-gd-loc]');if(loc)loc.onclick=function(){loc.disabled=true;gdLocation(box,refresh).finally(function(){loc.disabled=false;});};
-    var clear=box.querySelector('[data-gd-clear]');if(clear)clear.onclick=async function(){var r=await sb.rpc('gd_clear_location');if(r.error)msg.textContent=r.error.message;else await refresh();};
     box.querySelectorAll('[data-gd-action]').forEach(function(btn){btn.onclick=async function(){
       var action=btn.dataset.gdAction, select=box.querySelector(action==='override'?'[data-gd-override]':'[data-gd-select]');
       if(action!=='reset'&&(!select||!select.value))return;

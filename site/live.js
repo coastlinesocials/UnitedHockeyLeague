@@ -760,6 +760,23 @@
     if (!sb) { var h0 = $('uhl-auth'); if (h0) h0.innerHTML = ''; return; }
     try { await loadMe(); } catch (e) { console.error(e); }
     renderAuth();
+    // Approximate IP region for game-server recommendations; no raw IP is stored by this feature.
+    // Refresh once per browser session, before rendering game recommendations.
+    if (UHL.user) {
+      try {
+        var gdKey = 'uhl-gd-region-' + UHL.user.id;
+        if (!sessionStorage.getItem(gdKey)) {
+          var gdRes = await fetch('/api/game-day-region', {cache:'no-store'});
+          if (gdRes.ok) {
+            var gdLoc = await gdRes.json();
+            if (Number.isFinite(gdLoc.lat) && Number.isFinite(gdLoc.lon)) {
+              var gdSaved = await sb.rpc('gd_save_location', {p_lat:gdLoc.lat,p_lon:gdLoc.lon});
+              if (!gdSaved.error) sessionStorage.setItem(gdKey,'1');
+            }
+          }
+        }
+      } catch(e) { /* Region unavailable: do not block the site. */ }
+    }
     var pg = page();
     try {
       if (pg === 'account.html') { await loadAccount(); renderAccount(); }
