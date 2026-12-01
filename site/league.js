@@ -213,7 +213,7 @@
     var sk = TS.players.filter(function (p) { return !p.goalie; }), gl = TS.players.filter(function (p) { return p.goalie; });
     var leaders = lead('Points', sk, 'pts') + lead('Goals', sk, 'g') + lead('Assists', sk, 'a') + lead('Hits', sk, 'hits') + lead('Goalie wins', gl, 'w');
     var leadCard = '<section class="ua-card"><h2>Team leaders</h2>' + (leaders || '<p class="ua-sub" style="margin:0">Leaders show up after the first game.</p>') + '</section>';
-    var movesCard = '<section class="ua-card"><h2>Recent moves</h2>' + (moves.length ? moves.map(function (m) { return '<div class="lg-mv"><span>' + esc(m.detail) + '</span><small>' + new Date(m.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</small></div>'; }).join('') + '<a class="ua-link" href="transactions.html">All transactions</a>' : '<p class="ua-sub" style="margin:0">No moves yet.</p>') + '</section>';
+    var movesCard = '<section class="ua-card"><h2>Recent moves</h2>' + (moves.length ? moves.map(function (m) { return '<div class="lg-mv">' + moveLogos(m.detail, D.teams.map(function (x) { return x.name; })) + '<span>' + esc(m.detail) + '</span><small>' + new Date(m.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</small></div>'; }).join('') + '<a class="ua-link" href="transactions.html">All transactions</a>' : '<p class="ua-sub" style="margin:0">No moves yet.</p>') + '</section>';
     host.innerHTML = '<section class="acc-hero pf-hero"><div class="acc-in"><div class="acc-id">' + (window.UHLLogo ? '<span class="lg-hlogo">' + window.UHLLogo(t.name, 84) + '</span>' : '') +
       '<span><span class="acc-k">' + (s.is_test && !/test/i.test(s.name || '') ? 'TEST · ' : '') + esc((s.name || '').toUpperCase()) + ' · ' + esc([t.conference, t.division].filter(Boolean).join(' · ').toUpperCase()) + '</span><h1>' + esc(t.name) + '</h1>' + chips + '</span>' +
       '<span class="acc-links"><a class="acc-pub" href="schedule.html?team=' + t.id + '">Team schedule</a><a class="acc-pub" href="rosters.html#' + t.id + '">All rosters</a><a class="acc-pub" href="#tm-history">Franchise history</a></span></div></div></section>' +
@@ -290,12 +290,22 @@
   // ---------- Transactions ----------
   var X = { kind: '' };
   var KIND = { roster: ['ROSTER', '#5BB4F0'], contract: ['CONTRACT', '#E2B33C'], management: ['MANAGEMENT', '#E2B33C'], trade: ['TRADE', '#E8A33D'], draft: ['DRAFT', '#5DD39E'], bid: ['BIDDING', '#E2B33C'], waiver: ['WAIVERS', '#93A9C4'] };
+  // logos for the teams named in a move (two for trades), in the order they're mentioned
+  function moveLogos(detail, names) {
+    var hits = [];
+    names.slice().sort(function (a, b) { return b.length - a.length; }).forEach(function (n) { var i = detail.indexOf(n); if (i >= 0 && !hits.some(function (h) { return i >= h[0] && i < h[0] + h[1].length; })) hits.push([i, n]); });
+    hits.sort(function (a, b) { return a[0] - b[0]; });
+    return window.UHLLogo && hits.length ? '<span class="lg-mvl">' + hits.slice(0, 2).map(function (h) { return '<span class="lg-logo" title="' + esc(h[1]) + '">' + window.UHLLogo(h[1], 22) + '</span>'; }).join('') + '</span>' : '<span class="lg-mvl"></span>';
+  }
+  window.UHLMoveLogos = moveLogos;
+
   async function transactionsPage() {
     var host = U.appHost(); host.classList.add('lg-wide');
     if (!L.sid) await loadSeasons();
     var s = season();
     if (!s) return noSeason(host, 'Transactions');
-    var r = await sb.rpc('transactions_feed', { sid: s.id, lim: 500 });
+    var rr = await Promise.all([sb.rpc('transactions_feed', { sid: s.id, lim: 500 }), sb.from('teams').select('name').eq('season_id', s.id)]);
+    var r = rr[0], names = (rr[1].data || []).map(function (t) { return t.name; });
     var all = r.data || [], list = all.filter(function (x) { return !X.kind || x.kind === X.kind; });
     var byDay = [];
     list.forEach(function (x) { var d = new Date(x.at).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }); var g = byDay[byDay.length - 1]; if (!g || g.d !== d) { g = { d: d, rows: [] }; byDay.push(g); } g.rows.push(x); });
@@ -303,7 +313,7 @@
       '<div class="lg-kinds">' + [['', 'Everything']].concat(Object.keys(KIND).map(function (k) { return [k, KIND[k][0].charAt(0) + KIND[k][0].slice(1).toLowerCase()]; })).map(function (k) { return '<button type="button" data-k="' + k[0] + '" aria-pressed="' + (X.kind === k[0]) + '">' + esc(k[1]) + '</button>'; }).join('') + '</div>' +
       '<section class="ua-card">' + (byDay.length ? byDay.map(function (g) {
         return '<div class="pf-grp"><span class="pf-gh">' + esc(g.d.toUpperCase()) + '</span>' + g.rows.map(function (x) { var k = KIND[x.kind] || [x.kind.toUpperCase(), '#5BB4F0'];
-          return '<div class="pf-row"><em style="color:' + k[1] + '">' + k[0] + '</em><span><strong>' + esc(x.detail) + '</strong></span><time>' + window.UHLTime.time(x.at) + '</time></div>'; }).join('') + '</div>';
+          return '<div class="pf-row lg-txrow"><em style="color:' + k[1] + '">' + k[0] + '</em>' + moveLogos(x.detail, names) + '<span><strong>' + esc(x.detail) + '</strong></span><time>' + window.UHLTime.time(x.at) + '</time></div>'; }).join('') + '</div>';
       }).join('') : '<p class="ua-sub" style="margin:0">' + (s.published ? 'No transactions yet.' : esc(s.name) + ' isn\'t published, so its transactions stay hidden. Tick Published in the Season creator to preview them.') + '</p>') + '</section>';
     host.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { X.kind = b.getAttribute('data-k'); transactionsPage(); }; });
   }
