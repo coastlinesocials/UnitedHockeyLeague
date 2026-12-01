@@ -82,7 +82,7 @@ def emit(src_text, out_path, title, live):
         xdc = xdc[:fm[-1].start()] + '\n' + xdc[fm[-1].end():]
     assert '</script' not in xdc
     pre = '<script>window.UHL_LIVE = true;</script>\n' if live else ''
-    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-season.js"></script>\n<script src="staff-rosters.js"></script>\n<script src="staff-discipline.js"></script>\n<script src="staff-ops.js"></script>\n<script src="profiles.js"></script>\n<script src="notes.js"></script>\n<script src="league.js"></script>\n<script src="manager.js"></script>\n<script src="games.js"></script>\n<script src="office.js"></script>\n<script src="ticker.js"></script>\n<script src="matchups.js"></script>\n<script src="staff-discord.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
+    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-season.js"></script>\n<script src="staff-rosters.js"></script>\n<script src="staff-discipline.js"></script>\n<script src="staff-ops.js"></script>\n<script src="profiles.js"></script>\n<script src="notes.js"></script>\n<script src="league.js"></script>\n<script src="manager.js"></script>\n<script src="games.js"></script>\n<script src="office.js"></script>\n<script src="ticker.js"></script>\n<script src="matchups.js"></script>\n<script src="home.js"></script>\n<script src="staff-discord.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
     desc = '<meta name="description" content="The United Hockey League: EA NHL 6v6 on Xbox and PlayStation. Season 9 signups are open.">\n<link rel="icon" href="logo.jpg">\n' if live else ''
     doc = f'''<!doctype html>
 <html lang="en">
@@ -133,6 +133,7 @@ def build_live():
     shutil.copy(os.path.join(ROOT, 'src/live/staff-discord.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/ticker.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/matchups.js'), out)
+    shutil.copy(os.path.join(ROOT, 'src/live/home.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-season.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-rosters.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-discipline.js'), out)
