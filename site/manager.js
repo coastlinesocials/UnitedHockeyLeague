@@ -36,6 +36,10 @@
       M.seasons = se.data || [];
       var ws = null; try { ws = sessionStorage.getItem('uhl-mgr-season'); } catch (e) {}
       if (!sid || ws) sid = (M.seasons.filter(function (s) { return s.id === ws; })[0] || M.seasons.filter(function (s) { return s.id === sid; })[0] || M.seasons[0] || {}).id;
+      var requested=new URLSearchParams(location.search).get('season');
+      if(requested&&M.seasons.some(function(s){return s.id===requested&&s.is_test;})){
+        sid=requested;try{sessionStorage.setItem('uhl-mgr-season',sid);history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+      }
     }
     if (!sid) return;
     var s = await sb.from('seasons').select('id, name, is_test, published, roster_max, salary_cap, settings').eq('id', sid).maybeSingle();

@@ -603,14 +603,19 @@
     var host = U.appHost(); host.classList.add('lg-wide');
     var top = function (sub, tools) { return header('UHL · NHL · LINEUPS', 'Can you play?', sub, tools); };
     var mine = [], games = [], avail = {}, lines = {}, tm = {};
-    if (U.user) {
-      var rs = await sb.from('roster_spots').select('team_id, season_id, status, teams(id, name, abbr)').eq('user_id', U.user.id).in('status', ['active', 'camp']);
+    var lg=LG(); if(lg&&!lg.L.sid)await lg.loadSeasons();
+    var selected=lg&&lg.season(), sid=selected&&selected.id;
+    if(!sid){var open=await sb.from('seasons').select('id').eq('is_test',false).eq('signups_open',true).order('created_at',{ascending:false}).limit(1);sid=(open.data||[]).length?open.data[0].id:null;}
+    var sandbox=!!(selected&&selected.is_test&&['lead','founder','commish','staff'].indexOf(U.role)>=0);
+    var staffLink=sandbox?'<a class="ua-btn ghost small" href="manager.html?season='+encodeURIComponent(sid)+'#lineups">Manage test teams</a>':'';
+    if (U.user && sid) {
+      var rs = await sb.from('roster_spots').select('team_id, season_id, status, teams(id, name, abbr)').eq('user_id', U.user.id).eq('season_id',sid).in('status', ['active','camp','ir','waivers']);
       mine = (rs.data || []).filter(function (x) { return x.teams; });
     }
     var since = new Date(Date.now() - 3 * 3600000).toISOString(), until = new Date(Date.now() + 15 * 86400000).toISOString();
     for (var i = 0; i < mine.length; i++) {
       var t = mine[i].teams; tm[t.id] = t;
-      var gq = await sb.from('games').select('*').or('home_id.eq.' + t.id + ',away_id.eq.' + t.id).gte('starts_at', since).lte('starts_at', until).in('status', ['scheduled', 'postponed']).order('starts_at').limit(12);
+      var gq = await sb.from('games').select('*').eq('season_id',sid).or('home_id.eq.' + t.id + ',away_id.eq.' + t.id).gte('starts_at', since).lte('starts_at', until).in('status', ['scheduled', 'postponed']).order('starts_at').limit(12);
       (gq.data || []).forEach(function (g) { g._tid = t.id; games.push(g); });
     }
     var ids = games.map(function (g) { return g.id; });
@@ -618,7 +623,7 @@
       var oth = Array.from(new Set(games.map(function (g) { return g.home_id === g._tid ? g.away_id : g.home_id; })));
       var res = await Promise.all([
         sb.from('game_availability').select('*').eq('user_id', U.user.id).in('game_id', ids),
-        sb.from('game_lineups').select('*, profiles!game_lineups_user_id_fkey(gamertag)').in('game_id', ids),
+        sb.from('game_lineups').select('*, profiles!game_lineups_user_id_fkey(gamertag)').in('game_id', ids).in('team_id',mine.map(function(x){return x.team_id;})),
         sb.from('teams').select('id, name, abbr').in('id', oth)
       ]);
       (res[0].data || []).forEach(function (a) { avail[a.game_id] = a; });
@@ -626,44 +631,26 @@
       (res[2].data || []).forEach(function (t2) { tm[t2.id] = t2; });
     }
     var p = U.profile || {}, main = p.primary_pos, also = p.secondary_pos || [];
-    var mgmt = false; if (U.user) { var ms = await sb.rpc('my_teams'); mgmt = (ms.data || []).length > 0; }
+    var mgmt = false; if (U.user && mine.length) { var ms = await sb.rpc('my_teams'); mgmt = (ms.data || []).some(function(x){return x.season_id===sid && mine.some(function(r){return r.team_id===x.team_id;});}); }
     var tabs = mgmt ? '<span class="rc-seg wide"><button type="button" aria-pressed="true">My availability</button><a class="ua-btn ghost" href="manager.html#lineups">Set lineups</a></span>' : '';
-    var sub = 'Tap the positions you can play for each game. Your GM sets the lines. Your team sees them right away; other teams see them 24 hours before puck drop.';
+    var sub = 'Your upcoming games, availability and team lineups.';
     var body;
     if (!U.user) body = U.loginCard('Lineups', 'Log in with Discord to tell your GM which games and positions you can play.');
     else if (!mine.length) body = '<section class="ua-card"><h2>You\'re not on a roster yet</h2><p class="ua-sub" style="margin:0">Once you\'re drafted or signed, your games show up here and you can tell your GM where you can play.</p></section>';
     else if (!games.length) body = '<section class="ua-card"><h2>No games in the next two weeks</h2><p class="ua-sub" style="margin:0">Your games show here once the schedule is out. Check the <a class="ua-link" href="schedule.html">schedule</a>.</p></section>';
     else body = games.map(function (g) {
       var home = g.home_id === g._tid, opp = tm[home ? g.away_id : g.home_id] || {}, a = avail[g.id], ln = lines[g.id + ':' + g._tid] || [], me = ln.filter(function (l) { return l.user_id === U.user.id; })[0];
-      var pub = new Date(new Date(g.starts_at).getTime() - 86400000), out = a && !a.positions.length;
+      var pub = new Date(new Date(g.starts_at).getTime() - 86400000), out = a && !a.positions.length; var roster=mine.find(function(x){return x.team_id===g._tid;}); var locked=Date.now()>=new Date(g.starts_at).getTime() || !roster || ['active','camp'].indexOf(roster.status)<0;
       var chips = SLOTS.map(function (pp) { var on = a ? a.positions.indexOf(pp) >= 0 : false, tag = pp === main ? 'MAIN' : also.indexOf(pp) >= 0 ? 'ALSO' : '';
-        return '<button type="button" class="lu-pos' + (me && me.pos === pp ? ' in' : on ? ' on' : '') + (tag ? '' : ' extra') + '" data-lav="' + g.id + '" data-lp="' + pp + '" aria-pressed="' + on + '"><b>' + pp + '</b><small>' + (me && me.pos === pp ? 'IN' : tag || '&nbsp;') + '</small></button>'; }).join('');
+        return '<button type="button" class="lu-pos' + (me && me.pos === pp ? ' in' : on ? ' on' : '') + (tag ? '' : ' extra') + '" data-lav="' + g.id + '" data-lp="' + pp + '" aria-pressed="' + on + '"' + (locked ? ' disabled' : '') + '><b>' + pp + '</b><small>' + (me && me.pos === pp ? 'IN' : tag || '&nbsp;') + '</small></button>'; }).join('');
       var state = me ? '<div class="lu-state ok">Confirmed. You\'re in the lineup at ' + me.pos + '.</div>' : out ? '<div class="lu-state off">You said you can\'t make this one. Tap a position if that changes.</div>' : a ? '<div class="lu-state">You\'re available at ' + esc(a.positions.join(', ')) + '. Your GM will confirm.</div>' : '<div class="lu-state">Tap the positions you can play and your GM will confirm.</div>';
       return '<section class="ua-card lu-card"><div class="lu-head">' + dateBox(g.starts_at) + '<span class="lu-opp"><span class="lu-vs">' + (home ? 'vs' : 'at') + '</span>' + logo(opp.name, 30) + '<b>' + esc(opp.name || '') + '</b><small>' + esc(timeLabel(g.starts_at)) + (g.status === 'postponed' ? ' · POSTPONED' : '') + '</small></span>' +
-        '<span class="lu-pick"><span class="ua-lbl">' + (me ? 'YOU ARE IN' : 'WHERE CAN YOU PLAY?') + '</span><span class="lu-chips">' + chips + '</span><button type="button" class="ua-link lu-out" data-lout="' + g.id + '"' + (out ? ' disabled' : '') + '>' + (out ? 'Marked out' : 'Can\'t make it?') + '</button></span></div>' +
-        state + (ln.length ? '<span class="ua-lbl">' + (ln.length === 6 ? 'CONFIRMED LINEUP' : 'LINEUP SO FAR') + '</span>' + slotGrid(ln, U.user.id) : '') +
-        '<p class="lu-lock">Only your team can see these lines until ' + esc(pub.toLocaleString(undefined, { timeZone: zone(), weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ', 24 hours before puck drop. They lock at puck drop.</p></section>';
+        '<span class="lu-pick"><span class="ua-lbl">' + (me ? 'YOU ARE IN' : 'WHERE CAN YOU PLAY?') + '</span><span class="lu-chips">' + chips + '</span><button type="button" class="ua-link lu-out" data-lout="' + g.id + '"' + (out || locked ? ' disabled' : '') + '>' + (out ? 'Marked out' : 'Can\'t make it?') + '</button></span></div>' +
+        (locked ? '<div class="lu-state off">Availability is locked for this game or your current roster status.</div>' : state) + (ln.length ? '<span class="ua-lbl">' + (ln.length === 6 ? 'CONFIRMED LINEUP' : 'LINEUP SO FAR') + '</span>' + slotGrid(ln, U.user.id) : '') +
+        '<a class="ua-link" href="game.html?id=' + g.id + '">Game center</a><p class="lu-lock">Only your team can see these lines until ' + esc(pub.toLocaleString(undefined, { timeZone: zone(), weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ', 24 hours before puck drop. They lock at puck drop.</p></section>';
     }).join('');
-    // tonight's public lineups
-    var pubHtml = '';
-    var lg = LG();
-    if (lg) {
-      if (!lg.L.sid) await lg.loadSeasons();
-      var s = lg.season();
-      if (s) {
-        var pq = await sb.from('games').select('*').eq('season_id', s.id).gte('starts_at', new Date(Date.now() - 2 * 3600000).toISOString()).lte('starts_at', new Date(Date.now() + 86400000).toISOString()).order('starts_at').limit(24);
-        var pg = pq.data || [];
-        if (pg.length) {
-          var pl = await sb.from('game_lineups').select('*, profiles!game_lineups_user_id_fkey(gamertag)').in('game_id', pg.map(function (g) { return g.id; }));
-          var pt = await sb.from('teams').select('id, name, abbr').eq('season_id', s.id); var T2 = {}; (pt.data || []).forEach(function (t3) { T2[t3.id] = t3; });
-          var L2 = {}; (pl.data || []).forEach(function (l) { (L2[l.game_id + ':' + l.team_id] = L2[l.game_id + ':' + l.team_id] || []).push(l); });
-          pubHtml = '<section class="ua-card"><h2>Next 24 hours</h2><p class="ua-sub" style="margin-top:-8px">Every team\'s lines go public 24 hours before puck drop.</p>' + pg.map(function (g) { var a2 = T2[g.away_id] || {}, h2 = T2[g.home_id] || {};
-            return '<div class="lu-pub"><div class="lu-ph"><span>' + esc(timeLabel(g.starts_at)) + '</span><b>' + esc(a2.abbr || '') + ' at ' + esc(h2.abbr || '') + '</b><a class="ua-link" href="game.html?id=' + g.id + '">Game center</a></div><div class="lu-two"><div>' + '<span class="lu-tn">' + logo(a2.name, 22) + '<b>' + esc(a2.name || '') + '</b></span>' + slotGrid(L2[g.id + ':' + g.away_id]) + '</div><div>' + '<span class="lu-tn">' + logo(h2.name, 22) + '<b>' + esc(h2.name || '') + '</b></span>' + slotGrid(L2[g.id + ':' + g.home_id]) + '</div></div></div>'; }).join('') + '</section>';
-        }
-      }
-    }
-    host.innerHTML = top(sub, (U.user ? zonePick() : '') + tabs) + (LU.msg ? '<div class="ua-note">' + esc(LU.msg) + '</div>' : '') + (LU.err ? '<div class="ua-note bad">' + esc(LU.err) + '</div>' : '') + body + pubHtml +
-      '<p class="gm-legend">Lineups go public 24 hours before puck drop and lock at puck drop. Suspended players can\'t be added.</p>';
+    host.innerHTML = (lg&&lg.L.seasons.length&&U.user?lg.seasonBar(lineupsPage):'') + top(sub,(U.user&&mine.length?zonePick():'')+tabs+staffLink) + (LU.msg&&mine.length?'<div class="ua-note">'+esc(LU.msg)+'</div>':'') + (LU.err&&mine.length?'<div class="ua-note bad">'+esc(LU.err)+'</div>':'') + body +
+      (mine.length&&games.length?'<p class="gm-legend">Lineups go public 24 hours before puck drop and lock at puck drop. Suspended players cannot be added.</p>':'');
     LU.msg = LU.err = '';
     if (U.user && !mine.length) {} else if (!U.user) { var lb = $('ua-login'); if (lb) lb.onclick = U.login; }
     wireZone(lineupsPage);
@@ -715,7 +702,7 @@
       b.disabled = true; b.textContent = 'Saving...';
       var r = await sb.rpc('set_lineup', { gid: gid, tid: M.team, slots: slots });
       if (r.error) { b.disabled = false; b.textContent = 'Save lineup'; m.textContent = r.error.message; return; }
-      M.msg = 'Lineup saved. Players added got a notification.'; await ctx.reload();
+      M.msg = M.season.is_test ? 'Test lineup saved. No player notification sent.' : 'Lineup saved. Players added got a notification.'; await ctx.reload();
     }; });
   }
   window.UHLManagerTabs = (window.UHLManagerTabs || []).concat([{ id: 'lineups', label: 'Lineups', load: mlLoad, view: mlView, wire: mlWire }]);
