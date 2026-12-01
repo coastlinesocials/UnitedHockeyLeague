@@ -6,6 +6,7 @@ import { provisionManagement } from './management.js';
 import { reconcileTeams } from './teams.js';
 import { reconcileRegistration, deliverLeagueEvent } from './automation.js';
 import { config } from './config.js';
+import { deliverCampaign } from './campaign.js';
 
 export function startControl(guild: Guild, db: SupabaseClient) {
   let busy = false;
@@ -42,6 +43,7 @@ export function startControl(guild: Guild, db: SupabaseClient) {
       await provisionManagement(guild,db);
       await processAdmin(guild,db,()=>{lastSync=0;lastDiscovery=0;});
       await deliverLeagueEvent(guild,db,settings.transaction_channel,settings.dm_site_origin);
+      await deliverCampaign(guild,db);
       // Explicit staff messages are allowed only in the known test channel during dry run.
       // No automatic roles or league events are enabled here.
       const {data,error:claimError} = await db.rpc('discord_claim_message');

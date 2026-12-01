@@ -30,7 +30,7 @@
   var REMINDER_ORDER = ['game_night', 'lineup', 'puck_drop', 'bid_close', 'registration_close', 'draft_start'];
   var LEADS = [[15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [180, '3 hours'], [360, '6 hours'], [720, '12 hours'], [1440, '1 day'], [2880, '2 days'], [4320, '3 days'], [10080, '1 week']];
   var ADMIN_NAMES = { member_lookup: 'Check member', member_role: 'Change member role', role_create: 'Create role', role_edit: 'Edit role', channel_create: 'Create channel', channel_rename: 'Rename channel', channel_access: 'Change channel access', team_mapping: 'Team role mapping', sync_now: 'Run role sync' };
-  var TABS = [['overview', 'Overview'], ['announce', 'Announcements'], ['auto', 'Automations'], ['reminders', 'Reminders'], ['roles', 'Roles and sync'], ['server', 'Server tools'], ['activity', 'Activity']];
+  var TABS = [['overview', 'Overview'], ['announce', 'Announcements'], ['campaign', 'DM Campaigns'], ['auto', 'Automations'], ['reminders', 'Reminders'], ['roles', 'Roles and sync'], ['server', 'Server tools'], ['activity', 'Activity']];
 
   // view state survives redraws and reloads within the session
   var V = { tab: 'overview', notice: null, draft: null, logFilter: 'all', roleQ: '', chanQ: '', found: null, styleKey: 'transaction:trade', welcomeDraft: null };
@@ -159,9 +159,11 @@
         sb.from('discord_admin_jobs').select('*').order('id', { ascending: false }).limit(50),
         sb.from('discord_team_roles').select('*').order('team_name'),
         sb.from('discord_reminder_rules').select('*').order('key'),
-        sb.rpc('discord_preview_reminders')
+        sb.rpc('discord_preview_reminders'),
+        sb.from('seasons').select('id,name').eq('is_test',false).eq('signups_open',true),
+        sb.from('discord_dm_campaigns').select('*,discord_dm_recipients(id,discord_id,status,result)').order('id',{ascending:false}).limit(20)
       ]);
-      D = { state: q[0].data, jobs: q[1].data || [], settings: q[2].data, events: q[3].data || [], setup: (q[4].data || [])[0] || null, templates: q[5].data || [], styles: q[6].data || [], admin: q[7].data || [], maps: q[8].data || [], rules: q[9].data || [], upcoming: q[10].data || [], loaded: true };
+      D = { state: q[0].data, jobs: q[1].data || [], settings: q[2].data, events: q[3].data || [], setup: (q[4].data || [])[0] || null, templates: q[5].data || [], styles: q[6].data || [], admin: q[7].data || [], maps: q[8].data || [], rules: q[9].data || [], upcoming: q[10].data || [], campaignSeasons:q[11].data||[], campaigns:q[12].data||[], loaded: true };
       var bad = q.filter(function (r) { return r.error; })[0];
       if (bad) V.notice = { ok: false, text: 'Some bot data could not load: ' + bad.error.message };
     } catch (e) { V.notice = { ok: false, text: String(e) }; D.loaded = true; }
@@ -524,11 +526,44 @@
 
   // ---------- paint and wiring ----------
   var HOST = null;
+
+  var C={ids:'',evidence:'',title:'Season registration reminder',body:'',color:'#5BB4F0',season:'',preview:null};
+  function campaign(){
+    if(!C.season&&D.campaignSeasons.length)C.season=D.campaignSeasons[0].id;
+    var eligible=(C.preview||[]).filter(function(x){return !x.reason;});
+    var form='<form id="dbm-campaign" class="dbm-form">'+
+      field('Season','<select name="season" required>'+D.campaignSeasons.map(function(s){return '<option value="'+esc(s.id)+'"'+(C.season===s.id?' selected':'')+'>'+esc(s.name)+'</option>';}).join('')+'</select>')+
+      field('Discord user IDs','<textarea name="ids" rows="5" placeholder="One Discord ID per line">'+esc(C.ids)+'</textarea>','Up to 100 manually selected recipients. Only people who explicitly agreed to recruitment messages.')+
+      field('Prior permission record','<textarea name="evidence" rows="2" maxlength="500" placeholder="Where and when these players agreed to recruitment DMs">'+esc(C.evidence)+'</textarea>','Use actual documented permission. An earlier DM or previous season participation does not establish permission.')+
+      '<div class="ua-actions"><button type="button" class="ua-btn ghost" id="dc-import">Record documented permission</button></div>'+
+      field('Title','<input name="title" maxlength="256" value="'+esc(C.title)+'" required>')+
+      field('Message','<textarea name="body" rows="7" maxlength="3500" required>'+esc(C.body)+'</textarea>')+
+      field('Colour','<input type="color" name="color" value="'+esc(C.color)+'">')+
+      '<div class="ua-actions"><button type="button" class="ua-btn ghost" id="dc-preview">Preview recipients</button><button type="button" class="ua-btn ghost" id="dc-test"'+needs(true)+'>Test DM to me</button><button type="submit" class="ua-btn"'+(!eligible.length?' disabled':needs(true))+'>Queue '+eligible.length+' DMs</button></div></form>';
+    var preview=C.preview?card('Recipient preview','<div class="dbm-list">'+C.preview.map(function(x){return '<div class="dbm-row"><span><strong>'+esc(x.player)+'</strong><small>'+esc(x.discord_id)+'</small></span>'+esc(x.reason||'Eligible (membership checked at delivery)')+'</div>';}).join('')+'</div>',eligible.length+' eligible of '+C.preview.length):'';
+    var history=card('Campaign history',(D.campaigns||[]).map(function(c){var rows=c.discord_dm_recipients||[],counts={};rows.forEach(function(r){counts[r.status]=(counts[r.status]||0)+1;});return '<details class="dbm-more"><summary>'+esc(c.title)+' · '+esc(when(c.created_at))+' · '+esc(Object.keys(counts).map(function(k){return counts[k]+' '+k;}).join(', '))+'</summary>'+ (counts.pending?'<button class="ua-btn ghost small" data-campaign-cancel="'+c.id+'">Cancel remaining</button>':'')+'<div class="dbm-list">'+rows.map(function(r){return '<div class="dbm-row"><span>'+esc(r.discord_id)+'<small>'+esc(r.result||'')+'</small></span>'+status(r.status)+'</div>';}).join('')+'</div></details>';}).join('')||'<p class="ua-sub">No campaigns yet.</p>');
+    return '<div class="dbm-split"><section class="ua-card dbm-card"><h2>New recruitment campaign</h2>'+form+'</section><aside class="dbm-prev"><span class="dbm-k">MESSAGE PREVIEW</span><div id="dc-embed">'+embed({title:C.title,body:C.body,color:C.color,author:'United Hockey League',thumbnail:'uhl',footer:'Manage recruitment messages in My account at unitedhockeyleague.net/account.html',timestamp:true})+'</div></aside></div>'+preview+history;
+  }
+  function wireCampaign(host){
+    var f=host.querySelector('#dbm-campaign');if(!f)return;
+    function read(){['ids','evidence','title','body','color','season'].forEach(function(k){C[k]=f.elements[k].value;});}
+    function ids(){return Array.from(new Set(C.ids.split(/[\s,;]+/).filter(Boolean)));}
+    function validate(){var a=ids();if(!a.length||a.length>100||a.some(function(x){return !/^\d{15,20}$/.test(x);}))throw Error('Enter 1 to 100 valid Discord user IDs.');return a;}
+    function args(test){return {p_season:C.season,p_ids:test?[]:validate(),p_title:C.title,p_body:C.body,p_color:C.color,p_test:test};}
+    function fail(e){V.notice={ok:false,text:e.message||String(e)};paint();}
+    f.oninput=function(e){read();if(e.target.name==='ids'||e.target.name==='season'){C.preview=null;f.querySelector('[type=submit]').disabled=true;f.querySelector('[type=submit]').textContent='Preview recipients first';}host.querySelector('#dc-embed').innerHTML=embed({title:C.title,body:C.body,color:C.color,author:'United Hockey League',thumbnail:'uhl',footer:'Manage recruitment messages in My account at unitedhockeyleague.net/account.html',timestamp:true});};
+    host.querySelector('#dc-import').onclick=async function(){read();try{var a=validate();if(C.evidence.trim().length<12)throw Error('Document the prior permission first.');if(!await ask('Confirm that every listed person explicitly agreed to recruitment DMs and that you have a record of that permission. Existing opt-outs will not be overwritten.','Record permission'))return;C.preview=null;await act(this,'discord_import_recruitment_permission',{p_ids:a,p_evidence:C.evidence},function(n){return n+' new permission records saved. Preview recipients again.';});}catch(e){fail(e);}};
+    host.querySelector('#dc-preview').onclick=async function(){read();this.disabled=true;try{var r=await sb.rpc('discord_preview_campaign',{p_season:C.season,p_ids:validate()});if(r.error)throw r.error;C.preview=r.data||[];V.notice=null;paint();}catch(e){fail(e);}};
+    host.querySelector('#dc-test').onclick=async function(){read();if(!f.reportValidity()&&(!C.title||!C.body))return;try{await act(this,'discord_queue_campaign',args(true),'Test DM queued to your linked Discord account only.');}catch(e){fail(e);}};
+    f.onsubmit=async function(e){e.preventDefault();read();try{var a=(C.preview||[]).filter(function(x){return !x.reason;}).map(function(x){return x.discord_id;});if(!a.length)throw Error('Preview recipients first.');if(!await ask('Queue this recruitment DM to '+a.length+' eligible players? Eligibility and membership are checked again before delivery.','Queue campaign',true))return;var p=args(false);p.p_ids=a;C.preview=null;await act(f.querySelector('[type=submit]'),'discord_queue_campaign',p,'Campaign queued. Refresh to view delivery results.');}catch(e){fail(e);}};
+    host.querySelectorAll('[data-campaign-cancel]').forEach(function(b){b.onclick=async function(){if(await ask('Cancel all unsent messages in this campaign?','Cancel remaining',true))await act(b,'discord_cancel_campaign',{p_id:Number(b.getAttribute('data-campaign-cancel'))},function(n){return n+' pending deliveries cancelled.';});};});
+  }
+
   function paint() {
     var host = HOST; if (!host || !host.isConnected) return;
     var y = window.scrollY;
     var body = !D.loaded ? '<section class="ua-card"><p class="ua-sub">Loading the bot…</p></section>' :
-      V.tab === 'announce' ? announce() : V.tab === 'auto' ? automations() : V.tab === 'reminders' ? reminders() : V.tab === 'roles' ? rolesTab() : V.tab === 'server' ? serverTab() : V.tab === 'activity' ? activity() : overview();
+      V.tab === 'campaign' ? campaign() : V.tab === 'announce' ? announce() : V.tab === 'auto' ? automations() : V.tab === 'reminders' ? reminders() : V.tab === 'roles' ? rolesTab() : V.tab === 'server' ? serverTab() : V.tab === 'activity' ? activity() : overview();
     host.innerHTML = '<div class="dbm">' + header() + '<div class="dbm-body" role="tabpanel">' + body + '</div></div>';
     window.scrollTo(0, y);
     host.querySelector('#dbm-refresh').onclick = function () { V.notice = null; D.loaded = false; paint(); load(); };
@@ -540,6 +575,7 @@
     var tt = host.querySelector('#dbm-sampletrade'); if (tt) tt.onclick = function () { act(tt, 'discord_preview_transaction', {}, 'Sample trade sent to ' + chanName(TEST_CHANNEL) + '. Nothing in the league changed.'); };
     var cq = host.querySelector('#dbm-chanq'); if (cq) cq.oninput = function () { V.chanQ = cq.value; paint(); var n = document.getElementById('dbm-chanq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
     if (V.tab === 'announce') wireAnnounce(host);
+    if (V.tab === 'campaign') wireCampaign(host);
     if (V.tab === 'auto') wireAuto(host);
     if (V.tab === 'reminders') wireReminders(host);
     if (V.tab === 'roles') wireRoles(host);

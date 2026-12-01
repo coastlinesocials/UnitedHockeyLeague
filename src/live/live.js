@@ -281,6 +281,7 @@
     acct.posReqs = [];
     if (UHL.user) { var prq = await sb.from('position_requests').select('*').eq('user_id', UHL.user.id).order('created_at', { ascending: false }).limit(5); acct.posReqs = prq.data || []; }
     acct.offers = await myOffers();
+    var pref=await sb.rpc('discord_my_recruitment_preference'); acct.recruitment=pref.error?null:pref.data;
     await loadHistory();
     var cq = new URLSearchParams(location.search).get('claim');
     if (cq && hist.q == null) { try { var l0 = (await loadLegacy()).filter(function (x) { return x.id === cq; })[0]; if (l0) hist.q = l0.name; } catch (e) {} }
@@ -367,7 +368,8 @@
       '<nav class="acc-tabs" aria-label="My account">' + tabs.map(function (x) { return '<button type="button" data-atab="' + x[0] + '" aria-current="' + (tab === x[0] ? 'page' : 'false') + '">' + esc(x[1]) + (x[0] === 'signup' && s && !active ? '<i>!</i>' : '') + '</button>'; }).join('') + '</nav></div></section>';
     var body = tab === 'signup' ? signupTab(p, s, su, active) : tab === 'help' ? '<div id="acc-help"><section class="ua-card"><p class="ua-sub">Loading...</p></section></div>' : profileTab(p);
     var banNote = UHL.banned ? '<div class="ua-note bad">Your account is suspended from the UHL, so you can\'t sign up or apply right now. If you think this is a mistake, <a href="support.html">open a ticket</a> to appeal.</div>' : '';
-    host.innerHTML = hero + '<div class="acc-body">' + banNote + offersCard() + body + '</div>';
+    host.innerHTML = hero + '<div class="acc-body">' + banNote + offersCard() + body + (tab==='profile'&&acct.recruitment!==null&&acct.recruitment!==undefined?'<section class="ua-card"><h2>Discord recruitment reminders</h2><label class="ua-check"><input type="checkbox" id="ua-recruitment"'+(acct.recruitment?' checked':'')+'> Receive optional UHL season recruitment DMs</label><p class="ua-sub" id="ua-recruitment-result">You can turn these off at any time. Transaction notifications are separate.</p></section>':'') + '</div>';
+    var recruitment=$('ua-recruitment');if(recruitment)recruitment.onchange=async function(){recruitment.disabled=true;var r=await sb.rpc('discord_my_recruitment_preference',{p_allowed:recruitment.checked});if(r.error){recruitment.checked=!!acct.recruitment;$('ua-recruitment-result').textContent=r.error.message;}else{acct.recruitment=r.data;$('ua-recruitment-result').textContent='Preference saved.';}recruitment.disabled=false;};
     wireOffers();
     var al = host.querySelector('[data-atab-link]'); if (al) al.onclick = function (e) { e.preventDefault(); acct.tab = 'profile'; renderAccount(); var hh = $('ua-hist'); if (hh) hh.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
     host.querySelectorAll('[data-atab]').forEach(function (b) { b.onclick = function () { acct.tab = b.getAttribute('data-atab'); acct.msg = ''; acct.err = ''; try { sessionStorage.setItem('uhl-acct-tab', acct.tab); } catch (e) {} renderAccount(); }; });
