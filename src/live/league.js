@@ -12,7 +12,7 @@
 
   // ---------- seasons ----------
   async function loadSeasons() {
-    var r = await sb.from('seasons').select('id, name, published, is_test, roster_max, salary_cap, created_at').order('created_at', { ascending: false });
+    var r = await sb.from('seasons').select('*').order('created_at', { ascending: false });
     var all = r.data || [];
     L.seasons = all.filter(function (s) { return (s.published && !s.is_test) || (U.role && s.is_test); });
     var want = null; try { want = sessionStorage.getItem('uhl-league-season'); } catch (e) {}
@@ -37,7 +37,7 @@
 
   async function loadLeague(sid) {
     var res = await Promise.all([
-      sb.from('teams').select('id, name, abbr, conference, division, ea_club_name').eq('season_id', sid).order('name'),
+      sb.from('teams').select('id, name, abbr, conference, division, ea_club_name, active').eq('season_id', sid).order('name'),
       sb.from('roster_spots').select('id, team_id, user_id, status, contract_amount, contract_seasons, acquired, profiles(id, gamertag, discord_name, avatar_url, primary_pos, secondary_pos, platform, jersey)').eq('season_id', sid)
     ]);
     var teams = res[0].data || [], spots = res[1].data || [];
@@ -120,6 +120,7 @@
     var s = season();
     if (!s) { host.innerHTML = '<div class="rc-top"><span class="rc-k">UHL · NHL</span><h1>League rosters</h1></div>'; var box = document.createElement('div'); host.appendChild(box); return noSeason(box, 'Rosters'); }
     var D = await loadLeague(s.id);
+    D.teams = D.teams.filter(function (t) { return t.active !== false; });
     var max = s.roster_max || 0, active = D.spots.filter(function (x) { return x.status === 'active'; }).length;
     var camp = D.spots.filter(function (x) { return x.status === 'camp'; }).length;
     var open = D.teams.reduce(function (n, t) { return n + Math.max(0, max - D.spots.filter(function (x) { return x.team_id === t.id && x.status === 'active'; }).length); }, 0);
@@ -153,7 +154,7 @@
     var franchise = 'franchises.html#' + encodeURIComponent(t.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
     host.innerHTML = '<section class="acc-hero pf-hero"><div class="acc-in"><div class="acc-id">' + (window.UHLLogo ? '<span class="lg-hlogo">' + window.UHLLogo(t.name, 84) + '</span>' : '') +
       '<span><span class="acc-k">' + (s.is_test && !/test/i.test(s.name || '') ? 'TEST · ' : '') + esc((s.name || '').toUpperCase()) + ' · ' + esc([t.conference, t.division].filter(Boolean).join(' · ').toUpperCase()) + '</span><h1>' + esc(t.name) + '</h1><span class="acc-sub">' + (t.ea_club_name ? 'EA club: ' + esc(t.ea_club_name) : 'EA club not set yet') + '</span></span>' +
-      '<span class="acc-links"><a class="acc-pub" href="rosters.html#' + t.id + '">All rosters</a><a class="acc-pub" href="' + franchise + '">Franchise history</a></span></div></div></section>' +
+      '<span class="acc-links"><a class="acc-pub" href="schedule.html?team=' + t.id + '">Team schedule</a><a class="acc-pub" href="rosters.html#' + t.id + '">All rosters</a><a class="acc-pub" href="' + franchise + '">Franchise history</a></span></div></div></section>' +
       '<div class="acc-body">' + (s.is_test ? '<div class="lg-test"><b>TEST</b><span>Staff preview of a test season. Players never see this page.</span></div>' : '') +
       '<div class="pf-grid"><section class="ua-card pf-main"><h2>Roster</h2>' + rosterTable(D, t, s) + '</section>' +
       '<aside class="pf-side"><section class="ua-card"><h2>Management</h2>' + mgmtLine(D, t).replace('lg-mgmt', 'lg-mgmt col') + '</section>' +
@@ -272,6 +273,7 @@
     var sel = document.getElementById('tl-season'); if (sel) sel.onchange = function () { try { sessionStorage.setItem('uhl-tl-season', sel.value); } catch (e) {} timelinePage(); };
   }
 
+  window.UHLLeague = { L: L, loadSeasons: loadSeasons, season: season, seasonBar: seasonBar, noSeason: noSeason, who: who, logo: logo, loadCareers: loadCareers, playerHref: playerHref };
   window.UHLPages = window.UHLPages || {};
   window.UHLPages['timeline.html'] = timelinePage;
   window.UHLPages['draft.html'] = draftPage;

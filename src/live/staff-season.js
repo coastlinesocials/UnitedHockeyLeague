@@ -62,8 +62,8 @@
         '<div class="ua-field"><label for="ss-cap">Salary cap (optional)</label><input type="text" inputmode="numeric" id="ss-cap" value="' + esc(s.salary_cap || '') + '" placeholder="e.g. 30000000"></div></div>' +
         (s.is_test ? '<div class="ua-actions"><label class="ua-inline"><input type="checkbox" id="ss-pub"' + (s.published ? ' checked' : '') + '> Published for staff preview (public pages show it to staff only, never to players)</label></div>' : '<div class="ua-actions"><label class="ua-inline"><input type="checkbox" id="ss-open"' + (s.signups_open ? ' checked' : '') + '> Signups open</label><label class="ua-inline"><input type="checkbox" id="ss-pub"' + (s.published ? ' checked' : '') + '> Published (teams and management show on the public site)</label></div>') +
         '<div class="ua-actions"><button class="ua-btn" type="button" id="ss-save">Save season</button></div></section>' +
-      '<section class="ua-card"><div class="ua-status"><h2>Teams in ' + esc(s.name) + '</h2><span class="ua-fine" style="margin-left:auto">' + T.teams.length + ' teams</span></div><p class="ua-sub" style="margin-top:-8px">Tick the NHL franchises playing this season. Unticking a team removes it and its management.</p>' +
-        NHL.map(function (d) { return '<div class="ss-div"><span class="ua-lbl">' + d[0] + ' · ' + d[1] + '</span><div class="ss-teams">' + d[2].map(function (t) { var on = !!have[t[0]]; return '<label class="ss-team' + (on ? ' on' : '') + '"><input type="checkbox" data-team="' + esc(t[0]) + '" data-abbr="' + t[1] + '" data-conf="' + d[0] + '" data-div="' + d[1] + '"' + (on ? ' checked' : '') + '>' + logo(t[0], 26) + '<span>' + esc(t[0]) + '</span></label>'; }).join('') + '</div></div>'; }).join('') +
+      '<section class="ua-card"><div class="ua-status"><h2>Teams in ' + esc(s.name) + '</h2><span class="ua-fine" style="margin-left:auto">' + T.teams.length + ' teams</span></div><p class="ua-sub" style="margin-top:-8px">Tick the NHL franchises playing this season. Unticking a team removes it and its management. A team that\'s already on the schedule is retired instead, so its games and stats stay.</p>' +
+        NHL.map(function (d) { return '<div class="ss-div"><span class="ua-lbl">' + d[0] + ' · ' + d[1] + '</span><div class="ss-teams">' + d[2].map(function (t) { var on = !!have[t[0]] && have[t[0]].active !== false, gone = !!have[t[0]] && have[t[0]].active === false; return '<label class="ss-team' + (on ? ' on' : '') + (gone ? ' gone' : '') + '"' + (gone ? ' title="Retired: kept for its played games"' : '') + '><input type="checkbox" data-team="' + esc(t[0]) + '" data-abbr="' + t[1] + '" data-conf="' + d[0] + '" data-div="' + d[1] + '"' + (on ? ' checked' : '') + '>' + logo(t[0], 26) + '<span>' + esc(t[0]) + (gone ? ' <small>RETIRED</small>' : '') + '</span></label>'; }).join('') + '</div></div>'; }).join('') +
         '<div class="ua-actions"><button class="ua-btn ghost small" type="button" id="ss-all">Select all 32</button><button class="ua-btn" type="button" id="ss-tsave">Save teams</button></div></section>' +
       timelineEditor(s) +
       (s.is_test ? '<section class="ua-card ss-danger"><h2>Delete this test season</h2><p class="ua-sub" style="margin:0">Wipes ' + esc(s.name) + ' and everything in it: teams, management, rosters, offers and its change log. Real seasons are never touched.</p><div class="ua-actions"><button class="ua-btn ss-del" type="button" id="ss-deltest">Delete ' + esc(s.name) + '</button></div></section>' : '');
@@ -87,11 +87,19 @@
       var want = Array.prototype.filter.call(el.querySelectorAll('[data-team]'), function (c) { return c.checked; });
       var wantNames = want.map(function (c) { return c.getAttribute('data-team'); });
       var add = want.filter(function (c) { return !have[c.getAttribute('data-team')]; }).map(function (c) { return { season_id: s.id, name: c.getAttribute('data-team'), abbr: c.getAttribute('data-abbr'), conference: c.getAttribute('data-conf'), division: c.getAttribute('data-div') }; });
-      var drop = T.teams.filter(function (t) { return wantNames.indexOf(t.name) < 0; });
+      var back = T.teams.filter(function (t) { return t.active === false && wantNames.indexOf(t.name) >= 0; });
+      var drop = T.teams.filter(function (t) { return t.active !== false && wantNames.indexOf(t.name) < 0; });
       var b = $('ss-tsave');
       if (drop.length && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again: removes ' + drop.length + ' team' + (drop.length === 1 ? '' : 's') + ' and their management'; return; }
       if (add.length) { var r1 = await sb.from('teams').insert(add); if (r1.error) T.err = r1.error.message; }
-      if (drop.length) { var r2 = await sb.from('teams').delete().in('id', drop.map(function (t) { return t.id; })); if (r2.error) T.err = r2.error.message; }
+      if (back.length) await sb.from('teams').update({ active: true }).in('id', back.map(function (t) { return t.id; }));
+      if (drop.length) {
+        var ids = drop.map(function (t) { return t.id; }), gq = await sb.from('games').select('home_id, away_id').eq('season_id', s.id), used = {};
+        (gq.data || []).forEach(function (g) { used[g.home_id] = used[g.away_id] = true; });
+        var ret = ids.filter(function (id) { return used[id]; }), del = ids.filter(function (id) { return !used[id]; });
+        if (ret.length) { var r3 = await sb.from('teams').update({ active: false }).in('id', ret); if (r3.error) T.err = r3.error.message; }
+        if (del.length) { var r2 = await sb.from('teams').delete().in('id', del); if (r2.error) T.err = r2.error.message; }
+      }
       if (!T.err) T.msg = 'Teams saved: ' + wantNames.length + ' in ' + s.name + '.';
       await refresh(rerender);
     };
