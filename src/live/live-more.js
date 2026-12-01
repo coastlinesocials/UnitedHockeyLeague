@@ -102,6 +102,41 @@
   var TSTAT = { open: ['WITH STAFF', ''], waiting: ['WAITING ON PLAYER', ''], closed: ['CLOSED', ' off'] };
   var PSTAT = { open: ['WAITING ON STAFF', 'warn'], waiting: ['STAFF REPLIED', 'acc'], closed: ['RESOLVED', 'good'] };
   var sup = { list: [], open: null, msgs: [], msg: '', cat: 'question' };
+
+  sup.refs={player:[],game:[]};sup.refCache={};
+  function referencePicker(){
+    return '<div class="ua-field"><label>Related players and games (optional)</label><span class="ua-hint">Select any relevant accounts or games. Staff can open them directly. References stay inside this ticket.</span>'+
+      ['player','game'].map(function(k){return '<div class="ua-field"><label for="tk-ref-'+k+'">'+(k==='player'?'Players':'Games')+'</label><input type="search" id="tk-ref-'+k+'" placeholder="'+(k==='player'?'Search gamertag or Discord name':'Search team, date (YYYY-MM-DD), or game number')+'" autocomplete="off"><div id="tk-selected-'+k+'"></div><div id="tk-results-'+k+'" aria-live="polite"></div></div>';}).join('')+'</div>';
+  }
+  function wireReferencePicker(){
+    ['player','game'].forEach(function(k){
+      var input=$('tk-ref-'+k),selected=$('tk-selected-'+k),results=$('tk-results-'+k),timer,seq=0;
+      if(!input)return;
+      function paintSelected(){selected.innerHTML=sup.refs[k].map(function(r,i){return '<div class="ua-hrow"><span>'+esc(r.label)+'</span><button type="button" class="ua-btn ghost small" data-remove-ref="'+i+'">Remove</button></div>';}).join('');selected.querySelectorAll('[data-remove-ref]').forEach(function(b){b.onclick=function(){sup.refs[k].splice(Number(b.dataset.removeRef),1);paintSelected();};});}
+      async function search(){
+        var n=++seq,q=input.value.trim();if(k==='player'&&q.length<2){results.innerHTML='';return;}
+        results.textContent='Searching…';
+        var r=await sb.rpc(k==='player'?'ticket_search_players':'ticket_search_games',k==='player'?{p_query:q}:{p_query:q,p_season:null});
+        if(n!==seq||!input.isConnected)return;
+        if(r.error){results.textContent=r.error.message;return;}
+        var rows=(r.data||[]).filter(function(x){return !sup.refs[k].some(function(y){return String(y.id)===String(x.id);});});
+        results.innerHTML=rows.length?rows.map(function(x,i){return '<button type="button" class="ua-trow" data-add-ref="'+i+'"><span>'+esc(x.label)+'</span><span class="ua-fine">Add</span></button>';}).join(''):'<p class="ua-fine">No matches.</p>';
+        results.querySelectorAll('[data-add-ref]').forEach(function(b){b.onclick=function(){if(sup.refs[k].length>=20){results.textContent='Maximum 20 references of each type.';return;}sup.refs[k].push(rows[Number(b.dataset.addRef)]);++seq;input.value='';results.innerHTML='';paintSelected();};});
+      }
+      input.oninput=function(){++seq;clearTimeout(timer);timer=setTimeout(search,250);};if(k==='game')input.onfocus=function(){if(!input.value)search();};paintSelected();
+    });
+  }
+  async function loadTicketRefs(id){
+    var r=await sb.rpc('ticket_reference_details',{p_ticket:id});
+    sup.refCache[id]=r.error?null:r.data||[];
+  }
+  function ticketRefs(t){
+    var rows=sup.refCache[t.id];
+    if(rows===null)return '<p class="ua-fine">References could not be loaded.</p>';
+    if(!rows||!rows.length)return '';
+    return '<div class="ua-field"><label>Related players and games</label>'+rows.map(function(r){var href=r.kind==='player'?'profile.html#'+encodeURIComponent(r.ref_id):'game.html?id='+encodeURIComponent(r.ref_id);return '<div><a class="ua-link" target="_blank" rel="noopener" href="'+href+'">'+(r.kind==='player'?'Player: ':'Game: ')+esc(r.label)+'</a></div>';}).join('')+'</div>';
+  }
+
   async function loadSupport() {
     sup.list = [];
     if (!U.user) return;
@@ -110,13 +145,14 @@
   }
   async function loadThread(id) {
     var m = await sb.from('ticket_messages').select('*, profiles!ticket_messages_author_fkey(gamertag, discord_name, avatar_url)').eq('ticket_id', id).order('created_at');
+    await loadTicketRefs(id);
     return m.data || [];
   }
   function thread(t, msgs, staffView) {
     var st = TSTAT[t.status] || [t.status, ''];
     var label = staffView ? st[0] : (t.status === 'waiting' ? 'STAFF REPLIED' : t.status === 'open' ? 'WAITING FOR STAFF' : 'CLOSED');
     return '<div class="ua-status"><h2>' + esc(t.subject) + '</h2><span class="ua-badge' + st[1] + '">' + label + '</span></div><p class="ua-fine" style="margin:0">#' + t.id + ' · ' + esc(catName(t.category)) + ' · opened ' + when(t.created_at) + '</p>' +
-      '<div class="ua-thread">' + msgs.map(function (m) { var p = m.profiles || {};
+      ticketRefs(t) + '<div class="ua-thread">' + msgs.map(function (m) { var p = m.profiles || {};
         return '<div class="ua-msg' + (m.from_staff ? ' staff' : '') + '"><div class="ua-msgh"><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong>' + (m.from_staff ? '<span class="ua-badge">STAFF</span>' : '') + '<small>' + when(m.created_at) + '</small></div>' + paras(m.body) + '</div>'; }).join('') + '</div>' +
       '<div class="ua-field"><label for="ua-reply">' + (t.status === 'closed' ? 'Reply to reopen this ticket' : 'Reply') + '</label><textarea id="ua-reply" maxlength="4000"></textarea></div><div id="ua-tmsg"></div>' +
       '<div class="ua-actions"><button class="ua-btn" type="button" id="ua-send">Send reply</button>' + (t.status !== 'closed' ? '<button class="ua-btn ghost" type="button" id="ua-close">' + (staffView ? 'Close ticket' : 'Close, it\'s sorted') + '</button>' : '') + '</div>';
@@ -137,13 +173,13 @@
         return '<label class="tk-cat"><input type="radio" name="tkcat" value="' + c[0] + '"' + (sup.cat === c[0] ? ' checked' : '') + '><span><strong>' + esc(c[1]) + '</strong><small>' + esc(c[2]) + '</small></span></label>'; }).join('') + '</div>' +
       '<div class="ua-field"><label for="ua-tsub">Subject</label><input type="text" id="ua-tsub" maxlength="120" placeholder="A short summary" value="' + esc(sup.subj || '') + '"></div>' +
       '<div class="ua-field"><label for="ua-tbody">Details</label><textarea id="ua-tbody" maxlength="4000" placeholder="' + (sup.subj ? 'Your new gamertag exactly as it shows in EA, and why it changed' : 'What happened, when, and what you\'d like staff to do') + '"></textarea><span class="ua-hint">Got screenshots or clips? Paste links (Discord, Imgur, YouTube, Twitch). Uploads are coming soon.</span></div>' +
-      '<div id="ua-tfmsg"></div><button class="ua-btn tk-send" type="submit">Send ticket</button></form></section>';
+      referencePicker() + '<div id="ua-tfmsg"></div><button class="ua-btn tk-send" type="submit">Send ticket</button></form></section>';
     var right = '<section class="ua-card"><div class="ua-status"><h2>My tickets</h2><span class="ua-fine" style="margin-left:auto">' + open + ' open · ' + sup.list.length + ' total</span></div>' + (sup.msg ? '<div class="ua-note">' + esc(sup.msg) + '</div>' : '') +
       (sup.list.length ? sup.list.map(function (t) {
         var st = PSTAT[t.status] || [t.status, ''], isOpen = sup.open === t.id;
         var head = '<button type="button" class="tk-head" data-t="' + t.id + '" aria-expanded="' + isOpen + '"><span><small>#' + t.id + ' · ' + esc(catName(t.category)) + ' · ' + day(t.created_at) + '</small><strong>' + esc(t.subject) + '</strong></span><span class="tk-chip ' + st[1] + '">' + st[0] + '</span></button>';
         if (!isOpen) return '<div class="tk-item">' + head + '</div>';
-        return '<div class="tk-item open">' + head + '<div class="tk-thread">' + sup.msgs.map(function (m) { var mine = m.author === U.user.id, pr = m.profiles || {};
+        return '<div class="tk-item open">' + head + '<div class="tk-thread">' + ticketRefs(t) + sup.msgs.map(function (m) { var mine = m.author === U.user.id, pr = m.profiles || {};
           return '<div class="tk-msg' + (mine ? ' mine' : '') + '"><small>' + (mine ? 'You' : esc(pr.gamertag || pr.discord_name || 'Staff') + (m.from_staff ? ' (staff)' : '')) + ' · ' + when(m.created_at) + '</small>' + paras(m.body) + '</div>'; }).join('') +
           '<div class="tk-reply"><input type="text" id="ua-reply" maxlength="4000" placeholder="' + (t.status === 'closed' ? 'Reply to reopen this ticket' : 'Reply to staff') + '" aria-label="Reply"><button class="ua-btn" type="button" id="ua-send">Reply</button></div><div id="ua-tmsg"></div>' +
           (t.status !== 'closed' ? '<button type="button" class="ua-link tk-done" id="ua-close">It\'s sorted, mark resolved</button>' : '') + '</div></div>';
@@ -151,6 +187,7 @@
     host().innerHTML = '<div class="tk-cols">' + left + right + '</div>';
     host().querySelectorAll('input[name=tkcat]').forEach(function (r) { r.onchange = function () { sup.cat = r.value; var d = $('ua-tbody'); if (d) d.placeholder = r.value === 'bug' ? 'Which page, what you clicked, what you expected, and what happened instead' : 'What happened, when, and what you\'d like staff to do'; }; });
     host().querySelectorAll('[data-t]').forEach(function (b) { b.onclick = async function () { var id = Number(b.getAttribute('data-t')); sup.msg = ''; if (sup.open === id) { sup.open = null; } else { sup.open = id; sup.msgs = await loadThread(id); } renderSupport(); }; });
+    wireReferencePicker();
     var tf = $('ua-tform');
     tf.onsubmit = async function (e) {
       e.preventDefault();
@@ -158,10 +195,10 @@
       if (subject.length < 3 || !body) { $('ua-tfmsg').innerHTML = '<div class="ua-note bad">Add a subject and some details.</div>'; return; }
       var b = tf.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Sending...';
       if (sup.cat === 'bug') body += '\n\n(Sent from ' + (document.referrer || location.href) + ' · ' + navigator.userAgent.slice(0, 180) + ' · screen ' + screen.width + 'x' + screen.height + ')';
-      var r = await sb.from('tickets').insert({ user_id: U.user.id, category: sup.cat, subject: subject }).select().single();
+      var r = await sb.rpc('submit_referenced_ticket',{p_category:sup.cat,p_subject:subject,p_body:body.slice(0,4000),p_players:sup.refs.player.map(function(x){return x.id;}),p_games:sup.refs.game.map(function(x){return x.id;})});
       if (r.error) { b.disabled = false; b.textContent = 'Send ticket'; $('ua-tfmsg').innerHTML = '<div class="ua-note bad">' + esc(r.error.message) + '</div>'; return; }
-      await sb.from('ticket_messages').insert({ ticket_id: r.data.id, author: U.user.id, body: body });
-      sup.subj = ''; sup.msg = 'Ticket sent. Staff replies show up right here.'; await loadSupport(); sup.open = r.data.id; sup.msgs = await loadThread(r.data.id); renderSupport();
+      sup.refs={player:[],game:[]};
+      sup.subj = ''; sup.msg = 'Ticket sent. Staff replies show up right here.'; await loadSupport(); sup.open = Number(r.data); sup.msgs = await loadThread(r.data.id); renderSupport();
     };
     var send = $('ua-send');
     if (send) {
