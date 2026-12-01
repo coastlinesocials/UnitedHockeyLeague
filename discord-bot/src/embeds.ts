@@ -6,8 +6,17 @@ function logo(name:string){const slug=name.toLowerCase().replaceAll('.','').repl
 const colors:Record<string,number>={trade:0x3696d8,draft:0xe3b341,bid:0x2ba77b,waiver:0xe08a39,management:0x8467ce,roster:0x3696d8};
 // Discord permits one thumbnail per embed. Two equally prominent team cards
 // in a single message avoid shrinking either team logo into an author icon.
+
+// Bold exact known names and titles, avoiding partial matches and nested Markdown.
+function emphasize(body:string,p:{player?:string;teams?:string[];roles?:Array<string|null>}){
+ const terms=[...new Set([p.player,...(p.teams||[]),...(p.roles||[])].filter((x):x is string=>typeof x==='string'&&x.length>0))].sort((a,b)=>b.length-a.length);
+ if(!terms.length)return body;
+ const pattern=terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+ return body.replace(new RegExp('(?<![\\p{L}\\p{N}])(?:'+pattern+')(?![\\p{L}\\p{N}])','gu'),m=>'**'+m.replace(/([\\*_~\x60|])/g,'\\$1')+'**');
+}
+
 export function transactionEmbeds(title:string,body:string,presentation:unknown,createdAt?:string):APIEmbed[]{
- const p=(presentation||{}) as {type?:string;teams?:string[];received?:string[];preview?:boolean;reference?:number};
+ const p=(presentation||{}) as {type?:string;teams?:string[];received?:string[];preview?:boolean;reference?:number;player?:string;roles?:Array<string|null>};
  const teams=Array.isArray(p.teams)?p.teams.filter(t=>typeof t==='string'):[];
  const color=colors[p.type||'']??0x3696d8;
  const footer={text:p.preview?'PREVIEW ONLY • No actual transaction':'Official League Transaction'+(p.reference?' • Trade #'+p.reference:''),icon_url:leagueLogo};
@@ -15,13 +24,13 @@ export function transactionEmbeds(title:string,body:string,presentation:unknown,
  if(p.type==='trade'&&teams.length>=2&&Array.isArray(p.received)){
    return teams.slice(0,2).map((name,i):APIEmbed=>({
      color,
-     ...(i===0?{author:{name:'UNITED HOCKEY LEAGUE • SEASON 9',icon_url:leagueLogo},title:(p.preview?'[TEST] ':'')+'TRADE ANNOUNCEMENT',description:body.slice(0,1000)}:{}),
+     ...(i===0?{author:{name:'UNITED HOCKEY LEAGUE • SEASON 9',icon_url:leagueLogo},title:(p.preview?'[TEST] ':'')+'TRADE ANNOUNCEMENT',description:emphasize(body,p).slice(0,1000)}:{}),
      thumbnail:{url:logo(name)},
      fields:[{name:name+' receives',value:(p.received![i]||'No assets').split('\n').map(s=>'• '+s).join('\n').slice(0,1024),inline:false}],
      ...(i===1?{footer,timestamp}:{})
    }));
  }
- return [{title:(p.preview?'[TEST] ':'')+title.toUpperCase().slice(0,220),description:body.slice(0,1800),color,author:{name:'UNITED HOCKEY LEAGUE • SEASON 9',icon_url:leagueLogo},thumbnail:{url:teams[0]?logo(teams[0]):leagueLogo},footer,timestamp}];
+ return [{title:(p.preview?'[TEST] ':'')+title.toUpperCase().slice(0,220),description:emphasize(body,p).slice(0,1800),color,author:{name:'UNITED HOCKEY LEAGUE • SEASON 9',icon_url:leagueLogo},thumbnail:{url:teams[0]?logo(teams[0]):leagueLogo},footer,timestamp}];
 }
 
 export function customEmbed(title:string,body:string,style:unknown):APIEmbed{
