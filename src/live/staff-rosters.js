@@ -22,6 +22,12 @@
     R.teams = t.data || [];
     var s = await sb.from('roster_spots').select('*, profiles(gamertag, discord_name, avatar_url, primary_pos, secondary_pos, platform)').eq('season_id', sid);
     R.spots = s.data || [];
+    R.testPool = [];
+    if (season().is_test) {
+      var free = await sb.rpc('free_agents', { sid: sid });
+      if (free.error) R.err = free.error.message;
+      else R.testPool = (free.data || []).map(function (p) { return { user_id: p.user_id, status: p.status, profiles: p }; });
+    }
     R.titles = {};
     var ids = R.teams.map(function (x) { return x.id; });
     if (ids.length) { var ts = await sb.from('team_staff').select('id, team_id, user_id, role').in('team_id', ids); (ts.data || []).forEach(function (m) { R.titles[m.team_id + ':' + m.user_id] = m; }); }
@@ -51,12 +57,12 @@
         '<label>Move to<select data-f="team">' + R.teams.map(function (t2) { return '<option value="' + t2.id + '"' + (t2.id === x.team_id ? ' selected' : '') + '>' + esc(t2.name) + '</option>'; }).join('') + '</select></label>' +
         '<span class="rs-btns"><button class="ua-btn small" type="button" data-save="' + x.id + '">Save</button><button class="ua-btn ghost small" type="button" data-release="' + x.id + '">Release (staff override)</button>' + (x.status === 'active' || x.status === 'ir' ? '<button class="ua-btn ghost small" type="button" data-waive="' + x.user_id + '">Waive to camp (24h)</button>' : '') + '</span></div></td></tr>';
     }).join('') : '<tr><td colspan="6"><span class="ua-fine">No players yet. Add players below, or they\'ll arrive through the draft and bidding.</span></td></tr>';
-    var fa = (U.staff.rows || []).filter(function (r) { return !onRoster[r.user_id] && ['pending', 'draft_eligible', 'bidding_eligible'].indexOf(r.status) >= 0; })
+    var fa = (s.is_test ? (R.testPool || []) : (U.staff.rows || [])).filter(function (r) { return !onRoster[r.user_id] && ['pending', 'draft_eligible', 'bidding_eligible'].indexOf(r.status) >= 0; })
       .filter(function (r) { var p = r.profiles || {}; return (!R.q || ((p.gamertag || '') + ' ' + (p.discord_name || '')).toLowerCase().indexOf(R.q.toLowerCase()) >= 0) && (!R.pos || p.primary_pos === R.pos || (p.secondary_pos || []).indexOf(R.pos) >= 0); });
     el.innerHTML = flash(R) + '<section class="ua-card">' + picker + '</section>' +
       '<section class="ua-card"><div class="ss-thead">' + logo(team.name, 40) + '<span><h2>' + esc(team.name) + '</h2><small>' + active.length + ' of ' + s.roster_max + ' active' + (s.salary_cap ? ' · ' + money(cap) + ' of ' + money(s.salary_cap) + ' cap' + (cap > s.salary_cap ? ' · OVER THE CAP' : '') : cap ? ' · ' + money(cap) + ' in contracts' : '') + '</small></span><button class="ua-btn small" type="button" id="rs-add">' + (R.add ? 'Done adding' : 'Add players') + '</button></div>' +
         '<div class="ua-tablewrap"><table class="ua-table"><thead><tr><th>Player</th><th>Pos</th><th>Status</th><th>Contract</th><th>How</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></section>' +
-      (R.add ? '<section class="ua-card"><h2>Add to ' + esc(team.abbr) + '</h2><p class="ua-sub" style="margin-top:-8px">Signed up players who aren\'t on a roster yet. Need someone who hasn\'t signed up? Use the Player manager to check their account first.</p>' +
+      (R.add ? '<section class="ua-card"><h2>Add to ' + esc(team.abbr) + '</h2><p class="ua-sub" style="margin-top:-8px">' + (s.is_test ? 'Test players who are not on a roster. No signup required.' : 'Signed up players who aren\'t on a roster yet. Need someone who hasn\'t signed up? Use the Player manager to check their account first.') + '</p>' +
         '<div class="ua-filters"><input type="text" id="rs-q" placeholder="Search gamertag" value="' + esc(R.q) + '" aria-label="Search free agents"><select id="rs-pos" aria-label="Position"><option value="">Any position</option>' + POS.map(function (x) { return '<option' + (R.pos === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
         '<label class="ua-inline">How<select id="rs-acq">' + ACQ.map(function (a) { return '<option value="' + a[0] + '"' + (a[0] === 'signed' ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select></label><label class="ua-inline">$<input type="text" inputmode="numeric" id="rs-amt" placeholder="Contract" style="width:130px"></label></div>' +
         (fa.length ? fa.slice(0, 40).map(function (r) { var p = r.profiles || {}; return '<div class="ua-hrow">' + person(p) + '<b class="ua-pos">' + posText(p) + '</b><span class="ua-fine">' + esc(STATUS[r.status] || r.status) + '</span><button class="ua-btn small" type="button" data-add="' + r.user_id + '">Add</button></div>'; }).join('') : '<p class="ua-sub">No free agents match.</p>') + '</section>' : '');
@@ -98,7 +104,7 @@
       var amt = ($('rs-amt').value || '').replace(/[^\d]/g, '');
       b.disabled = true;
       var r = await sb.from('roster_spots').insert({ season_id: U.staff.season, team_id: R.team, user_id: b.getAttribute('data-add'), acquired: $('rs-acq').value, contract_amount: amt === '' ? null : Number(amt) });
-      if (r.error) R.err = r.error.message; else R.msg = 'Added to ' + team.name + '. Their signup is now marked Signed.';
+      if (r.error) R.err = r.error.message; else R.msg = 'Added to ' + team.name + (season().is_test ? ' in the test season.' : '. Their signup is now marked Signed.');
       await U.loadStaff(); rerender();
     }; });
   }
