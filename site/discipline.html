@@ -1514,6 +1514,28 @@ aside .lc-live{display:flex;flex-direction:column}
 @media (max-width:520px){.pf-row.lg-txrow{grid-template-columns:74px 48px minmax(0,1fr)}.pf-row.lg-txrow time{grid-column:3}}
 .lg-mv{gap:10px;align-items:flex-start}
 .lg-mv .lg-mvl{margin-top:1px}
+.hc-slots{display:flex;flex-direction:column;gap:14px}
+.hc-slot{display:flex;flex-direction:column;gap:8px}
+.hc-sh{display:flex;align-items:baseline;gap:10px}
+.hc-sh b{font:800 18px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em}
+.hc-sh span{font-size:12px;color:#93A9C4;font-weight:600}
+.hc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.hc-dot{width:8px;height:8px;border-radius:50%;background:#F0503C;align-self:center;box-shadow:0 0 0 3px rgba(240,80,60,.25)}
+.hc-t{position:relative;display:flex;flex-direction:column;gap:5px;padding:9px 10px;min-width:0;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(142,201,242,.16);color:#E8F1FB;text-decoration:none}
+.hc-t:hover{background:rgba(255,255,255,.09);border-color:rgba(142,201,242,.4)}
+.hc-r{display:flex;align-items:center;gap:7px;font-size:13px}
+.hc-r.dim{opacity:.55}
+.hc-r b{font-weight:800;letter-spacing:.02em}
+.hc-r small{font-size:11px;color:#93A9C4}
+.hc-r em{margin-left:auto;font:800 18px/1 'Barlow Condensed',sans-serif;font-style:normal}
+.hc-s{position:absolute;top:8px;right:8px;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.08em;padding:2px 5px;border-radius:5px;border:1px solid #3B5A85;color:#93A9C4}
+.hc-s.live{color:#FF8A75;border-color:#F0503C}
+.hc-s.ok{color:#5DD39E;border-color:#2E8B62;padding:1px 4px}
+.hc-s.ppd{color:#F5C451;border-color:#8a6a1a}
+.hc-s.fin{top:50%;right:auto;left:50%;transform:translate(-50%,-50%);border:0;background:#1B3558;color:#B9CCE2}
+.hc-t.fin .hc-r small{visibility:hidden}
+.hc-r small{white-space:nowrap}
+@media (max-width:640px){.hc-grid{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -16px;padding:0 16px}.hc-grid::-webkit-scrollbar{display:none}.hc-t{flex:0 0 41%;scroll-snap-align:start}}
 </style>
 
 <script>window.UHL_LIVE = true;</script>
