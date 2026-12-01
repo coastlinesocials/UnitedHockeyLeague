@@ -16,13 +16,19 @@
 - Separate owner/GM/AGM appointments, management changes/removals, trades, draft picks, bidding wins, signings, releases, waiver placement/claims/clearance, IR placement, IR activation, and training camp assignments. Allow staff to suppress routine roster moves (especially IR) without suppressing major transactions.
 - Preserve existing settings on migration; no retroactive announcements. Check both event capture and delivery against the selected types. Keep pending/private and test-season events excluded.
 
+## Next batch: welcome and onboarding
+- Configurable welcome message on Discord member join, using a channel selected by name, UHL branding, concise important league information and a link to the configured official website and registration page.
+- Optional private welcome DM, separate from the existing signup confirmation DM. Default private welcome off to avoid duplicate messages; skip bots and do not backfill existing members.
+- Website editor for welcome copy, color, logo, destination and on/off settings; test preview without a real member join. Verify GuildMembers privileged intent in the Discord developer portal before enabling.
+- On actual website registration, retain the existing private registration confirmation and provide relevant account/next-step links. Never imply a team assignment or approval that has not occurred. Verify real signup events and deduplication separately from the test DM.
+
 ## Backlog
 - Advanced automated message layout and wording templates beyond current color/author/footer customization, role/user mentions with explicit authorization, more fields and advanced layouts.
 - Create/edit roles, colors, configurable automatic mappings, channels/categories, permissions, manual player sync and searchable selectors.
 - Deadline countdowns, draft/bidding/game night reminders, timezone-aware schedules, editing/pausing recurring messages.
 - Temporary mutes, expiration, bans, suspension roles, moderation tools and history.
 - Safe retries, staff failure alerts, detailed role audit history, missed-event recovery, duplicate prevention and emergency controls.
-- Welcome messages and registration links, live registration counter, game night reminders, weekly standings/recaps, management reminders, slash commands for standings/rosters/schedules/stats, interactive buttons, configurable season rollover.
+- Live registration counter, game night reminders, weekly standings/recaps, management reminders, slash commands for standings/rosters/schedules/stats, interactive buttons, configurable season rollover.
 - Free Agent and other specialized roles only when requested; keep Discord simple.
 
 ## Release checks
