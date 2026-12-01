@@ -11,12 +11,12 @@
   // ---------- No Management List ----------
   var NM = { rows: [], roles: {}, q: '', res: [], msg: '', err: '' };
   async function nmLoad() {
-    var r = await sb.from('no_management').select('user_id, reason, created_at, profiles!no_management_user_id_fkey(gamertag, discord_name, avatar_url), adder:profiles!no_management_added_by_fkey(gamertag, discord_name)').order('created_at', { ascending: false });
+    var r = await sb.from('no_management').select('user_id, reason, created_at, profiles!no_management_user_id_fkey(id, gamertag, discord_name, avatar_url), adder:profiles!no_management_added_by_fkey(id, gamertag, discord_name)').order('created_at', { ascending: false });
     NM.rows = r.data || []; NM.roles = {};
     var ids = NM.rows.map(function (x) { return x.user_id; });
     if (ids.length) { var t = await sb.from('team_staff').select('user_id, role, teams(name, season_id)').in('user_id', ids); (t.data || []).forEach(function (x) { (NM.roles[x.user_id] = NM.roles[x.user_id] || []).push(x.role.toUpperCase() + ' of ' + ((x.teams || {}).name || 'a team')); }); }
   }
-  var who = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || '(no gamertag)') + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
+  var who = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(window.UHLLive.displayName(p,p.user_id||p.id,false)) + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
   function nmRender(el, rerender) {
     var lead = isLead(), have = {}; NM.rows.forEach(function (x) { have[x.user_id] = 1; });
     el.innerHTML = (NM.msg ? '<div class="ua-note">' + esc(NM.msg) + '</div>' : '') + (NM.err ? '<div class="ua-note bad">' + esc(NM.err) + '</div>' : '') +

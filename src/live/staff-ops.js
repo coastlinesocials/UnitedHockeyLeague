@@ -10,7 +10,7 @@
   var logo = function (name, px) { return window.UHLLogo ? '<span class="ss-logo" aria-hidden="true">' + window.UHLLogo(name, px || 24) + '</span>' : ''; };
   var when = function (d) { return window.UHLTime ? window.UHLTime.when(d) : new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
   var isLead = function () { return LEAD.indexOf(U.role) >= 0; };
-  var person = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong><small>' + esc([p.primary_pos, p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PS' : ''].filter(Boolean).join(' · ')) + '</small></span></span>'; };
+  var person = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(window.UHLLive.displayName(p,p.id,true)) + '</strong><small>' + esc([p.primary_pos, p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PS' : ''].filter(Boolean).join(' · ')) + '</small></span></span>'; };
   function flash(o) { var h = (o.msg ? '<div class="ua-note">' + esc(o.msg) + '</div>' : '') + (o.err ? '<div class="ua-note bad">' + esc(o.err) + '</div>' : ''); o.msg = o.err = ''; return h; }
   function sure(b, label) { if (b.dataset.sure === '1') return true; b.dataset.sure = '1'; b.textContent = label || 'Tap again to confirm'; return false; }
   async function teamsMap(sid) { var r = await sb.from('teams').select('id, name, abbr').eq('season_id', sid).order('name'); var m = {}; (r.data || []).forEach(function (t) { m[t.id] = t; }); return { list: r.data || [], by: m }; }
@@ -25,7 +25,7 @@
     D.draft = (d.data || [])[0] || null;
     D.picks = []; D.pool = [];
     if (D.draft) {
-      var p = await sb.from('draft_picks').select('*, profiles!draft_picks_user_id_fkey(gamertag, avatar_url, primary_pos)').eq('draft_id', D.draft.id).order('overall');
+      var p = await sb.from('draft_picks').select('*, profiles!draft_picks_user_id_fkey(id, gamertag, avatar_url, primary_pos, discord_name)').eq('draft_id', D.draft.id).order('overall');
       D.picks = p.data || [];
       if (D.draft.status !== 'done') { var pl = await sb.rpc('draft_pool', { did: D.draft.id }); D.pool = pl.data || []; }
       D.rounds = D.draft.rounds; D.snake = D.draft.snake;
@@ -94,7 +94,7 @@
     var w = await sb.from('bid_windows').select('*').eq('season_id', U.staff.season).order('id', { ascending: false });
     B.windows = w.data || []; B.bids = [];
     var cur = B.windows[0];
-    if (cur) { var b = await sb.from('bids').select('*, profiles!bids_user_id_fkey(gamertag, avatar_url, primary_pos, platform)').eq('window_id', cur.id).order('amount', { ascending: false }); B.bids = b.data || []; }
+    if (cur) { var b = await sb.from('bids').select('*, profiles!bids_user_id_fkey(id, gamertag, avatar_url, primary_pos, platform, discord_name)').eq('window_id', cur.id).order('amount', { ascending: false }); B.bids = b.data || []; }
   }
   function renderBidding(el, rerender) {
     var cur = B.windows[0], lead = isLead(), by = B.teams.by, html = flash(B);
@@ -124,11 +124,11 @@
     var t = await sb.from('trades').select('*').eq('season_id', U.staff.season).order('created_at', { ascending: false }).limit(100);
     T.trades = t.data || []; T.items = [];
     var ids = T.trades.map(function (x) { return x.id; });
-    if (ids.length) { var i = await sb.from('trade_items').select('*, profiles(gamertag, avatar_url, primary_pos), draft_picks(round, pick, overall)').in('trade_id', ids); T.items = i.data || []; }
+    if (ids.length) { var i = await sb.from('trade_items').select('*, profiles(id, gamertag, avatar_url, primary_pos, discord_name), draft_picks(round, pick, overall)').in('trade_id', ids); T.items = i.data || []; }
   }
   function tradeSides(tr, items, by) {
     var side = function (tid) { var its = items.filter(function (i) { return i.trade_id === tr.id && i.from_team === tid; });
-      return '<div class="tr-side"><span class="tr-h">' + logo((by[tid] || {}).name, 20) + esc((by[tid] || {}).name || '') + ' send</span>' + (its.length ? its.map(function (i) { return '<span class="tr-it">' + (i.user_id ? esc((i.profiles || {}).gamertag || 'Player') + ' <small>' + esc((i.profiles || {}).primary_pos || '') + '</small>' : 'Round ' + (i.draft_picks || {}).round + ' pick <small>' + (i.draft_picks || {}).overall + ' overall</small>') + '</span>'; }).join('') : '<span class="ua-fine">Nothing</span>') + '</div>'; };
+      return '<div class="tr-side"><span class="tr-h">' + logo((by[tid] || {}).name, 20) + esc((by[tid] || {}).name || '') + ' send</span>' + (its.length ? its.map(function (i) { return '<span class="tr-it">' + (i.user_id ? esc(window.UHLLive.displayName(i.profiles,i.user_id,true)) + ' <small>' + esc((i.profiles || {}).primary_pos || '') + '</small>' : 'Round ' + (i.draft_picks || {}).round + ' pick <small>' + (i.draft_picks || {}).overall + ' overall</small>') + '</span>'; }).join('') : '<span class="ua-fine">Nothing</span>') + '</div>'; };
     return '<div class="tr-sides">' + side(tr.from_team) + '<span class="tr-x" aria-hidden="true">⇄</span>' + side(tr.to_team) + '</div>';
   }
   var TSTAT = { proposed: 'Waiting on the other team', accepted: 'Waiting on staff', completed: 'Completed', declined: 'Declined', cancelled: 'Cancelled', vetoed: 'Not approved' };
@@ -154,13 +154,13 @@
   async function loadReqs() {
     R.teams = await teamsMap(U.staff.season);
     var ids = R.teams.list.map(function (t) { return t.id; }); R.rows = [];
-    if (ids.length) { var r = await sb.from('roster_requests').select('*, profiles!roster_requests_user_id_fkey(gamertag, avatar_url, primary_pos, platform)').in('team_id', ids).order('created_at', { ascending: false }).limit(100); R.rows = r.data || []; }
+    if (ids.length) { var r = await sb.from('roster_requests').select('*, profiles!roster_requests_user_id_fkey(id, gamertag, avatar_url, primary_pos, platform, discord_name)').in('team_id', ids).order('created_at', { ascending: false }).limit(100); R.rows = r.data || []; }
   }
   function renderReqs(el, rerender) {
     var by = R.teams.by, open = R.rows.filter(function (r) { return r.status === 'pending'; }), done = R.rows.filter(function (r) { return r.status !== 'pending'; });
     el.innerHTML = flash(R) + '<section class="ua-card"><h2>' + open.length + ' waiting</h2><p class="ua-sub" style="margin-top:-10px">Team management asks here to release a player, use IR, activate, or move someone to camp. Approving makes the change and logs it.</p>' +
       (open.length ? open.map(function (q) { var t = by[q.team_id] || {}; return '<div class="ua-hrow rq-row">' + person(q.profiles) + '<span class="ds-what"><strong>' + logo(t.name, 16) + ' ' + esc(t.abbr || '') + ': ' + esc(RK[q.kind] || q.kind) + '</strong>' + (q.note ? '<small>' + esc(q.note) + '</small>' : '') + '<small>' + when(q.created_at) + '</small></span><span class="rq-act"><input type="text" data-rnote="' + q.id + '" placeholder="Note (optional)"><button class="ua-btn small" type="button" data-rok="' + q.id + '">Approve</button><button class="ua-btn ghost small" type="button" data-rno="' + q.id + '">Decline</button></span></div>'; }).join('') : '<p class="ua-fine">Nothing waiting.</p>') + '</section>' +
-      (done.length ? '<section class="ua-card"><h2>Recent decisions</h2>' + done.slice(0, 30).map(function (q) { var t = by[q.team_id] || {}; return '<div class="ss-log"><span>' + esc(t.abbr || '') + ' · ' + esc((q.profiles || {}).gamertag || '') + ' · ' + esc(RK[q.kind] || q.kind) + ' · ' + q.status + '</span><small>' + when(q.reviewed_at || q.created_at) + '</small></div>'; }).join('') + '</section>' : '');
+      (done.length ? '<section class="ua-card"><h2>Recent decisions</h2>' + done.slice(0, 30).map(function (q) { var t = by[q.team_id] || {}; return '<div class="ss-log"><span>' + esc(t.abbr || '') + ' · ' + esc(window.UHLLive.displayName(q.profiles,q.user_id,true)) + ' · ' + esc(RK[q.kind] || q.kind) + ' · ' + q.status + '</span><small>' + when(q.reviewed_at || q.created_at) + '</small></div>'; }).join('') + '</section>' : '');
     el.querySelectorAll('[data-rok],[data-rno]').forEach(function (b) { b.onclick = async function () { var ok = b.hasAttribute('data-rok'), id = Number(b.getAttribute(ok ? 'data-rok' : 'data-rno')); if (ok && !sure(b, 'Tap to confirm')) return; await run(R, 'review_roster_request', { rid: id, approve: ok, why: (el.querySelector('[data-rnote="' + id + '"]') || {}).value || null }, ok ? 'Approved and done.' : 'Declined. The team was told.'); await loadReqs(); rerender(); }; });
   }
 
@@ -168,7 +168,7 @@
   var W = { rows: [], order: [], teams: { list: [], by: {} } };
   async function loadWaivers() {
     W.teams = await teamsMap(U.staff.season);
-    var r = await sb.from('waivers').select('*, profiles(gamertag, avatar_url, primary_pos, platform)').eq('season_id', U.staff.season).order('placed_at', { ascending: false }).limit(60);
+    var r = await sb.from('waivers').select('*, profiles(id, gamertag, avatar_url, primary_pos, platform, discord_name)').eq('season_id', U.staff.season).order('placed_at', { ascending: false }).limit(60);
     W.rows = r.data || [];
     var ids = W.rows.filter(function (w) { return w.status === 'on'; }).map(function (w) { return w.id; }); W.claims = [];
     if (ids.length) { var c = await sb.from('waiver_claims').select('waiver_id, team_id').in('waiver_id', ids); W.claims = c.data || []; }
@@ -183,7 +183,7 @@
       (open.length ? open.map(function (w) { var cl = W.claims.filter(function (c) { return c.waiver_id === w.id; }).map(function (c) { return (by[c.team_id] || {}).abbr; });
         return '<div class="ua-hrow">' + person(w.profiles) + '<span class="ds-what"><strong>From ' + esc((by[w.from_team] || {}).abbr || '?') + (w.contract_amount != null ? ' · ' + short(w.contract_amount) : '') + '</strong><small>' + (cl.length ? 'Claims: ' + esc(cl.join(', ')) : 'No claims yet') + ' · window ' + (new Date(w.expires_at) > Date.now() ? 'closes ' + when(w.expires_at) : 'closed') + '</small></span>' + (lead ? '<button class="ua-btn ghost small" type="button" data-wcan="' + w.id + '">Cancel, return to team</button>' : '') + '</div>'; }).join('') : '') + '</section>' +
       '<section class="ua-card"><h2>Waiver priority</h2><p class="ua-sub" style="margin-top:-10px">Top claims first. A team that wins a claim drops to the bottom.</p><ol class="dc-order">' + W.order.map(function (id, i) { var t = by[id] || {}; return '<li>' + logo(t.name, 22) + '<span>' + esc(t.name || '') + '</span>' + (lead ? '<button type="button" class="ua-btn ghost small" data-wup="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">↑</button><button type="button" class="ua-btn ghost small" data-wdn="' + i + '"' + (i === W.order.length - 1 ? ' disabled' : '') + ' aria-label="Move down">↓</button>' : '') + '</li>'; }).join('') + '</ol>' + (lead ? '<div class="ua-actions"><button class="ua-btn" type="button" id="wv-order">Save priority</button></div>' : '') + '</section>' +
-      (done.length ? '<section class="ua-card"><h2>Processed</h2>' + done.slice(0, 30).map(function (w) { return '<div class="ss-log"><span>' + esc((w.profiles || {}).gamertag || '') + ' · ' + (w.status === 'claimed' ? 'claimed by ' + esc((by[w.claimed_by] || {}).abbr || '') : w.status) + '</span><small>' + when(w.processed_at || w.placed_at) + '</small></div>'; }).join('') + '</section>' : '');
+      (done.length ? '<section class="ua-card"><h2>Processed</h2>' + done.slice(0, 30).map(function (w) { return '<div class="ss-log"><span>' + esc(window.UHLLive.displayName(w.profiles,w.user_id,true)) + ' · ' + (w.status === 'claimed' ? 'claimed by ' + esc((by[w.claimed_by] || {}).abbr || '') : w.status) + '</span><small>' + when(w.processed_at || w.placed_at) + '</small></div>'; }).join('') + '</section>' : '');
     var pr = $('wv-proc'); if (pr) pr.onclick = async function () { await run(W, 'process_waivers', { sid: U.staff.season, all_now: false }, function (n) { return n + ' processed.'; }); await loadWaivers(); rerender(); };
     var pa = $('wv-all'); if (pa) pa.onclick = async function () { if (!sure(pa, 'Tap again: process even if the 24 hours aren\'t up')) return; await run(W, 'process_waivers', { sid: U.staff.season, all_now: true }, function (n) { return n + ' processed.'; }); await loadWaivers(); rerender(); };
     el.querySelectorAll('[data-wcan]').forEach(function (b) { b.onclick = async function () { if (!sure(b)) return; await run(W, 'cancel_waiver', { wid: Number(b.getAttribute('data-wcan')) }, 'Cancelled. They\'re back on their team.'); await loadWaivers(); rerender(); }; });

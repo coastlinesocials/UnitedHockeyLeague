@@ -44,8 +44,8 @@
     // tonight's players who stream
     var tids = []; D.tonight.forEach(function (g) { tids.push(g.home_id, g.away_id); });
     if (tids.length) {
-      var rs = await sb.from('roster_spots').select('team_id, profiles(id, gamertag, twitch)').eq('season_id', season.id).in('team_id', tids).neq('status', 'camp');
-      D.streams = (rs.data || []).filter(function (x) { return x.profiles && x.profiles.twitch; }).map(function (x) { return { team: teams[x.team_id], name: x.profiles.gamertag, uid: x.profiles.id, twitch: String(x.profiles.twitch).replace(/^@/, '').replace(/^https?:\/\/(www\.)?twitch\.tv\//, '') }; });
+      var rs = await sb.from('roster_spots').select('team_id, profiles(id, gamertag, twitch, discord_name)').eq('season_id', season.id).in('team_id', tids).neq('status', 'camp');
+      D.streams = (rs.data || []).filter(function (x) { return x.profiles && x.profiles.twitch; }).map(function (x) { return { team: teams[x.team_id], name: window.UHLLive.displayName(x.profiles,x.profiles.id,false), uid: x.profiles.id, twitch: String(x.profiles.twitch).replace(/^@/, '').replace(/^https?:\/\/(www\.)?twitch\.tv\//, '') }; });
     } else D.streams = [];
     return D;
   }
@@ -105,7 +105,7 @@
     var minGp = Math.max(1, Math.floor(Math.max.apply(null, [0].concat(gl.map(function (p) { return p.gp; }))) / 2));
     var top = function (list, f) { return list.slice().sort(function (a, b) { return f(b) - f(a); })[0]; };
     var href = function (p) { return window.UHLPlayerHref ? window.UHLPlayerHref(p.user_id) : 'profile.html#' + p.user_id; };
-    var lead = function (label, p, v) { if (!p) return ''; var t = D.teams[p.team_id] || {}; return '<a class="hm-ld" href="' + esc(href(p)) + '">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i>' + esc((p.gamertag || '?').slice(0, 2).toUpperCase()) + '</i>') + '<span><small>' + label + '</small><strong>' + esc(p.gamertag || 'Player') + '</strong><em>' + esc(t.name || '') + '</em></span><b>' + v + '</b></a>'; };
+    var lead = function (label, p, v) { if (!p) return ''; var t = D.teams[p.team_id] || {}; return '<a class="hm-ld" href="' + esc(href(p)) + '">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i>' + esc((p.gamertag || '?').slice(0, 2).toUpperCase()) + '</i>') + '<span><small>' + label + '</small><strong>' + esc(window.UHLLive.displayName(p,p.user_id||p.id,false)) + '</strong><em>' + esc(t.name || '') + '</em></span><b>' + v + '</b></a>'; };
     var bestSv = top(gl.filter(function (p) { return p.gp >= minGp && p.sa; }), function (p) { return 1 - p.ga / p.sa; });
     var leaders = '<section class="ua-card hm-card" data-hm><div class="hm-ch"><h2>NHL leaders</h2><a class="ua-link" href="stats.html">All stats</a></div>' +
       (sk.length || gl.length ? lead('Points', top(sk, function (p) { return p.pts * 100 + p.g; }), (top(sk, function (p) { return p.pts * 100 + p.g; }) || {}).pts) + lead('Goals', top(sk, function (p) { return p.g; }), (top(sk, function (p) { return p.g; }) || {}).g) + lead('Assists', top(sk, function (p) { return p.a; }), (top(sk, function (p) { return p.a; }) || {}).a) +

@@ -14,11 +14,11 @@
   var KN = {}; KINDS.forEach(function (k) { KN[k[0]] = k[1]; });
   var D = { rows: [], kind: 'warning', who: null, results: [], q: '', show: 'active', msg: '', err: '' };
   var day = function (d) { return new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
-  var person = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
+  var person = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(window.UHLLive.displayName(p,p.id,true)) + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
   var detail = function (r) { return [r.games ? r.games + ' game' + (r.games === 1 ? '' : 's') : '', r.until_date ? 'until ' + new Date(r.until_date + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '', r.amount != null ? '$' + Number(r.amount).toLocaleString('en-US') : ''].filter(Boolean).join(' · '); };
 
   async function loadDiscipline() {
-    var r = await sb.from('discipline').select('*, profiles!discipline_user_id_fkey(gamertag, discord_name, avatar_url)').order('created_at', { ascending: false }).limit(300);
+    var r = await sb.from('discipline').select('*, profiles!discipline_user_id_fkey(id, gamertag, discord_name, avatar_url)').order('created_at', { ascending: false }).limit(300);
     D.rows = r.data || [];
   }
 
@@ -74,7 +74,7 @@
   // Public discipline log
   async function publicLog() {
     var host = U.appHost();
-    var r = await sb.from('discipline').select('kind, games, until_date, amount, reason, created_at, lifted_at, profiles!discipline_user_id_fkey(gamertag, discord_name, avatar_url)').eq('is_public', true).order('created_at', { ascending: false }).limit(200);
+    var r = await sb.from('discipline').select('kind, games, until_date, amount, reason, created_at, lifted_at, profiles!discipline_user_id_fkey(id, gamertag, discord_name, avatar_url)').eq('is_public', true).order('created_at', { ascending: false }).limit(200);
     var rows = r.data || [];
     host.innerHTML = rows.length ? '<section class="ua-card">' + rows.map(function (x) {
       return '<div class="ua-hrow">' + person(x.profiles) + '<span class="ds-what"><strong>' + esc(KN[x.kind]) + (detail(x) ? ' · ' + esc(detail(x)) : '') + (x.lifted_at ? ' · lifted' : '') + '</strong><small>' + esc(x.reason) + '</small></span><span class="ua-fine">' + day(x.created_at) + '</span></div>';

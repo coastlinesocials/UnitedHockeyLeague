@@ -81,7 +81,7 @@
       '<select aria-label="League and season" id="sp-season">' + (seasons.length ? seasons.map(function (s) { return '<option value="' + esc(s.id) + '"' + (U.staff.season === s.id ? ' selected' : '') + '>' + (s.is_test ? 'TEST · ' : 'NHL · ') + esc(s.name) + '</option>'; }).join('') : '<option>NHL · Season 9</option>') + '</select>' +
       '<label class="sp-find"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="sp-find" type="text" value="' + esc(P.q) + '" placeholder="Find a tool" aria-label="Find a tool" autocomplete="off"></label></div>' +
       '<nav aria-label="Staff tools" class="sp-nav">' + nav + (nav.replace(/<[^>]+>/g, '').trim() ? '' : '<span class="sp-soon">No tool matches that.</span>') + (soon.length && !q ? '<span class="sp-soon">Coming soon: ' + esc(soon.join(', ').toLowerCase().replace(/^./, function (x) { return x.toUpperCase(); })) + '</span>' : '') + '</nav>' +
-      '<div class="sp-me">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<b>' + esc((p.gamertag || 'U').slice(0, 2).toUpperCase()) + '</b>') + '<span><strong>' + esc(p.gamertag || p.discord_name || '') + '</strong><small>' + esc(U.ROLE_NAME[U.role] || '') + '</small></span></div></aside>';
+      '<div class="sp-me">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<b>' + esc((p.gamertag || 'U').slice(0, 2).toUpperCase()) + '</b>') + '<span><strong>' + esc(window.UHLLive.displayName(p,p.id,true)) + '</strong><small>' + esc(U.ROLE_NAME[U.role] || '') + '</small></span></div></aside>';
   }
 
   function overview() {
