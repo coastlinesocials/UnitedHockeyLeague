@@ -52,52 +52,40 @@ begin
   return new;
 end $$;
 create or replace function public.roster_to_mgmt()
-returns trigger language plpgsql security definer set search_path = ''
-as $
+returns trigger language plpgsql security definer set search_path='' as $roster_mgmt$
 declare prior_context text;
 begin
-  prior_context:=coalesce(current_setting('uhl.discord_roster_mgmt',true),'');
-  perform set_config('uhl.discord_roster_mgmt','1',true);
-  if tg_op = 'DELETE' then
-    delete from public.team_staff where team_id = old.team_id and user_id = old.user_id;
-  elsif new.team_id <> old.team_id then
-    delete from public.team_staff where team_id = old.team_id and user_id = old.user_id;
-  end if;
-  perform set_config('uhl.discord_roster_mgmt',prior_context,true);
-  return coalesce(new, old);
-end $$;
-create or replace function public.discord_log_event() returns trigger language plpgsql security definer set search_path='' as $$
+ prior_context:=coalesce(current_setting('uhl.discord_roster_mgmt',true),'');
+ perform set_config('uhl.discord_roster_mgmt','1',true);
+ if tg_op='DELETE' then
+  delete from public.team_staff where team_id=old.team_id and user_id=old.user_id;
+ elsif new.team_id<>old.team_id then
+  delete from public.team_staff where team_id=old.team_id and user_id=old.user_id;
+ end if;
+ perform set_config('uhl.discord_roster_mgmt',prior_context,true);
+ return coalesce(new,old);
+end $roster_mgmt$;
+create or replace function public.discord_log_event() returns trigger language plpgsql security definer set search_path='' as $discord_log$
 declare message_body text; team_names jsonb; label text; event_type text; player text;
 begin
  if not exists(select 1 from public.seasons z where z.id=new.season_id and z.id='s9' and not z.is_test) then return new; end if;
- if not exists(select 1 from public.discord_bot_state where id and not dry_run and heartbeat > now()-interval '3 minutes') then return new; end if;
+ if not exists(select 1 from public.discord_bot_state where id and not dry_run and heartbeat>now()-interval '3 minutes') then return new; end if;
  if new.kind not in ('roster','trade','draft','bid','waiver') then return new; end if;
  if new.kind='roster' and (coalesce(current_setting('uhl.discord_mgmt_roster',true),'')='1' or coalesce(current_setting('uhl.bulk',true),'')='1' or new.detail like '% added to % (staff)') then return new; end if;
- message_body := case when new.kind='bid' then split_part(new.detail,': ' || chr(36),1) else new.detail end;
- label := case when new.kind='draft' then 'Draft Update' when new.kind='bid' then 'Bidding Update' when new.kind='waiver' then 'Waiver Update' when new.kind='management' then 'Management Update' when new.detail like '% released by %' then 'Player Release' when new.detail like '% added to %' then 'Roster Addition' else 'Roster Update' end;
+ message_body:=case when new.kind='bid' then split_part(new.detail,': '||chr(36),1) else new.detail end;
  select coalesce(jsonb_agg(t.name order by length(t.name) desc),'[]'::jsonb) into team_names from public.teams t where t.season_id=new.season_id and strpos(lower(message_body),lower(t.name))>0;
  event_type:=public.discord_transaction_type(new.kind,message_body);
- label:=case event_type when 'draft' then 'Draft Selection' when 'draft_correction' then 'Draft Correction' when 'bid' then 'Free Agent Signing' when 'signing' then 'Player Signing' when 'release' then 'Player Release' when 'waiver_place' then 'Placed on Waivers' when 'waiver_claim' then 'Waiver Claim' when 'waiver_clear' then 'Waivers Cleared' when 'waiver_cancel' then 'Waivers Cancelled' when 'ir' then 'Injured Reserve' when 'activation' then 'Roster Activation' when 'camp' then 'Training Camp Assignment' when 'roster_move' then 'Roster Transfer' when 'trade' then 'Player Trade' else label end;
+ label:=case event_type when 'draft' then 'Draft Selection' when 'draft_correction' then 'Draft Correction' when 'draft_status' then 'Draft Update' when 'bid' then 'Free Agent Signing' when 'bid_status' then 'Bidding Update' when 'signing' then 'Player Signing' when 'release' then 'Player Release' when 'waiver_place' then 'Placed on Waivers' when 'waiver_claim' then 'Waiver Claim' when 'waiver_clear' then 'Waivers Cleared' when 'waiver_cancel' then 'Waivers Cancelled' when 'ir' then 'Injured Reserve' when 'activation' then 'Roster Activation' when 'camp' then 'Training Camp Assignment' when 'roster_move' then 'Roster Transfer' when 'trade' then 'Player Trade' else 'Roster Update' end;
  if new.subject is not null then player:=public.player_name(new.subject); end if;
- if event_type='signing' then message_body:=regexp_replace(message_body,' \\((manual|staff)\\)
- -- Completed trades are announced once by the dedicated trade trigger.
- if new.kind<>'trade' and not (new.kind='roster' and coalesce(current_setting('uhl.bulk',true),'')='1') and exists(select 1 from public.discord_automation_settings where id and transaction_posts and event_type=any(transaction_types)) then
- insert into public.discord_league_events(kind,season_id,title,body,presentation) values('transaction',new.season_id,label,message_body,jsonb_build_object('type',new.kind,'teams',team_names,'transaction_type',event_type,'player',player));
+ if event_type='signing' then message_body:=regexp_replace(message_body,' \((manual|staff)\)$',''); end if;
+ if new.kind<>'trade' and exists(select 1 from public.discord_automation_settings where id and transaction_posts and event_type=any(transaction_types)) then
+  insert into public.discord_league_events(kind,season_id,title,body,presentation) values('transaction',new.season_id,label,message_body,jsonb_build_object('type',new.kind,'teams',team_names,'transaction_type',event_type,'player',player));
  end if;
- if new.subject is not null and new.kind in ('roster','trade','draft','bid','waiver') then
- perform public.discord_enqueue_player_dm(new.season_id,new.subject,new.kind,label,message_body,team_names,'account.html','league-log:'||new.id);
- end if;
- return new;
-end $$;,''); end if;
- -- Completed trades are announced once by the dedicated trade trigger.
- if new.kind<>'trade' and not (new.kind='roster' and coalesce(current_setting('uhl.bulk',true),'')='1') and exists(select 1 from public.discord_automation_settings where id and transaction_posts and event_type=any(transaction_types)) then
- insert into public.discord_league_events(kind,season_id,title,body,presentation) values('transaction',new.season_id,label,message_body,jsonb_build_object('type',new.kind,'teams',team_names,'transaction_type',event_type));
- end if;
- if new.subject is not null and new.kind in ('roster','trade','draft','bid','waiver') then
- perform public.discord_enqueue_player_dm(new.season_id,new.subject,new.kind,label,message_body,team_names,'account.html',null);
+ if new.subject is not null then
+  perform public.discord_enqueue_player_dm(new.season_id,new.subject,new.kind,label,message_body,team_names,'account.html','league-log:'||new.id);
  end if;
  return new;
-end $$;
+end $discord_log$;
 create or replace function public.discord_role_label(r text) returns text language sql immutable set search_path='' as $role_label$
  select case r when 'owner' then 'Owner' when 'gm' then 'General Manager' when 'agm' then 'Assistant General Manager' else r end
 $role_label$;

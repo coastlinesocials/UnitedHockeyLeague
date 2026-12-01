@@ -65,7 +65,9 @@ begin
  from public.discord_reminder_candidates() c join public.discord_reminder_rules r on r.key=c.rule_key
  where r.enabled and r.channel_id is not null and c.event_at-make_interval(mins=>r.lead_minutes) between greatest(r.enabled_at,now()-interval '15 minutes') and now()
  and exists(select 1 from public.discord_bot_state s cross join lateral jsonb_array_elements(s.channels) ch where s.id and ch->>'id'=r.channel_id and ch->>'sendable'='true')
- on conflict(reminder_key) where reminder_key is not null do nothing;
+ on conflict(reminder_key) where reminder_key is not null do update
+ set channel_id=excluded.channel_id,title=excluded.title,body=excluded.body,due_at=excluded.due_at,presentation=excluded.presentation,status='pending',created_at=now(),finished_at=null,claimed_at=null,result=null
+ where public.discord_message_jobs.status='cancelled' and public.discord_message_jobs.result='Reminder configuration changed';
  get diagnostics n=row_count;return n;
 end $generate_reminders$;
 create function public.discord_validate_reminder(p_id bigint) returns boolean language sql stable security definer set search_path='' as $validate_reminder$
