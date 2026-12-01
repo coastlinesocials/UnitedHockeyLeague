@@ -9,7 +9,6 @@ REAL = ['History', 'Records', 'Franchises', 'Players', 'Player', 'Box']
 
 # Pages that need a live season. On the live site they show a "coming with Season 9" page instead of sample data.
 COMING = {
-  'Matchups': ('LEAGUE', 'Matchups', 'Game night previews, lineups and results.', ['Every game night: who plays who at 9:00, 9:30 and 10:00 PM ET', 'Lineups go public 24 hours before puck drop', 'Live scores and finals with box scores']),
   'Schedule': ('LEAGUE', 'Schedule', 'Every game, every night, in your time zone.', ['Wednesday, Thursday and Friday at 9:00, 9:30 and 10:00 PM ET', 'Filter by team, add games to your calendar', 'Playoff bracket']),
   'Standings': ('LEAGUE', 'Standings', 'Season 9 standings, updated after every game.', ['Points, record, goal differential and streaks', 'Playoff race and clinch markers']),
   'Stats': ('LEAGUE', 'Stats', 'Season 9 leaders for skaters and goalies.', ['Goals, assists, points, plus/minus, hits', 'Save percentage, goals against and wins']),
@@ -83,7 +82,7 @@ def emit(src_text, out_path, title, live):
         xdc = xdc[:fm[-1].start()] + '\n' + xdc[fm[-1].end():]
     assert '</script' not in xdc
     pre = '<script>window.UHL_LIVE = true;</script>\n' if live else ''
-    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-season.js"></script>\n<script src="staff-rosters.js"></script>\n<script src="staff-discipline.js"></script>\n<script src="staff-ops.js"></script>\n<script src="profiles.js"></script>\n<script src="notes.js"></script>\n<script src="league.js"></script>\n<script src="manager.js"></script>\n<script src="games.js"></script>\n<script src="office.js"></script>\n<script src="ticker.js"></script>\n<script src="staff-discord.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
+    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-season.js"></script>\n<script src="staff-rosters.js"></script>\n<script src="staff-discipline.js"></script>\n<script src="staff-ops.js"></script>\n<script src="profiles.js"></script>\n<script src="notes.js"></script>\n<script src="league.js"></script>\n<script src="manager.js"></script>\n<script src="games.js"></script>\n<script src="office.js"></script>\n<script src="ticker.js"></script>\n<script src="matchups.js"></script>\n<script src="staff-discord.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
     desc = '<meta name="description" content="The United Hockey League: EA NHL 6v6 on Xbox and PlayStation. Season 9 signups are open.">\n<link rel="icon" href="logo.jpg">\n' if live else ''
     doc = f'''<!doctype html>
 <html lang="en">
@@ -133,6 +132,7 @@ def build_live():
     shutil.copy(os.path.join(ROOT, 'src/live/staff-panel.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-discord.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/ticker.js'), out)
+    shutil.copy(os.path.join(ROOT, 'src/live/matchups.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-season.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-rosters.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-discipline.js'), out)
@@ -149,8 +149,8 @@ def build_live():
             s = open(os.path.join(ROOT, f'src/pages/{key}.dc.html')).read(); t = title_of(key, s)
         elif key in LIVE_EXTRA:
             s = open(os.path.join(ROOT, 'src', LIVE_EXTRA[key])).read(); t = 'United Hockey League'
-        elif key in ('Admin', 'Account', 'Team', 'Rosters', 'Draft', 'Manager', 'Schedule', 'Standings', 'Stats', 'Game', 'Lineup', 'Rules'):
-            s, t = synth({'Admin': 'UHL Staff Panel', 'Account': 'UHL My Account', 'Team': 'UHL Team', 'Rosters': 'UHL Rosters', 'Draft': 'UHL Draft', 'Manager': 'UHL Manager Hub', 'Schedule': 'UHL Schedule', 'Standings': 'UHL Standings', 'Stats': 'UHL League Stats', 'Game': 'UHL Game Center', 'Lineup': 'UHL Lineups', 'Rules': 'UHL Rulebook'}[key], '<div class="uhl {{mode}}"></div>')
+        elif key in ('Admin', 'Account', 'Team', 'Rosters', 'Draft', 'Manager', 'Schedule', 'Standings', 'Stats', 'Game', 'Lineup', 'Rules', 'Matchups'):
+            s, t = synth({'Admin': 'UHL Staff Panel', 'Account': 'UHL My Account', 'Team': 'UHL Team', 'Rosters': 'UHL Rosters', 'Draft': 'UHL Draft', 'Manager': 'UHL Manager Hub', 'Schedule': 'UHL Schedule', 'Standings': 'UHL Standings', 'Stats': 'UHL League Stats', 'Game': 'UHL Game Center', 'Lineup': 'UHL Lineups', 'Rules': 'UHL Rulebook', 'Matchups': 'UHL Matchups'}[key], '<div class="uhl {{mode}}"></div>')
         elif key in HERO:
             k, ti, sub = HERO[key]; s, t = synth('UHL ' + {'Apply': 'Apply', 'Support': 'Support'}.get(key, ti), hero(k, ti, sub, wide=(key == 'Support')))
         elif key in COMING:
