@@ -106,7 +106,7 @@
   sup.refs={player:[],game:[]};sup.refCache={};
   function referencePicker(){
     return '<div class="ua-field"><label>Related players and games (optional)</label><span class="ua-hint">Select any relevant accounts or games. Staff can open them directly. References stay inside this ticket.</span>'+
-      ['player','game'].map(function(k){return '<div class="ua-field"><label for="tk-ref-'+k+'">'+(k==='player'?'Players':'Games')+'</label><input type="search" id="tk-ref-'+k+'" placeholder="'+(k==='player'?'Search gamertag or Discord name':'Search team, date (YYYY-MM-DD), or game number')+'" autocomplete="off"><div id="tk-selected-'+k+'"></div><div id="tk-results-'+k+'" aria-live="polite"></div></div>';}).join('')+'</div>';
+      ['player','game'].map(function(k){return '<div class="ua-field"><label for="tk-ref-'+k+'">'+(k==='player'?'Players':'Games')+'</label><input type="text" id="tk-ref-'+k+'" placeholder="'+(k==='player'?'Search gamertag or Discord name':'Search team, date (YYYY-MM-DD), or game number')+'" autocomplete="off"><div id="tk-selected-'+k+'"></div><div id="tk-results-'+k+'" aria-live="polite"></div></div>';}).join('')+'</div>';
   }
   function wireReferencePicker(){
     ['player','game'].forEach(function(k){
