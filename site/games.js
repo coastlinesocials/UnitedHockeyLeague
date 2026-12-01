@@ -241,7 +241,7 @@
     var rows = SX.rows.filter(function (x) { return x.goalie === gl && (!SX.grp || gl || GRP[SX.grp].indexOf(x.pos) >= 0); });
     var asc = SX.sort ? SX.dir : -1;
     rows.sort(function (a, b) { return (val(a, sort) - val(b, sort)) * asc || (gl ? 0 : b.pts - a.pts) || b.gp - a.gp; });
-    var lead = function (k, label, fn, list) { var best = (list || rows).slice().sort(fn)[0]; return '<div class="gm-lead"><span class="gm-bar"></span><span class="gm-lk"><small>' + label + '</small><b>' + (best ? esc(best.gamertag || 'Player') : '–') + '</b><em>' + (best ? esc(best.team_abbr || '') : '') + '</em></span><strong>' + (best ? show(best, k) : '') + '</strong></div>'; };
+    var lead = function (k, label, fn, list) { var best = (list || rows).slice().sort(fn)[0]; return '<div class="gm-lead"><span class="gm-bar"></span><span class="gm-lk"><small>' + label + '</small><b>' + (best ? esc(window.UHLLive.displayName(best,best.user_id||best.id,false)) : '–') + '</b><em>' + (best ? esc(best.team_abbr || '') : '') + '</em></span><strong>' + (best ? show(best, k) : '') + '</strong></div>'; };
     var all = SX.rows.filter(function (x) { return x.goalie === gl; }), maxgp = all.reduce(function (m, x) { return Math.max(m, x.gp); }, 0), qual = all.filter(function (x) { return x.gp >= Math.max(1, Math.floor(maxgp * 0.3)); });
     var leaders = '<div class="gm-tiles">' + (gl ? lead('w', 'WINS', function (a, b) { return b.w - a.w; }, all) + lead('svp', 'SAVE %', function (a, b) { return val(b, 'svp') - val(a, 'svp'); }, qual) + lead('gaa', 'GOALS AGAINST / GP', function (a, b) { return val(a, 'gaa') - val(b, 'gaa'); }, qual) + lead('so', 'SHUTOUTS', function (a, b) { return b.so - a.so; }, all)
       : lead('pts', 'POINTS', function (a, b) { return b.pts - a.pts || b.g - a.g; }, all) + lead('g', 'GOALS', function (a, b) { return b.g - a.g; }, all) + lead('a', 'ASSISTS', function (a, b) { return b.a - a.a; }, all) + lead('pm', 'PLUS/MINUS', function (a, b) { return b.pm - a.pm; }, all)) + '</div>';
@@ -251,7 +251,7 @@
       (rows.length || all.length ? leaders : '') +
       '<section class="ua-card gm-st">' + (gl ? '' : '<div class="gm-chips">' + [['', 'All skaters'], ['F', 'Forwards'], ['D', 'Defense']].map(function (x) { return '<button type="button" class="ua-btn small' + (SX.grp === x[0] ? '' : ' ghost') + '" data-sgrp="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>') +
       (rows.length ? '<div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>#</th><th class="l">Player</th><th class="l">Team</th>' + (gl ? '' : '<th>POS</th>') + cols.map(function (x) { return '<th class="srt' + (x[0] === sort ? ' hi' : '') + '"><button type="button" data-scol="' + x[0] + '">' + x[1] + (x[0] === sort ? (asc > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; }).join('') + '</tr></thead><tbody>' +
-        shown.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td class="l"><a class="lg-who" href="' + lg.playerHref(x.user_id) + '">' + (x.avatar_url ? '<img src="' + esc(x.avatar_url) + '" alt="">' : '<i>' + esc((x.gamertag || '?').slice(0, 2).toUpperCase()) + '</i>') + '<span>' + esc(x.gamertag || 'Player') + '</span></a></td><td class="l"><a class="ua-link" href="team.html?id=' + x.team_id + '">' + esc(x.team_abbr || '') + '</a></td>' + (gl ? '' : '<td>' + esc(x.pos || '') + '</td>') + cols.map(function (k) { return '<td' + (k[0] === sort ? ' class="hi"' : '') + '>' + show(x, k[0]) + '</td>'; }).join('') + '</tr>'; }).join('') +
+        shown.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td class="l"><a class="lg-who" href="' + lg.playerHref(x.user_id) + '">' + (x.avatar_url ? '<img src="' + esc(x.avatar_url) + '" alt="">' : '<i>' + esc((x.gamertag || '?').slice(0, 2).toUpperCase()) + '</i>') + '<span>' + esc(window.UHLLive.displayName(x,x.user_id||x.id,false)) + '</span></a></td><td class="l"><a class="ua-link" href="team.html?id=' + x.team_id + '">' + esc(x.team_abbr || '') + '</a></td>' + (gl ? '' : '<td>' + esc(x.pos || '') + '</td>') + cols.map(function (k) { return '<td' + (k[0] === sort ? ' class="hi"' : '') + '>' + show(x, k[0]) + '</td>'; }).join('') + '</tr>'; }).join('') +
         '</tbody></table></div>' + (rows.length > 25 && !SX.all ? '<div class="ua-actions" style="justify-content:center"><button class="ua-btn ghost" type="button" id="gm-sall">Show all ' + rows.length + '</button></div>' : '')
         : '<p class="ua-sub" style="margin:0">No ' + (gl ? 'goalie' : 'skater') + ' stats yet. They show up as teams report box scores.</p>') + '</section>';
     wireStats(host);
@@ -361,8 +361,8 @@
     var res = await Promise.all([
       sb.from('teams').select('id, name, abbr, active').eq('season_id', sid),
       sb.from('seasons').select('*').eq('id', sid).maybeSingle(),
-      sb.from('game_players').select('*, profiles(gamertag, avatar_url, jersey)').eq('game_id', id),
-      sb.from('game_lineups').select('*, profiles!game_lineups_user_id_fkey(gamertag, jersey)').eq('game_id', id),
+      sb.from('game_players').select('*, profiles(id, gamertag, avatar_url, jersey, discord_name)').eq('game_id', id),
+      sb.from('game_lineups').select('*, profiles!game_lineups_user_id_fkey(id, gamertag, jersey, discord_name)').eq('game_id', id),
       fetchAll(function () { return sb.from('games').select('id, kind, week, starts_at, home_id, away_id, status, home_score, away_score, decided, forfeit').eq('season_id', sid).order('starts_at').order('id'); }),
       sb.rpc('player_stats', { sid: sid, k: g.kind === 'playoff' ? 'playoff' : 'regular' }),
       fetchAll(function () { return sb.from('game_players').select('team_id, game_id, sog, hits, pim, g, games!inner(season_id, status, kind)').eq('games.season_id', sid).eq('games.status', 'final').eq('games.kind', 'regular').in('team_id', [A, H]); })
@@ -400,7 +400,7 @@
       var tag = x.status === 'final' ? esc((tm[x.home_score > x.away_score ? x.home_id : x.away_id] || {}).abbr || '') + ' ' + (x.forfeit ? 'FF' : x.decided === 'ot' ? 'OTW' : x.decided === 'so' ? 'SOW' : 'W') : x.id === g.id ? 'THIS GAME' : 'UPCOMING';
       return '<a class="gc-ser' + (x.id === g.id ? ' me' : '') + '" href="game.html?id=' + x.id + '"><span>' + esc(new Date(x.starts_at).toLocaleDateString(undefined, { timeZone: zone(), month: 'short', day: 'numeric' })) + '</span><b>' + txt + '</b><em class="' + (x.status === 'final' ? 'w' : '') + '">' + tag + '</em></a>';
     }).join('') + '</section>' : '';
-    var who = function (uid, p, extra) { p = p || {}; return '<a class="lg-who" href="' + href(uid) + '">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '') + '<span>' + esc(p.gamertag || 'Player') + '</span></a>' + (extra || ''); };
+    var who = function (uid, p, extra) { p = p || {}; return '<a class="lg-who" href="' + href(uid) + '">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '') + '<span>' + esc(window.UHLLive.displayName(p,p.user_id||p.id,false)) + '</span></a>' + (extra || ''); };
     // ----- hero
     var st = status(g);
     var dateLine = new Date(g.starts_at).toLocaleDateString(undefined, { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase() + ' · ' + timeLabel(g.starts_at).toUpperCase();
@@ -449,7 +449,7 @@
       if (!fin) {
       var tape = duo('Tale of the tape', bar('Goals per game', T[A].gf, T[H].gf, f2) + bar('Goals against per game', T[A].ga, T[H].ga, f2) + bar('Shots per game', T[A].sog, T[H].sog, f1) + bar('Hits per game', T[A].hits, T[H].hits, f1) + bar('Penalty minutes per game', T[A].pim, T[H].pim, f1) + (T[A].gp || T[H].gp ? '' : '<p class="ua-fine" style="margin:0">Numbers fill in once these teams have played.</p>'));
       var watch = [A, H].map(function (tid) { var best = ps.filter(function (x) { return x.team_id === tid && !x.goalie; }).sort(function (p, q) { return q.pts - p.pts || q.g - p.g; })[0]; if (!best || !best.pts) return ''; var topG = ps.filter(function (x) { return !x.goalie; }).sort(function (p, q) { return q.g - p.g; })[0];
-        return '<div class="gc-watch"><i style="background:' + (tid === A ? ca : ch) + '"></i><span><a class="ua-link" href="' + href(best.user_id) + '"><b>' + esc(best.gamertag || 'Player') + '</b></a><small>' + esc((tm[tid] || {}).abbr || '') + ' · ' + (topG && topG.user_id === best.user_id ? 'leads the league in goals' : 'leads the team in points') + '</small></span><strong>' + best.pts + ' P</strong></div>'; }).join('');
+        return '<div class="gc-watch"><i style="background:' + (tid === A ? ca : ch) + '"></i><span><a class="ua-link" href="' + href(best.user_id) + '"><b>' + esc(window.UHLLive.displayName(best,best.user_id||best.id,false)) + '</b></a><small>' + esc((tm[tid] || {}).abbr || '') + ' · ' + (topG && topG.user_id === best.user_id ? 'leads the league in goals' : 'leads the team in points') + '</small></span><strong>' + best.pts + ' P</strong></div>'; }).join('');
       body = '<div class="gc-cols"><div class="gc-main">' + lineups + '</div><aside class="gc-side2">' + tape + (watch ? '<section class="ua-card"><h2>Players to watch</h2>' + watch + '</section>' : '') + seriesCard + '</aside></div>';
       }
     }
@@ -461,7 +461,7 @@
       var score = function (x) { if (x.pos === 'G') { var sv = x.sa - x.ga; return sv / 6 + (x.ga === 0 && x.sa ? 4 : 0) + (won(x.team_id) ? 1.5 : 0) - x.ga * 0.4; } return x.g * 3 + x.a * 2 + x.pm * 0.5 + x.sog * 0.15 + x.hits * 0.1 + (won(x.team_id) ? 0.5 : 0); };
       var stars = box.slice().sort(function (p, q) { return score(q) - score(p); }).slice(0, 3);
       var starLine = function (x) { var t0 = tm[x.team_id] || {}; return esc(t0.abbr || '') + ' · ' + (x.pos === 'G' ? (x.sa - x.ga) + ' saves on ' + x.sa + (x.ga === 0 ? ', shutout' : '') : [x.g ? x.g + ' G' : '', x.a ? x.a + ' A' : '', x.pm ? (x.pm > 0 ? '+' : '') + x.pm : '', x.sog ? x.sog + ' SOG' : '', !x.g && !x.a && x.hits ? x.hits + ' hits' : ''].filter(Boolean).join(', ')); };
-      var starsCard = stars.length ? '<section class="ua-card"><h2>Three stars</h2><div class="gc-stars">' + stars.map(function (x, i) { var p = x.profiles || {}; return '<a class="gc-star' + (i === 0 ? ' first' : '') + '" href="' + href(x.user_id) + '"><b>' + (i + 1) + '</b><i style="background:' + (x.team_id === A ? ca : ch) + '"></i><span><strong>' + esc(p.gamertag || 'Player') + '</strong><small>' + starLine(x) + '</small></span></a>'; }).join('') + '</div></section>' : '';
+      var starsCard = stars.length ? '<section class="ua-card"><h2>Three stars</h2><div class="gc-stars">' + stars.map(function (x, i) { var p = x.profiles || {}; return '<a class="gc-star' + (i === 0 ? ' first' : '') + '" href="' + href(x.user_id) + '"><b>' + (i + 1) + '</b><i style="background:' + (x.team_id === A ? ca : ch) + '"></i><span><strong>' + esc(window.UHLLive.displayName(p,p.user_id||p.id,false)) + '</strong><small>' + starLine(x) + '</small></span></a>'; }).join('') + '</div></section>' : '';
       var gsv = function (tid) { return bt(tid).filter(function (x) { return x.pos === 'G'; }).reduce(function (m, x) { return m + x.sa - x.ga; }, 0); };
       var hasBox = bt(A).length || bt(H).length;
       var tstats = hasBox ? duo('Team stats', bar('Shots', sum(A, 'sog'), sum(H, 'sog'), f0) + bar('Hits', sum(A, 'hits'), sum(H, 'hits'), f0) + bar('Saves', gsv(A), gsv(H), f0) + bar('Penalty minutes', sum(A, 'pim'), sum(H, 'pim'), f0) + bar('Goals', g.away_score, g.home_score, f0)) : '';
@@ -502,8 +502,8 @@
     MG.lu = {};
     var lids = MG.games.filter(function (g) { return g.status !== 'cancelled' && new Date(g.starts_at).getTime() <= Date.now() + 600000 && !MG.box[g.id]; }).map(function (g) { return g.id; });
     if (lids.length) { var lq = await sb.from('game_lineups').select('game_id, pos, user_id').eq('team_id', tid).in('game_id', lids.slice(-60)); (lq.data || []).forEach(function (x) { (MG.lu[x.game_id] = MG.lu[x.game_id] || {})[x.user_id] = x.pos; }); }
-    var rs = await sb.from('roster_spots').select('user_id, status, profiles(gamertag, primary_pos, avatar_url)').eq('team_id', tid).in('status', ['active', 'camp']);
-    MG.roster = (rs.data || []).sort(function (a, b) { return POS.indexOf((a.profiles || {}).primary_pos) - POS.indexOf((b.profiles || {}).primary_pos) || ((a.profiles || {}).gamertag || '').localeCompare((b.profiles || {}).gamertag || ''); });
+    var rs = await sb.from('roster_spots').select('user_id, status, profiles(id, gamertag, primary_pos, avatar_url, discord_name)').eq('team_id', tid).in('status', ['active', 'camp']);
+    MG.roster = (rs.data || []).sort(function (a, b) { return POS.indexOf((a.profiles || {}).primary_pos) - POS.indexOf((b.profiles || {}).primary_pos) || (window.UHLLive.displayName(a.profiles,a.user_id,false)).localeCompare(window.UHLLive.displayName(b.profiles,b.user_id,false)); });
   }
   function windowOpen(g) { return !g.locked && (!g.reported_at || Date.now() < new Date(g.reported_at).getTime() + 12 * 3600000); }
   function chip(g, M) {
@@ -532,7 +532,7 @@
       '<p class="ua-fine" style="margin:0">Tick everyone who played for you and copy their numbers from the EA box score. The other team adds their own players. Skater goals have to add up to your score (a shootout winner counts one extra).</p>' +
       '<div class="gm-scroll"><table class="gm-tbl mg-btbl"><thead><tr><th></th><th class="l">Player</th><th>POS</th><th>G</th><th>A</th><th>+/-</th><th>SOG</th><th>HITS</th><th>PIM</th><th>SA</th><th>GA</th></tr></thead><tbody>' +
       MG.roster.map(function (x) { var p = x.profiles || {}, was = prev[x.user_id] || (lu[x.user_id] ? { pos: lu[x.user_id] } : null), pos = was ? was.pos : p.primary_pos || 'C', isG = pos === 'G';
-        return '<tr data-pl="' + x.user_id + '"><td><input type="checkbox" data-on' + (was ? ' checked' : '') + ' aria-label="Played: ' + esc(p.gamertag || '') + '"></td><td class="l">' + esc(p.gamertag || 'Player') + (x.status === 'camp' ? ' <small>TC</small>' : '') + '</td>' +
+        return '<tr data-pl="' + x.user_id + '"><td><input type="checkbox" data-on' + (was ? ' checked' : '') + ' aria-label="Played: ' + esc(p.gamertag || '') + '"></td><td class="l">' + esc(window.UHLLive.displayName(p,p.user_id||p.id,false)) + (x.status === 'camp' ? ' <small>TC</small>' : '') + '</td>' +
           '<td><select data-pos aria-label="Position">' + POS.map(function (o) { return '<option' + (o === pos ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></td>' +
           ['g', 'a', 'pm', 'sog', 'hits', 'pim'].map(function (k) { return '<td>' + num(x.user_id, k, false) + '</td>'; }).join('') + '<td>' + num(x.user_id, 'sa', !isG) + '</td><td>' + num(x.user_id, 'ga', !isG) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
@@ -595,7 +595,7 @@
   function slotGrid(lines, mineId) {
     var by = {}; (lines || []).forEach(function (l) { by[l.pos] = l; });
     return '<div class="lu-grid">' + SLOTS.map(function (p) { var l = by[p], pr = l ? (l.profiles || {}) : null;
-      return '<div class="lu-slot' + (l ? ' on' : '') + (l && l.user_id === mineId ? ' me' : '') + '"><b>' + p + '</b>' + (l ? '<a class="lg-who" href="' + (LG() ? LG().playerHref(l.user_id) : '#') + '"><span>' + esc(pr.gamertag || 'Player') + '</span></a>' : '<span class="lu-open">Open</span>') + '</div>'; }).join('') + '</div>';
+      return '<div class="lu-slot' + (l ? ' on' : '') + (l && l.user_id === mineId ? ' me' : '') + '"><b>' + p + '</b>' + (l ? '<a class="lg-who" href="' + (LG() ? LG().playerHref(l.user_id) : '#') + '"><span>' + esc(window.UHLLive.displayName(pr,pr.user_id||pr.id,false)) + '</span></a>' : '<span class="lu-open">Open</span>') + '</div>'; }).join('') + '</div>';
   }
   function dateBox(d) { var o = { timeZone: zone() }; return '<span class="lu-date"><small>' + new Date(d).toLocaleDateString(undefined, Object.assign({ weekday: 'short' }, o)).toUpperCase() + '</small><b>' + new Date(d).toLocaleDateString(undefined, Object.assign({ day: 'numeric' }, o)) + '</b><small>' + new Date(d).toLocaleDateString(undefined, Object.assign({ month: 'short' }, o)).toUpperCase() + '</small></span>'; }
   var LU = { msg: '', err: '' };
@@ -623,7 +623,7 @@
       var oth = Array.from(new Set(games.map(function (g) { return g.home_id === g._tid ? g.away_id : g.home_id; })));
       var res = await Promise.all([
         sb.from('game_availability').select('*').eq('user_id', U.user.id).in('game_id', ids),
-        sb.from('game_lineups').select('*, profiles!game_lineups_user_id_fkey(gamertag)').in('game_id', ids).in('team_id',mine.map(function(x){return x.team_id;})),
+        sb.from('game_lineups').select('*, profiles!game_lineups_user_id_fkey(id, gamertag, discord_name)').in('game_id', ids).in('team_id',mine.map(function(x){return x.team_id;})),
         sb.from('teams').select('id, name, abbr').in('id', oth)
       ]);
       (res[0].data || []).forEach(function (a) { avail[a.game_id] = a; });
@@ -684,7 +684,7 @@
         var rank = function (x) { return x.suspended ? 4 : x.positions.indexOf(pp) >= 0 ? 0 : !x.answered ? (x.primary_pos === pp ? 1 : 2) : x.positions.length ? 2 : 3; };
         return '<option value="">Open</option>' + av.slice().sort(function (a, b) { return rank(a) - rank(b) || (a.gamertag || '').localeCompare(b.gamertag || ''); }).map(function (x) {
           var note = x.suspended ? ' · ' + x.suspended : x.positions.indexOf(pp) >= 0 ? ' · available' : !x.answered ? ' · not submitted (manual)' : x.positions.length ? ' · prefers ' + x.positions.join('/') : ' · unavailable (override)';
-          return '<option value="' + x.user_id + '"' + (cur[pp] === x.user_id ? ' selected' : '') + (x.suspended ? ' disabled' : '') + '>' + esc((x.gamertag || 'Player') + ' (' + (x.primary_pos || '?') + ')' + note) + '</option>'; }).join('');
+          return '<option value="' + x.user_id + '"' + (cur[pp] === x.user_id ? ' selected' : '') + (x.suspended ? ' disabled' : '') + '>' + esc((window.UHLLive.displayName(x,x.user_id||x.id,false)) + ' (' + (x.primary_pos || '?') + ')' + note) + '</option>'; }).join('');
       };
       return '<section class="ua-card lu-card"><div class="lu-head">' + dateBox(g.starts_at) + '<span class="lu-opp"><span class="lu-vs">' + (home ? 'vs' : 'at') + '</span>' + logo(opp.name, 30) + '<b>' + esc(opp.name || '') + '</b><small>' + esc(timeLabel(g.starts_at)) + '</small></span><span class="lu-count"><span class="ua-badge">' + nIn + ' IN</span><span class="ua-badge off">' + nOut + ' OUT</span><span class="ua-badge off">' + nQ + ' NO ANSWER</span></span></div>' +
         '<div class="lu-set" data-lset="' + g.id + '">' + SLOTS.map(function (pp) { return '<label class="lu-sel"><b>' + pp + '</b><select data-lslot="' + pp + '"' + (started ? ' disabled' : '') + ' aria-label="' + pp + '">' + opts(pp) + '</select></label>'; }).join('') + '</div>' +
@@ -698,7 +698,7 @@
       var m = host.querySelector('[data-lmsg="' + gid + '"]');
       if (dup) { m.textContent = dup; return; }
       var unavailable=(ML.av[gid]||[]).filter(function(x){return seen[x.user_id]&&x.answered&&!x.positions.length;});
-      if(unavailable.length&&!window.confirm('The following players marked themselves unavailable: '+unavailable.map(function(x){return x.gamertag||'Player';}).join(', ')+'. Save this lineup anyway?'))return;
+      if(unavailable.length&&!window.confirm('The following players marked themselves unavailable: '+unavailable.map(function(x){return window.UHLLive.displayName(x,x.user_id||x.id,false);}).join(', ')+'. Save this lineup anyway?'))return;
       b.disabled = true; b.textContent = 'Saving...';
       var r = await sb.rpc('set_lineup', { gid: gid, tid: M.team, slots: slots });
       if (r.error) { b.disabled = false; b.textContent = 'Save lineup'; m.textContent = r.error.message; return; }

@@ -13,14 +13,14 @@
   var logo = function (name, px) { return window.UHLLogo ? '<span class="ss-logo" aria-hidden="true">' + window.UHLLogo(name, px || 28) + '</span>' : ''; };
   var season = function () { return (U.staff.seasons || []).filter(function (s) { return s.id === U.staff.season; })[0] || {}; };
   var flash = function (o) { var h = (o.msg ? '<div class="ua-note">' + esc(o.msg) + '</div>' : '') + (o.err ? '<div class="ua-note bad">' + esc(o.err) + '</div>' : ''); o.msg = o.err = ''; return h; };
-  var person = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
+  var person = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(window.UHLLive.displayName(p,p.id,true)) + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
   var posText = function (p) { return (p.primary_pos || '?') + ((p.secondary_pos || []).length ? ' <small>+ ' + esc(p.secondary_pos.join(' ')) + '</small>' : ''); };
 
   async function loadRosters() {
     var sid = U.staff.season;
     var t = await sb.from('teams').select('id, name, abbr, conference, division').eq('season_id', sid).order('name');
     R.teams = t.data || [];
-    var s = await sb.from('roster_spots').select('*, profiles(gamertag, discord_name, avatar_url, primary_pos, secondary_pos, platform)').eq('season_id', sid);
+    var s = await sb.from('roster_spots').select('*, profiles(id, gamertag, discord_name, avatar_url, primary_pos, secondary_pos, platform, discord_id)').eq('season_id', sid);
     R.spots = s.data || [];
     R.testPool = [];
     if (season().is_test) {
@@ -36,7 +36,7 @@
 
   function sortPlayerProfiles(a,b,mode) {
     var order=['C','LW','RW','LD','RD','G'];
-    var na=(a.gamertag||a.discord_name||'').trim(), nb=(b.gamertag||b.discord_name||'').trim();
+    var na=(window.UHLLive.displayName(a,a.id,true)).trim(), nb=(window.UHLLive.displayName(b,b.id,true)).trim();
     var name=(na?0:1)-(nb?0:1) || (mode==='za'?-1:1)*na.localeCompare(nb,undefined,{sensitivity:'base',numeric:true});
     if(mode==='pos'){var ap=order.indexOf(a.primary_pos),bp=order.indexOf(b.primary_pos);return (ap<0?99:ap)-(bp<0?99:bp)||name;}
     return name;
@@ -124,7 +124,7 @@
   async function searchPlayers(v) {
     v = v.trim().replace(/[%,()]/g, '');
     if (v.length < 2) return [];
-    var r = await sb.from('profiles').select('id, gamertag, discord_name, avatar_url, primary_pos, secondary_pos, platform').or('gamertag.ilike.%' + v + '%,discord_name.ilike.%' + v + '%,discord_id.eq.' + v.replace(/\D/g, '0')).limit(12);
+    var r = await sb.from('profiles').select('id, gamertag, discord_name, discord_id, avatar_url, primary_pos, secondary_pos, platform').or('gamertag.ilike.%' + v + '%,discord_name.ilike.%' + v + '%,discord_id.eq.' + v.replace(/\D/g, '0')).limit(12);
     return r.data || [];
   }
   async function loadDetail(id) {
@@ -147,7 +147,7 @@
     if (d && d.p) {
       var p = d.p, cur = d.signups.filter(function (s) { return s.season_id === U.staff.season; })[0], spot = d.spots.filter(function (s) { return s.season_id === U.staff.season; })[0];
       var canBan = ['lead', 'founder', 'commish'].indexOf(U.role) >= 0;
-      h += '<section class="ua-card"><div class="ss-thead">' + (p.avatar_url ? '<img class="pm-av" src="' + esc(p.avatar_url) + '" alt="">' : '') + '<span><h2>' + esc(p.gamertag || p.discord_name) + '</h2><small>' + esc(p.discord_name || '') + ' · Discord ID ' + esc(p.discord_id || '?') + (p.discord_created ? ' · Discord ' + U.age(p.discord_created) + ' old' : '') + ' · joined ' + new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + '</small></span>' + (d.role ? '<span class="ua-badge">' + esc((U.ROLE_NAME[d.role] || d.role).toUpperCase()) + '</span>' : '') + (d.ban ? '<span class="ua-badge off">BANNED</span>' : '') + '</div>' +
+      h += '<section class="ua-card"><div class="ss-thead">' + (p.avatar_url ? '<img class="pm-av" src="' + esc(p.avatar_url) + '" alt="">' : '') + '<span><h2>' + esc(window.UHLLive.displayName(p,p.id,true)) + '</h2><small>' + esc(p.discord_name || '') + ' · Discord ID ' + esc(p.discord_id || '?') + (p.discord_created ? ' · Discord ' + U.age(p.discord_created) + ' old' : '') + ' · joined ' + new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + '</small></span>' + (d.role ? '<span class="ua-badge">' + esc((U.ROLE_NAME[d.role] || d.role).toUpperCase()) + '</span>' : '') + (d.ban ? '<span class="ua-badge off">BANNED</span>' : '') + '</div>' +
         '<form id="pm-form" novalidate class="ua-appform"><div class="ua-grid3">' +
         '<div class="ua-field"><label>Gamertag</label><input type="text" data-p="gamertag" value="' + esc(p.gamertag || '') + '"></div>' +
         '<div class="ua-field"><label>Platform</label><select data-p="platform"><option value="">Not set</option><option value="xbox"' + (p.platform === 'xbox' ? ' selected' : '') + '>Xbox</option><option value="playstation"' + (p.platform === 'playstation' ? ' selected' : '') + '>PlayStation</option></select></div>' +

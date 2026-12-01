@@ -182,7 +182,7 @@
     }
     var C = await liveCareer(id), CH = careerHtml(C);
     var mine = U.user && U.user.id === id;
-    var name = p.gamertag || p.discord_name || 'Player';
+    var name = window.UHLLive.displayName(p,p.id,false);
     document.title = name + ' · UHL';
     var pos = p.primary_pos ? p.primary_pos + ((p.secondary_pos || []).length ? ' · also ' + p.secondary_pos.join(', ') : '') : 'Position not set';
     var plat = p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PlayStation' : '';

@@ -10,7 +10,7 @@
   var logo = function (name, px) { return window.UHLLogo ? '<span class="ss-logo" aria-hidden="true">' + window.UHLLogo(name, px || 24) + '</span>' : ''; };
   var when = function (d) { return window.UHLTime ? window.UHLTime.when(d) : new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
   var isStaff = function () { return ['lead', 'founder', 'commish', 'staff'].indexOf(U.role) >= 0; };
-  var who = function (p, uid) { p = p || {}; var href = window.UHLPlayerHref ? window.UHLPlayerHref(uid) : 'profile.html#' + uid; return '<a class="lg-who" href="' + href + '">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i>' + esc((p.gamertag || '?').slice(0, 2).toUpperCase()) + '</i>') + '<span>' + esc(p.gamertag || p.discord_name || 'Player') + '</span></a>'; };
+  var who = function (p, uid) { p = p || {}; var href = window.UHLPlayerHref ? window.UHLPlayerHref(uid) : 'profile.html#' + uid; return '<a class="lg-who" href="' + href + '">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i>' + esc((p.gamertag || '?').slice(0, 2).toUpperCase()) + '</i>') + '<span>' + esc(window.UHLLive.displayName(p,p.id,false)) + '</span></a>'; };
   function sure(b, label) { if (b.dataset.sure === '1') return true; b.dataset.sure = '1'; b.textContent = label || 'Tap again to confirm'; return false; }
 
   var M = { mine: [], teams: [], by: {}, team: null, season: null, tab: 'roster', msg: '', err: '', poll: null,
@@ -53,7 +53,7 @@
     var sid = M.season.id, tid = M.team;
     if (ext(M.tab)) { await ext(M.tab).load(M, ctx); return; }
     if (M.tab === 'roster' || M.tab === 'trades') {
-      var r = await sb.from('roster_spots').select('id, team_id, user_id, status, contract_amount, contract_seasons, acquired, profiles(gamertag, avatar_url, primary_pos, secondary_pos, platform, jersey)').eq('team_id', tid);
+      var r = await sb.from('roster_spots').select('id, team_id, user_id, status, contract_amount, contract_seasons, acquired, profiles(id, gamertag, avatar_url, primary_pos, secondary_pos, platform, jersey, discord_name)').eq('team_id', tid);
       M.roster = r.data || [];
       if (window.UHLLoadCareers) await window.UHLLoadCareers(M.roster.map(function (x) { return x.user_id; }));
     }
@@ -61,36 +61,36 @@
     if (M.tab === 'draft' || M.tab === 'trades') {
       var d = await sb.from('drafts').select('*').eq('season_id', sid).order('id', { ascending: false }).limit(1);
       M.draft = (d.data || [])[0] || null; M.picks = [];
-      if (M.draft) { var p = await sb.from('draft_picks').select('*, profiles!draft_picks_user_id_fkey(gamertag, primary_pos)').eq('draft_id', M.draft.id).order('overall'); M.picks = p.data || []; }
+      if (M.draft) { var p = await sb.from('draft_picks').select('*, profiles!draft_picks_user_id_fkey(id, gamertag, primary_pos, discord_name)').eq('draft_id', M.draft.id).order('overall'); M.picks = p.data || []; }
       if (M.tab === 'draft' && M.draft && M.draft.status !== 'done') { var pl = await sb.rpc('draft_pool', { did: M.draft.id }); M.pool = pl.data || []; }
     }
     if (M.tab === 'bids') {
       var w = await sb.from('bid_windows').select('*').eq('season_id', sid).order('id', { ascending: false }).limit(1);
       M.win = (w.data || [])[0] || null; M.bids = []; M.bpool = [];
       if (M.win) {
-        var b = await sb.from('bids').select('*, profiles!bids_user_id_fkey(gamertag, avatar_url, primary_pos)').eq('window_id', M.win.id).eq('team_id', tid).order('amount', { ascending: false }); M.bids = b.data || [];
+        var b = await sb.from('bids').select('*, profiles!bids_user_id_fkey(id, gamertag, avatar_url, primary_pos, discord_name)').eq('window_id', M.win.id).eq('team_id', tid).order('amount', { ascending: false }); M.bids = b.data || [];
         if (M.win.status === 'open') { var bp = await sb.rpc('bid_pool', { wid: M.win.id }); M.bpool = bp.data || []; }
       }
       var r2 = await sb.from('roster_spots').select('status, contract_amount').eq('team_id', tid); M.roster = r2.data || [];
     }
     if (M.tab === 'waivers') {
-      var wv = await sb.from('waivers').select('*, profiles(gamertag, avatar_url, primary_pos, platform)').eq('season_id', sid).order('placed_at', { ascending: false }).limit(40);
+      var wv = await sb.from('waivers').select('*, profiles(id, gamertag, avatar_url, primary_pos, platform, discord_name)').eq('season_id', sid).order('placed_at', { ascending: false }).limit(40);
       M.waivers = wv.data || [];
       var wc = await sb.from('waiver_claims').select('waiver_id, team_id').eq('team_id', tid); M.claims = {}; (wc.data || []).forEach(function (c) { M.claims[c.waiver_id] = 1; });
       var wo = await sb.rpc('waiver_order', { sid: sid }); M.worder = wo.data || [];
     }
     if (M.tab === 'mgmt') {
-      var ms = await sb.from('team_staff').select('id, user_id, role, added_at, profiles(gamertag, avatar_url, discord_name)').eq('team_id', tid); M.staffRows = ms.data || [];
-      var of = await sb.from('offers').select('*, profiles!offers_user_id_fkey(gamertag, avatar_url)').eq('team_id', tid).order('created_at', { ascending: false }).limit(20); M.offers = of.data || [];
+      var ms = await sb.from('team_staff').select('id, user_id, role, added_at, profiles(id, gamertag, avatar_url, discord_name)').eq('team_id', tid); M.staffRows = ms.data || [];
+      var of = await sb.from('offers').select('*, profiles!offers_user_id_fkey(id, gamertag, avatar_url, discord_name)').eq('team_id', tid).order('created_at', { ascending: false }).limit(20); M.offers = of.data || [];
       var tt = await sb.from('teams').select('ea_club_name, ea_club_id').eq('id', tid).maybeSingle(); M.ea = tt.data || {};
     }
     if (M.tab === 'trades') {
       var tr = await sb.from('trades').select('*').eq('season_id', sid).or('from_team.eq.' + tid + ',to_team.eq.' + tid).order('created_at', { ascending: false }).limit(40);
       M.trades = tr.data || []; M.items = [];
       var ids = M.trades.map(function (x) { return x.id; });
-      if (ids.length) { var it = await sb.from('trade_items').select('*, profiles(gamertag, primary_pos), draft_picks(round, pick, overall)').in('trade_id', ids); M.items = it.data || []; }
+      if (ids.length) { var it = await sb.from('trade_items').select('*, profiles(id, gamertag, primary_pos, discord_name), draft_picks(round, pick, overall)').in('trade_id', ids); M.items = it.data || []; }
       M.rosterB = [];
-      if (M.other) { var rb = await sb.from('roster_spots').select('user_id, status, contract_amount, profiles(gamertag, primary_pos)').eq('team_id', M.other); M.rosterB = rb.data || []; }
+      if (M.other) { var rb = await sb.from('roster_spots').select('user_id, status, contract_amount, profiles(id, gamertag, primary_pos, discord_name)').eq('team_id', M.other); M.rosterB = rb.data || []; }
     }
   }
 
@@ -107,7 +107,7 @@
         return '<tr><td>' + who(p, x.user_id) + '</td><td><b class="ua-pos">' + esc(p.primary_pos || '?') + '</b></td><td>' + (x.status === 'active' ? '<span class="ua-badge">ACTIVE</span>' : '<span class="ua-badge off">' + (x.status === 'ir' ? 'IR' : x.status === 'waivers' ? 'ON WAIVERS' : 'CAMP') + '</span>') + '</td><td>' + (x.contract_amount != null ? short(x.contract_amount) + ' <small>' + x.contract_seasons + 'y</small>' : '<small>None</small>') + '</td>' +
           '<td>' + (q ? '<span class="ua-fine">' + esc(RK[q.kind]) + ' requested</span> <button class="ua-btn ghost small" type="button" data-rcancel="' + q.id + '">Cancel</button>' : (x.status === 'waivers' ? '<span class="ua-fine">On waivers until staff process it</span>' : '<span class="mg-req"><select data-rkind="' + x.user_id + '" aria-label="Request for ' + esc(p.gamertag || '') + '"><option value="">Request…</option>' + (x.status === 'camp' ? '<option value="release">Release to free agency</option><option value="activate">Activate</option>' : '<option value="camp">Send to training camp' + (M.season.settings && M.season.settings.waivers === false ? '' : ' (through waivers)') + '</option>' + (x.status !== 'ir' ? '<option value="ir">Injured reserve</option>' : '<option value="activate">Activate</option>')) + '<option value="other">Other</option></select><input type="text" data-rnote="' + x.user_id + '" placeholder="Note" hidden><button class="ua-btn small" type="button" data-rsend="' + x.user_id + '" hidden>Send</button></span>')) + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="ua-sub" style="margin:0">No players yet. They arrive through the draft, bidding and trades.</p>') + '</section>' +
-      (M.reqs.length ? '<section class="ua-card"><h2>Your requests</h2>' + M.reqs.slice(0, 12).map(function (q) { var pl = M.roster.filter(function (x) { return x.user_id === q.user_id; })[0]; return '<div class="ss-log"><span>' + esc(RK[q.kind]) + ' · ' + esc(pl ? (pl.profiles || {}).gamertag : 'Player') + ' · <b>' + q.status + '</b>' + (q.review_note ? ' · ' + esc(q.review_note) : '') + '</span><small>' + when(q.created_at) + '</small></div>'; }).join('') + '</section>' : '');
+      (M.reqs.length ? '<section class="ua-card"><h2>Your requests</h2>' + M.reqs.slice(0, 12).map(function (q) { var pl = M.roster.filter(function (x) { return x.user_id === q.user_id; })[0]; return '<div class="ss-log"><span>' + esc(RK[q.kind]) + ' · ' + esc(window.UHLLive.displayName(pl&&pl.profiles,q.user_id,false)) + ' · <b>' + q.status + '</b>' + (q.review_note ? ' · ' + esc(q.review_note) : '') + '</span><small>' + when(q.created_at) + '</small></div>'; }).join('') + '</section>' : '');
   }
   function draftView() {
     var d = M.draft;
@@ -119,7 +119,7 @@
     var html = '<section class="ua-card dc-live"><div class="ua-status"><h2>' + esc(d.name) + '</h2><span class="ua-badge' + (d.status === 'live' ? '' : ' off') + '">' + d.status.toUpperCase() + '</span><a class="ua-link" href="draft.html" style="margin-left:auto">Full draft board</a></div>' +
       (onClock ? '<div class="dc-clock mine">' + logo(M.by[M.team].name, 44) + '<span><span class="ua-lbl">YOU\'RE ON THE CLOCK</span><strong>Pick ' + cur.overall + ' overall</strong><small>Round ' + cur.round + ', pick ' + cur.pick + '. Choose a player below.</small></span></div>'
         : cur && d.status !== 'done' ? '<div class="dc-clock">' + logo((M.by[cur.team_id] || {}).name, 36) + '<span><span class="ua-lbl">ON THE CLOCK</span><strong>' + esc((M.by[cur.team_id] || {}).name || '') + '</strong><small>Pick ' + cur.overall + (upNext ? '. Your next pick is ' + upNext.overall + ' overall (' + (upNext.overall - cur.overall) + ' away).' : '. You have no picks left.') + '</small></span></div>' : '') +
-      '<div class="mg-picks">' + (mine.length ? mine.map(function (p) { return '<span class="mg-pick' + (p.user_id ? ' done' : '') + (cur && p.overall === cur.overall ? ' now' : '') + '"><b>' + p.overall + '</b><small>R' + p.round + (p.original_team_id !== p.team_id ? ' · via ' + esc((M.by[p.original_team_id] || {}).abbr || '') : '') + '</small>' + (p.profiles ? '<em>' + esc(p.profiles.gamertag) + '</em>' : '') + '</span>'; }).join('') : '<span class="ua-fine">You have no picks in this draft.</span>') + '</div></section>';
+      '<div class="mg-picks">' + (mine.length ? mine.map(function (p) { return '<span class="mg-pick' + (p.user_id ? ' done' : '') + (cur && p.overall === cur.overall ? ' now' : '') + '"><b>' + p.overall + '</b><small>R' + p.round + (p.original_team_id !== p.team_id ? ' · via ' + esc((M.by[p.original_team_id] || {}).abbr || '') : '') + '</small>' + (p.profiles ? '<em>' + esc(window.UHLLive.displayName(p.profiles,p.user_id,false)) + '</em>' : '') + '</span>'; }).join('') : '<span class="ua-fine">You have no picks in this draft.</span>') + '</div></section>';
     if (onClock || (isStaff() && cur && d.status !== 'done')) {
       var list = M.pool.filter(function (p) { return (!M.pos || p.primary_pos === M.pos || (p.secondary_pos || []).indexOf(M.pos) >= 0) && (!M.q || (p.gamertag || '').toLowerCase().indexOf(M.q.toLowerCase()) >= 0); });
       html += '<section class="ua-card"><h2>' + (onClock ? 'Make your pick' : 'Available players') + '</h2><div class="ua-filters"><input type="text" id="mg-q" placeholder="Search available players" value="' + esc(M.q) + '" aria-label="Search"><select id="mg-pos" aria-label="Position"><option value="">Any position</option>' + POS.map(function (x) { return '<option' + (M.pos === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
@@ -153,7 +153,7 @@
       '<section class="ua-card"><h2>On waivers now</h2>' + (open.length ? open.map(function (w) { var mine = M.claims[w.id], own = w.from_team === M.team;
         return '<div class="ua-hrow">' + who(w.profiles, w.user_id) + '<b class="ua-pos">' + esc((w.profiles || {}).primary_pos || '?') + '</b><span class="ds-what"><strong>From ' + esc((M.by[w.from_team] || {}).name || 'a team') + (w.contract_amount != null ? ' · ' + short(w.contract_amount) + ', ' + w.contract_seasons + 'y' : '') + '</strong><small>' + left(w.expires_at) + '</small></span>' +
           (own ? '<span class="ua-fine">Your release</span>' : mine ? '<span class="ua-badge">CLAIMED</span><button class="ua-btn ghost small" type="button" data-wun="' + w.id + '">Withdraw claim</button>' : (new Date(w.expires_at) > Date.now() ? '<button class="ua-btn small" type="button" data-wclaim="' + w.id + '">Claim</button>' : '')) + '</div>'; }).join('') : '<p class="ua-fine">Nobody is on waivers right now.</p>') + '</section>' +
-      (done.length ? '<section class="ua-card"><h2>Recently processed</h2>' + done.slice(0, 12).map(function (w) { return '<div class="ss-log"><span>' + esc((w.profiles || {}).gamertag || '') + ' · ' + (w.status === 'claimed' ? 'claimed by ' + esc((M.by[w.claimed_by] || {}).name || '') : w.status === 'cleared' ? 'cleared, to ' + esc((M.by[w.from_team] || {}).abbr || 'their') + ' training camp' : 'cancelled') + '</span><small>' + when(w.processed_at || w.placed_at) + '</small></div>'; }).join('') + '</section>' : '');
+      (done.length ? '<section class="ua-card"><h2>Recently processed</h2>' + done.slice(0, 12).map(function (w) { return '<div class="ss-log"><span>' + esc(window.UHLLive.displayName(w.profiles,w.user_id,false)) + ' · ' + (w.status === 'claimed' ? 'claimed by ' + esc((M.by[w.claimed_by] || {}).name || '') : w.status === 'cleared' ? 'cleared, to ' + esc((M.by[w.from_team] || {}).abbr || 'their') + ' training camp' : 'cancelled') + '</span><small>' + when(w.processed_at || w.placed_at) + '</small></div>'; }).join('') + '</section>' : '');
   }
   var ROLE_T = { owner: 'Owner', gm: 'General Manager', agm: 'Assistant GM' };
   function mgmtView() {
@@ -167,7 +167,7 @@
         '<div class="ua-field"><div class="ss-add"><input type="text" id="mg-oq" placeholder="Search gamertag or Discord name" autocomplete="off" value="' + esc(M.oq || '') + '"><select id="mg-orole">' + (isLeadRole() ? '<option value="owner">Owner</option>' : '') + '<option value="gm" selected>GM</option><option value="agm">AGM</option></select></div><input type="text" id="mg-onote" maxlength="500" placeholder="Note with the offer (optional)" style="margin-top:8px"></div>' +
         '<div id="mg-ores">' + (M.ores || []).map(function (p) { return '<div class="ua-hrow">' + who(p, p.id) + '<span class="ua-fine">' + esc(p.discord_name || '') + '</span><button class="ua-btn small" type="button" data-osend="' + p.id + '" style="margin-left:auto">Send offer</button></div>'; }).join('') + '</div>' +
         (pend.length ? '<span class="ua-lbl" style="margin-top:6px">WAITING ON THEM</span>' + pend.map(function (o) { return '<div class="ua-hrow">' + who(o.profiles, o.user_id) + '<span class="ua-fine">' + esc(ROLE_T[o.role]) + ' · sent ' + when(o.created_at) + '</span><button class="ua-btn ghost small" type="button" data-owd="' + o.id + '" style="margin-left:auto">Withdraw</button></div>'; }).join('') : '') +
-        (past.length ? '<span class="ua-lbl" style="margin-top:6px">PAST OFFERS</span>' + past.slice(0, 8).map(function (o) { return '<div class="ss-log"><span>' + esc((o.profiles || {}).gamertag || '') + ' · ' + esc(ROLE_T[o.role]) + ' · ' + o.status + '</span><small>' + when(o.responded_at || o.created_at) + '</small></div>'; }).join('') : '') + '</section>';
+        (past.length ? '<span class="ua-lbl" style="margin-top:6px">PAST OFFERS</span>' + past.slice(0, 8).map(function (o) { return '<div class="ss-log"><span>' + esc(window.UHLLive.displayName(o.profiles,o.user_id,false)) + ' · ' + esc(ROLE_T[o.role]) + ' · ' + o.status + '</span><small>' + when(o.responded_at || o.created_at) + '</small></div>'; }).join('') : '') + '</section>';
     }
     if (canEa) html += '<section class="ua-card"><h2>EA club</h2><p class="ua-sub" style="margin-top:-10px">Exactly as your club shows in EA NHL. Stats imports use this to match your games.</p><div class="ua-grid"><div class="ua-field"><label for="mg-ea">EA club name</label><input type="text" id="mg-ea" value="' + esc(M.ea.ea_club_name || '') + '"></div><div class="ua-field"><label for="mg-eaid">EA club ID (optional)</label><input type="text" id="mg-eaid" value="' + esc(M.ea.ea_club_id || '') + '"></div></div><div class="ua-actions"><button class="ua-btn" type="button" id="mg-easave">Save EA club</button></div></section>';
     html += '<section class="ua-card"><h2>Need something else?</h2><p class="ua-sub" style="margin:0">Anything staff need to handle, like a dispute, a cap question or a special request, goes through <a class="ua-link" href="support.html">Help and tickets</a>.</p></section>';
@@ -176,7 +176,7 @@
   var TSTAT = { proposed: 'Waiting on them', accepted: 'Waiting on staff', completed: 'Completed', declined: 'Declined', cancelled: 'Cancelled', vetoed: 'Not approved' };
   function tradeCard(tr) {
     var side = function (tid) { var its = M.items.filter(function (i) { return i.trade_id === tr.id && i.from_team === tid; });
-      return '<div class="tr-side"><span class="tr-h">' + logo((M.by[tid] || {}).name, 18) + esc((M.by[tid] || {}).abbr || '') + ' send</span>' + (its.length ? its.map(function (i) { return '<span class="tr-it">' + (i.user_id ? esc((i.profiles || {}).gamertag || 'Player') + ' <small>' + esc((i.profiles || {}).primary_pos || '') + '</small>' : 'Round ' + (i.draft_picks || {}).round + ' pick <small>' + (i.draft_picks || {}).overall + ' overall</small>') + '</span>'; }).join('') : '<span class="ua-fine">Nothing</span>') + '</div>'; };
+      return '<div class="tr-side"><span class="tr-h">' + logo((M.by[tid] || {}).name, 18) + esc((M.by[tid] || {}).abbr || '') + ' send</span>' + (its.length ? its.map(function (i) { return '<span class="tr-it">' + (i.user_id ? esc(window.UHLLive.displayName(i.profiles,i.user_id,false)) + ' <small>' + esc((i.profiles || {}).primary_pos || '') + '</small>' : 'Round ' + (i.draft_picks || {}).round + ' pick <small>' + (i.draft_picks || {}).overall + ' overall</small>') + '</span>'; }).join('') : '<span class="ua-fine">Nothing</span>') + '</div>'; };
     var incoming = tr.to_team === M.team && tr.status === 'proposed', outgoing = tr.from_team === M.team && (tr.status === 'proposed' || tr.status === 'accepted');
     return '<div class="tr-card mg-tr"><div class="ua-status"><strong>' + (tr.from_team === M.team ? 'To ' + esc((M.by[tr.to_team] || {}).name || '') : 'From ' + esc((M.by[tr.from_team] || {}).name || '')) + '</strong><span class="ua-badge' + (tr.status === 'completed' ? '' : ' off') + '">' + esc((TSTAT[tr.status] || tr.status).toUpperCase()) + '</span><span class="ua-fine" style="margin-left:auto">' + when(tr.created_at) + '</span></div>' +
       '<div class="tr-sides">' + side(tr.from_team) + '<span class="tr-x" aria-hidden="true">⇄</span>' + side(tr.to_team) + '</div>' + (tr.note ? '<p class="ua-fine" style="margin:0">“' + esc(tr.note) + '”</p>' : '') + (tr.review_note ? '<p class="ua-fine" style="margin:0">Staff: ' + esc(tr.review_note) + '</p>' : '') +
@@ -193,8 +193,8 @@
     if (inc.length) html += '<section class="ua-card"><h2>Offers for you</h2>' + inc.map(tradeCard).join('') + '</section>';
     html += '<section class="ua-card"><h2>Propose a trade</h2>' +
       '<div class="ua-field"><label for="mg-other">Trade with</label><select id="mg-other"><option value="">Pick a team</option>' + others.map(function (t) { return '<option value="' + t.id + '"' + (M.other === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' +
-      (M.other ? '<div class="mg-build"><div><span class="ua-lbl">YOU SEND</span>' + M.roster.map(function (x) { return chk('give', 'p:' + x.user_id, esc((x.profiles || {}).gamertag || ''), esc((x.profiles || {}).primary_pos || '') + (x.contract_amount != null ? ' · ' + short(x.contract_amount) : '')); }).join('') + (picksOk ? openPicks(M.team).map(function (p) { return chk('give', 'k:' + p.id, 'Round ' + p.round + ' pick', p.overall + ' overall'); }).join('') : '') + '</div>' +
-        '<div><span class="ua-lbl">YOU GET</span>' + M.rosterB.map(function (x) { return chk('get', 'p:' + x.user_id, esc((x.profiles || {}).gamertag || ''), esc((x.profiles || {}).primary_pos || '') + (x.contract_amount != null ? ' · ' + short(x.contract_amount) : '')); }).join('') + (picksOk ? openPicks(M.other).map(function (p) { return chk('get', 'k:' + p.id, 'Round ' + p.round + ' pick', p.overall + ' overall'); }).join('') : '') + '</div></div>' +
+      (M.other ? '<div class="mg-build"><div><span class="ua-lbl">YOU SEND</span>' + M.roster.map(function (x) { return chk('give', 'p:' + x.user_id, esc(window.UHLLive.displayName(x.profiles,x.user_id,false)), esc((x.profiles || {}).primary_pos || '') + (x.contract_amount != null ? ' · ' + short(x.contract_amount) : '')); }).join('') + (picksOk ? openPicks(M.team).map(function (p) { return chk('give', 'k:' + p.id, 'Round ' + p.round + ' pick', p.overall + ' overall'); }).join('') : '') + '</div>' +
+        '<div><span class="ua-lbl">YOU GET</span>' + M.rosterB.map(function (x) { return chk('get', 'p:' + x.user_id, esc(window.UHLLive.displayName(x.profiles,x.user_id,false)), esc((x.profiles || {}).primary_pos || '') + (x.contract_amount != null ? ' · ' + short(x.contract_amount) : '')); }).join('') + (picksOk ? openPicks(M.other).map(function (p) { return chk('get', 'k:' + p.id, 'Round ' + p.round + ' pick', p.overall + ' overall'); }).join('') : '') + '</div></div>' +
         '<div class="ua-field"><label for="mg-tnote">Message (optional)</label><input type="text" id="mg-tnote" maxlength="500" placeholder="Anything they should know"></div><div class="ua-actions"><button class="ua-btn" type="button" id="mg-propose">Send trade offer</button></div><p class="ua-fine" style="margin:0">' + (M.season.settings && M.season.settings.approve === false ? 'Trades go through as soon as they accept.' : 'Once they accept, staff review it before anything moves.') + '</p>' : '') + '</section>';
     var rest = M.trades.filter(function (t) { return !(t.to_team === M.team && t.status === 'proposed'); });
     if (rest.length) html += '<section class="ua-card"><h2>Your trades</h2>' + rest.map(tradeCard).join('') + '</section>';
