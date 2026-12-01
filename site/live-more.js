@@ -7,7 +7,7 @@
   var LEAD = ['lead', 'founder', 'commish'], SUPPORT = ['lead', 'founder', 'commish', 'staff'], POSTERS = ['lead', 'founder', 'commish', 'media'], ALL = ['lead', 'founder', 'commish', 'staff', 'media'];
   var day = function (d) { return new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
   var when = function (d) { return window.UHLTime ? window.UHLTime.when(d) : new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
-  var who = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
+  var who = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(U.displayName(p,p.id,!!U.role)) + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
   var paras = function (s) { return esc(s || '').split(/\n{2,}/).map(function (x) { return '<p>' + x.replace(/\n/g, '<br>') + '</p>'; }).join(''); };
   var linkify = function (u) { return /^https?:\/\//i.test(u || '') ? u : ''; };
   var host = function () { return U.appHost(); };
@@ -144,7 +144,7 @@
     sup.list = t.data || [];
   }
   async function loadThread(id) {
-    var m = await sb.from('ticket_messages').select('*, profiles!ticket_messages_author_fkey(gamertag, discord_name, avatar_url)').eq('ticket_id', id).order('created_at');
+    var m = await sb.from('ticket_messages').select('*, profiles!ticket_messages_author_fkey(id, gamertag, discord_name, avatar_url)').eq('ticket_id', id).order('created_at');
     await loadTicketRefs(id);
     return m.data || [];
   }
@@ -153,7 +153,7 @@
     var label = staffView ? st[0] : (t.status === 'waiting' ? 'STAFF REPLIED' : t.status === 'open' ? 'WAITING FOR STAFF' : 'CLOSED');
     return '<div class="ua-status"><h2>' + esc(t.subject) + '</h2><span class="ua-badge' + st[1] + '">' + label + '</span></div><p class="ua-fine" style="margin:0">#' + t.id + ' · ' + esc(catName(t.category)) + ' · opened ' + when(t.created_at) + '</p>' +
       ticketRefs(t) + '<div class="ua-thread">' + msgs.map(function (m) { var p = m.profiles || {};
-        return '<div class="ua-msg' + (m.from_staff ? ' staff' : '') + '"><div class="ua-msgh"><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong>' + (m.from_staff ? '<span class="ua-badge">STAFF</span>' : '') + '<small>' + when(m.created_at) + '</small></div>' + paras(m.body) + '</div>'; }).join('') + '</div>' +
+        return '<div class="ua-msg' + (m.from_staff ? ' staff' : '') + '"><div class="ua-msgh"><strong>' + esc(U.displayName(p,m.author,false)) + '</strong>' + (m.from_staff ? '<span class="ua-badge">STAFF</span>' : '') + '<small>' + when(m.created_at) + '</small></div>' + paras(m.body) + '</div>'; }).join('') + '</div>' +
       '<div class="ua-field"><label for="ua-reply">' + (t.status === 'closed' ? 'Reply to reopen this ticket' : 'Reply') + '</label><textarea id="ua-reply" maxlength="4000"></textarea></div><div id="ua-tmsg"></div>' +
       '<div class="ua-actions"><button class="ua-btn" type="button" id="ua-send">Send reply</button>' + (t.status !== 'closed' ? '<button class="ua-btn ghost" type="button" id="ua-close">' + (staffView ? 'Close ticket' : 'Close, it\'s sorted') + '</button>' : '') + '</div>';
   }
@@ -180,7 +180,7 @@
         var head = '<button type="button" class="tk-head" data-t="' + t.id + '" aria-expanded="' + isOpen + '"><span><small>#' + t.id + ' · ' + esc(catName(t.category)) + ' · ' + day(t.created_at) + '</small><strong>' + esc(t.subject) + '</strong></span><span class="tk-chip ' + st[1] + '">' + st[0] + '</span></button>';
         if (!isOpen) return '<div class="tk-item">' + head + '</div>';
         return '<div class="tk-item open">' + head + '<div class="tk-thread">' + ticketRefs(t) + sup.msgs.map(function (m) { var mine = m.author === U.user.id, pr = m.profiles || {};
-          return '<div class="tk-msg' + (mine ? ' mine' : '') + '"><small>' + (mine ? 'You' : esc(pr.gamertag || pr.discord_name || 'Staff') + (m.from_staff ? ' (staff)' : '')) + ' · ' + when(m.created_at) + '</small>' + paras(m.body) + '</div>'; }).join('') +
+          return '<div class="tk-msg' + (mine ? ' mine' : '') + '"><small>' + (mine ? 'You' : esc(U.displayName(pr,m.author,false)) + (m.from_staff ? ' (staff)' : '')) + ' · ' + when(m.created_at) + '</small>' + paras(m.body) + '</div>'; }).join('') +
           '<div class="tk-reply"><input type="text" id="ua-reply" maxlength="4000" placeholder="' + (t.status === 'closed' ? 'Reply to reopen this ticket' : 'Reply to staff') + '" aria-label="Reply"><button class="ua-btn" type="button" id="ua-send">Reply</button></div><div id="ua-tmsg"></div>' +
           (t.status !== 'closed' ? '<button type="button" class="ua-link tk-done" id="ua-close">It\'s sorted, mark resolved</button>' : '') + '</div></div>';
       }).join('') : '<p class="ua-sub">No tickets yet. Open one any time you need staff.</p>') + '</section>';
@@ -250,7 +250,7 @@
   // ---- Applications ----
   var APP_LABEL = { new: 'New', reviewing: 'Reviewing', interview: 'Interview', accepted: 'Accepted', declined: 'Declined', withdrawn: 'Withdrawn' };
   async function loadApps() {
-    var a = await sb.from('applications').select('*, app_forms(name), profiles!applications_user_id_fkey(gamertag, discord_name, avatar_url, discord_created)').order('created_at', { ascending: false });
+    var a = await sb.from('applications').select('*, app_forms(name), profiles!applications_user_id_fkey(id, gamertag, discord_name, avatar_url, discord_created)').order('created_at', { ascending: false });
     S.apps = a.data || [];
     var f = await sb.from('app_forms').select('*').order('created_at');
     S.forms = f.data || [];
@@ -283,9 +283,9 @@
     el.querySelectorAll('[data-ftoggle]').forEach(function (b) { b.onclick = async function () { var f = S.forms.filter(function (x) { return x.id === b.getAttribute('data-ftoggle'); })[0]; var r = await sb.from('app_forms').update({ is_open: !f.is_open }).eq('id', f.id); S.msg = r.error ? r.error.message : f.name + (f.is_open ? ' closed.' : ' is open on the Apply page.'); await loadApps(); rerender(); }; });
     el.querySelectorAll('[data-fedit]').forEach(function (b) { b.onclick = function () { var f = S.forms.filter(function (x) { return x.id === b.getAttribute('data-fedit'); })[0]; S.formEdit = JSON.parse(JSON.stringify(f)); rerender(); }; });
     el.querySelectorAll('[data-fcopy]').forEach(function (b) { b.onclick = function () { var f = JSON.parse(JSON.stringify(S.forms.filter(function (x) { return x.id === b.getAttribute('data-fcopy'); })[0])); f.id = ''; f.name = f.name.replace(/Season (\d+)/, function (m, n) { return 'Season ' + (Number(n) + 1); }); f.is_open = false; f.isNew = true; S.formEdit = f; rerender(); }; });
-    el.querySelectorAll('[data-app]').forEach(function (b) { b.onclick = async function () { var id = Number(b.getAttribute('data-app')); S.appOpen = S.appOpen === id ? null : id; S.notes = []; if (S.appOpen) { var n = await sb.from('application_notes').select('*, profiles!application_notes_author_fkey(gamertag)').eq('application_id', id).order('created_at'); S.notes = n.data || []; } rerender(); }; });
+    el.querySelectorAll('[data-app]').forEach(function (b) { b.onclick = async function () { var id = Number(b.getAttribute('data-app')); S.appOpen = S.appOpen === id ? null : id; S.notes = []; if (S.appOpen) { var n = await sb.from('application_notes').select('*, profiles!application_notes_author_fkey(id, gamertag, discord_name)').eq('application_id', id).order('created_at'); S.notes = n.data || []; } rerender(); }; });
     el.querySelectorAll('[data-ast]').forEach(function (b) { b.onclick = async function () { var r = await sb.from('applications').update({ status: b.getAttribute('data-ast') }).eq('id', Number(b.getAttribute('data-id'))); S.msg = r.error ? 'Could not update: ' + r.error.message : 'Status updated.'; await loadApps(); rerender(); }; });
-    var an = $('ua-addnote'); if (an) an.onclick = async function () { var body = $('ua-note').value.trim(); if (!body) return; await sb.from('application_notes').insert({ application_id: S.appOpen, author: U.user.id, body: body }); var n = await sb.from('application_notes').select('*, profiles!application_notes_author_fkey(gamertag)').eq('application_id', S.appOpen).order('created_at'); S.notes = n.data || []; rerender(); };
+    var an = $('ua-addnote'); if (an) an.onclick = async function () { var body = $('ua-note').value.trim(); if (!body) return; await sb.from('application_notes').insert({ application_id: S.appOpen, author: U.user.id, body: body }); var n = await sb.from('application_notes').select('*, profiles!application_notes_author_fkey(id, gamertag, discord_name)').eq('application_id', S.appOpen).order('created_at'); S.notes = n.data || []; rerender(); };
   }
   function renderFormEditor(el, rerender) {
     var f = S.formEdit;
@@ -329,7 +329,7 @@
 
   // ---- Tickets ----
   async function loadTickets() {
-    var t = await sb.from('tickets').select('*, profiles!tickets_user_id_fkey(gamertag, discord_name, avatar_url)').order('updated_at', { ascending: false }).limit(300);
+    var t = await sb.from('tickets').select('*, profiles!tickets_user_id_fkey(id, gamertag, discord_name, avatar_url)').order('updated_at', { ascending: false }).limit(300);
     S.tickets = t.data || [];
   }
   function renderTickets(el, rerender) {
@@ -383,7 +383,7 @@
 
   // ---- Staff and roles ----
   var RANK = { lead: 0, founder: 1, commish: 2, staff: 3, media: 3 };
-  async function loadStaffRows() { var r = await sb.from('staff').select('*, profiles(gamertag, discord_name, avatar_url)').order('added_at'); S.staffRows = r.data || []; }
+  async function loadStaffRows() { var r = await sb.from('staff').select('*, profiles(id, gamertag, discord_name, avatar_url)').order('added_at'); S.staffRows = r.data || []; }
   function renderStaffRoles(el, rerender) {
     var me = U.role, canManage = me === 'lead' || me === 'founder';
     var assignable = Object.keys(U.ROLE_NAME).filter(function (k) { return k !== 'lead' && (me === 'lead' || (me === 'founder' && RANK[k] > 1)); });
@@ -407,7 +407,7 @@
   }
 
   // ---- Security ----
-  async function loadSeen() { var r = await sb.from('account_seen').select('*, profiles(gamertag, discord_name, avatar_url, discord_created)').order('last_seen', { ascending: false }).limit(5000); S.seen = r.data || []; }
+  async function loadSeen() { var r = await sb.from('account_seen').select('*, profiles(id, gamertag, discord_name, avatar_url, discord_created)').order('last_seen', { ascending: false }).limit(5000); S.seen = r.data || []; }
   function sharedGroups() {
     var by = {}; S.seen.forEach(function (r) { (by[r.ip] = by[r.ip] || []).push(r); });
     return Object.keys(by).filter(function (ip) { return by[ip].length > 1; }).map(function (ip) { return { ip: ip, rows: by[ip] }; });
@@ -439,7 +439,7 @@
   }
   function sortPlayerProfiles(a,b,mode) {
     var order=['C','LW','RW','LD','RD','G'];
-    var na=(a.gamertag||a.discord_name||'').trim(), nb=(b.gamertag||b.discord_name||'').trim();
+    var na=U.displayName(a,a.id,true), nb=U.displayName(b,b.id,true);
     var name=(na?0:1)-(nb?0:1) || (mode==='za'?-1:1)*na.localeCompare(nb,undefined,{sensitivity:'base',numeric:true});
     if(mode==='pos'){var ap=order.indexOf(a.primary_pos),bp=order.indexOf(b.primary_pos);return (ap<0?99:ap)-(bp<0?99:bp)||name;}
     return name;
@@ -470,7 +470,7 @@
         var action = role ? '<span class="ua-badge">' + esc((U.ROLE_NAME[role] || role).toUpperCase()) + '</span>' : ban ? '<span class="ua-badge off" title="' + esc(ban.reason || '') + '">BANNED</span> <button class="ua-btn ghost small" type="button" data-unban="' + p.id + '">Unban</button>' : '<button class="ua-btn ghost small" type="button" data-ban="' + p.id + '">Ban</button>';
         var row = '<tr' + (ban ? ' class="ac-banned"' : '') + '><td>' + who(p) + '</td><td><b class="ua-pos">' + esc(p.primary_pos || '—') + '</b></td><td>' + day(p.created_at) + '</td><td' + (young(p) ? ' class="ua-flag"' : '') + '>' + (p.discord_created ? U.age(p.discord_created) : '') + '</td><td>' + (s ? esc(SL[s] || s) : '<span class="ua-fine">Not signed up</span>') + '</td>' +
           '<td>' + (A.linked[p.id] || []).map(function (l) { return '<a class="ua-link" href="player.html#' + esc(l.id) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>'; }).join(', ') + '</td><td>' + (A.seen[p.id] ? day(A.seen[p.id]) : '') + '</td><td class="ac-act">' + action + '</td></tr>';
-        if (A.banFor === p.id) row += '<tr class="ac-banrow"><td colspan="8"><div class="ss-add"><input type="text" id="ac-reason" maxlength="300" placeholder="Reason (staff only see this), e.g. alt account of ..."><button class="ua-btn small" type="button" id="ac-confirm">Ban ' + esc(p.gamertag || p.discord_name || 'account') + '</button><button class="ua-btn ghost small" type="button" id="ac-cancel">Cancel</button></div></td></tr>';
+        if (A.banFor === p.id) row += '<tr class="ac-banrow"><td colspan="8"><div class="ss-add"><input type="text" id="ac-reason" maxlength="300" placeholder="Reason (staff only see this), e.g. alt account of ..."><button class="ua-btn small" type="button" id="ac-confirm">Ban ' + esc(U.displayName(p,p.id,true)) + '</button><button class="ua-btn ghost small" type="button" id="ac-cancel">Cancel</button></div></td></tr>';
         return row;
       }).join('') + '</tbody></table></div>' : '<p class="ua-sub">No accounts match.</p>') + '<p class="ua-fine">Showing ' + list.length + ' of ' + A.rows.length + '.</p></section>';
     A.msg = A.err = '';
