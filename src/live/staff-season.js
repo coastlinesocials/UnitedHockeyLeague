@@ -197,7 +197,7 @@
             '<div class="ua-actions"><button class="ua-btn small" type="button" data-tsave="' + t.id + '">Save EA club</button></div></div>' : '') + '</div>';
       }).join('') + '</section>';
     });
-    if (T.log.length) html += '<section class="ua-card"><h2>Change log</h2>' + T.log.map(function (l) { return '<div class="ss-log"><span>' + esc(l.detail) + '</span><small>' + new Date(l.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '</small></div>'; }).join('') + '</section>';
+    if (T.log.length) html += '<section class="ua-card"><h2>Change log</h2>' + T.log.map(function (l) { return '<div class="ss-log"><span>' + esc(l.detail) + '</span><small>' + window.UHLTime.when(l.created_at) + '</small></div>'; }).join('') + '</section>';
     el.innerHTML = html;
     el.querySelectorAll('[data-tpick]').forEach(function (b) { b.onclick = function () { var id = Number(b.getAttribute('data-tpick')); T.pick = T.pick === id ? null : id; rerender(); }; });
     el.querySelectorAll('[data-mdel]').forEach(function (b) { b.onclick = async function () { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap to confirm'; return; } var r = await sb.from('team_staff').delete().eq('id', Number(b.getAttribute('data-mdel'))); T[r.error ? 'err' : 'msg'] = r.error ? r.error.message : 'Removed. They stay on the roster as a player; release them in Rosters if needed.'; await loadTeams(); rerender(); }; });

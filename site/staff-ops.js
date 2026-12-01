@@ -8,7 +8,7 @@
   var money = function (n) { return n == null ? '' : '$' + Number(n).toLocaleString('en-US'); };
   var short = function (n) { return n == null ? '' : '$' + (Number(n) / 1e6).toFixed(1) + 'M'; };
   var logo = function (name, px) { return window.UHLLogo ? '<span class="ss-logo" aria-hidden="true">' + window.UHLLogo(name, px || 24) + '</span>' : ''; };
-  var when = function (d) { return new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+  var when = function (d) { return window.UHLTime ? window.UHLTime.when(d) : new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
   var isLead = function () { return LEAD.indexOf(U.role) >= 0; };
   var person = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong><small>' + esc([p.primary_pos, p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PS' : ''].filter(Boolean).join(' · ')) + '</small></span></span>'; };
   function flash(o) { var h = (o.msg ? '<div class="ua-note">' + esc(o.msg) + '</div>' : '') + (o.err ? '<div class="ua-note bad">' + esc(o.err) + '</div>' : ''); o.msg = o.err = ''; return h; }

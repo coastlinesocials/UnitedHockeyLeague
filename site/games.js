@@ -14,14 +14,14 @@
   var POS = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
 
   // ---------- time ----------
-  var ZONES = [['auto', 'My time'], ['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Los_Angeles', 'Pacific (US)'], ['Etc/GMT+7', 'B.C. (PCT)'], ['America/Halifax', 'Atlantic'], ['Europe/London', 'UK']];
-  function zoneKey() { var z = null; try { z = localStorage.getItem('uhl-tz'); } catch (e) {} return z || ''; }
-  var CODES = { ET: 'America/New_York', CT: 'America/Chicago', MT: 'America/Denver', PT: 'America/Los_Angeles', PCT: 'Etc/GMT+7', AT: 'America/Halifax', NT: 'America/St_Johns' };
-  function okZone(z) { if (!z) return undefined; z = CODES[z] || z; try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch (e) { return undefined; } }
-  function zone() { var z = zoneKey(); if (z === 'auto') return undefined; var out = okZone(z) || okZone(U.profile && U.profile.timezone); if (!out || out === 'America/Vancouver') { var b = ''; try { b = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {} if (out === 'America/Vancouver' || b === 'America/Vancouver') out = 'Etc/GMT+7'; } return out; }
+  var T = window.UHLTime;
+  var ZONES = [['auto', 'My time']].concat(Object.keys(T.TZ).map(function (k) { return [k, T.TZ[k][2]]; }), [['UK', 'UK']]);
+  function zoneKey() { var z = null; try { z = localStorage.getItem('uhl-tz'); } catch (e) {} return z && (z === 'auto' || z === 'UK' || T.TZ[z]) ? z : ''; }
+  function code() { var k = zoneKey(); return k && k !== 'auto' && k !== 'UK' ? k : T.code(); }
+  function zone() { return zoneKey() === 'UK' ? 'Europe/London' : T.zone(code()); }
   function dayKey(d) { return new Date(d).toLocaleDateString('en-CA', { timeZone: zone() }); }
   function dayLabel(d) { return new Date(d).toLocaleDateString(undefined, { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
-  function timeLabel(d) { var z = zone(), t = new Date(d).toLocaleTimeString(undefined, { timeZone: z, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); return z === 'Etc/GMT+7' ? t.replace(/\s?(GMT-7|UTC-7|PDT|PST|MST|GMT-8)$/, ' PCT') : t; }
+  function timeLabel(d) { if (zoneKey() === 'UK') return new Date(d).toLocaleTimeString(undefined, { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); return T.time(d, code()); }
   function etDate(d) { return new Date(d).toLocaleDateString('en-CA', { timeZone: ET }); }
   function etTime(d) { var p = new Date(d).toLocaleTimeString('en-GB', { timeZone: ET, hour: '2-digit', minute: '2-digit', hour12: false }); return p.replace(/^24/, '00'); }
   function etLabel(d) { return new Date(d).toLocaleString('en-US', { timeZone: ET, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'; }
@@ -83,7 +83,7 @@
   function pick(id, label, opts, val) {
     return '<label class="gm-pick"><span>' + label + '</span><select id="' + id + '" aria-label="' + esc(label) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>';
   }
-  function zonePick() { var k = zoneKey() || okZone(U.profile && U.profile.timezone) || 'auto'; if (!ZONES.some(function (z) { return z[0] === k; })) k = 'auto'; return pick('gm-tz', 'Time zone', ZONES, k); }
+  function zonePick() { return pick('gm-tz', 'Time zone', ZONES, zoneKey() || 'auto'); }
   function wireZone(rerender) { var z = $('gm-tz'); if (z) z.onchange = function () { try { localStorage.setItem('uhl-tz', z.value); } catch (e) {} rerender(); }; }
   async function begin() {
     var host = U.appHost(); host.classList.add('lg-wide');

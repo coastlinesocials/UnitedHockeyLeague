@@ -6,7 +6,7 @@
   var sb = U.sb, esc = U.esc, $ = U.$;
   var LEAD = ['lead', 'founder', 'commish'], SUPPORT = ['lead', 'founder', 'commish', 'staff'], POSTERS = ['lead', 'founder', 'commish', 'media'], ALL = ['lead', 'founder', 'commish', 'staff', 'media'];
   var day = function (d) { return new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
-  var when = function (d) { return new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+  var when = function (d) { return window.UHLTime ? window.UHLTime.when(d) : new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
   var who = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
   var paras = function (s) { return esc(s || '').split(/\n{2,}/).map(function (x) { return '<p>' + x.replace(/\n/g, '<br>') + '</p>'; }).join(''); };
   var linkify = function (u) { return /^https?:\/\//i.test(u || '') ? u : ''; };

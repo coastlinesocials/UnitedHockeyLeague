@@ -7,7 +7,51 @@
 
   var POS = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
   var NIGHTS = [['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday']];
-  var ZONES = [['ET', 'Eastern (ET)'], ['CT', 'Central (CT)'], ['MT', 'Mountain (MT)'], ['PT', 'Pacific (PT)'], ['PCT', 'B.C. Pacific (PCT, year round)'], ['AT', 'Atlantic (AT)'], ['NT', 'Newfoundland (NT)'], ['Other', 'Somewhere else']];
+
+  // ---------- Time zones ----------
+  // B.C., Yukon, Alberta, the NWT, Manitoba and NW Ontario stopped changing clocks in 2026, and Saskatchewan and
+  // Arizona never do. Those use fixed offsets so times are right even if a browser's time data is out of date.
+  var TZ = {
+    NT: ['America/St_Johns', 'NT', 'Newfoundland'],
+    AT: ['America/Halifax', '', 'Atlantic (N.S., N.B., P.E.I.)'],
+    ET: ['America/New_York', '', 'Eastern (Ontario, Quebec, US East)'],
+    MB: ['Etc/GMT+5', 'MB', 'Manitoba and NW Ontario (year round)'],
+    CT: ['America/Chicago', '', 'Central (US)'],
+    SK: ['America/Regina', 'CST', 'Saskatchewan'],
+    ABT: ['Etc/GMT+6', 'ABT', 'Alberta and the NWT (year round)'],
+    MT: ['America/Denver', '', 'Mountain (US)'],
+    AZ: ['America/Phoenix', 'MST', 'Arizona'],
+    PCT: ['Etc/GMT+7', 'PCT', 'B.C. and Yukon (year round)'],
+    PT: ['America/Los_Angeles', '', 'Pacific (US)']
+  };
+  function browserZone() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }
+  function guessZone(z) {
+    z = z == null ? browserZone() : z;
+    if (/Vancouver|Whitehorse|Dawson|Fort_Nelson|Etc\/GMT\+7$/.test(z)) return 'PCT';
+    if (/Edmonton|Yellowknife|Inuvik|Etc\/GMT\+6$/.test(z)) return 'ABT';
+    if (/Winnipeg|Rainy_River|Etc\/GMT\+5$/.test(z)) return 'MB';
+    if (/Regina|Swift_Current/.test(z)) return 'SK';
+    if (/Phoenix/.test(z)) return 'AZ';
+    if (/St_Johns/.test(z)) return 'NT';
+    if (/Halifax|Moncton|Glace_Bay|Goose_Bay/.test(z)) return 'AT';
+    if (/New_York|Toronto|Detroit|Montreal|Nipigon|Thunder_Bay|Iqaluit|Indiana|Kentucky/.test(z)) return 'ET';
+    if (/Chicago|Rankin|Resolute|Menominee|North_Dakota|Mexico_City/.test(z)) return 'CT';
+    if (/Denver|Boise|Cambridge_Bay/.test(z)) return 'MT';
+    if (/Los_Angeles|Tijuana/.test(z)) return 'PT';
+    return '';
+  }
+  var UHLTime = window.UHLTime = {
+    TZ: TZ, guess: guessZone,
+    // the viewer's zone code: their profile setting, or a guess from their device
+    code: function () { var p = (window.UHLLive && window.UHLLive.profile) || {}, c = p.timezone === 'PT' && guessZone() === 'PCT' ? 'PCT' : p.timezone; return TZ[c] ? c : guessZone(); },
+    // an IANA zone for Intl, or undefined to use the device's own clock
+    zone: function (c) { c = c || UHLTime.code(); return TZ[c] ? TZ[c][0] : undefined; },
+    label: function (d, c) { c = c || UHLTime.code(); if (TZ[c] && TZ[c][1]) return TZ[c][1]; try { return new Intl.DateTimeFormat('en-US', { timeZone: UHLTime.zone(c), timeZoneName: 'short' }).formatToParts(new Date(d)).filter(function (x) { return x.type === 'timeZoneName'; })[0].value; } catch (e) { return ''; } },
+    time: function (d, c) { return new Date(d).toLocaleTimeString(undefined, { timeZone: UHLTime.zone(c), hour: 'numeric', minute: '2-digit' }) + ' ' + UHLTime.label(d, c); },
+    when: function (d) { return new Date(d).toLocaleString(undefined, { timeZone: UHLTime.zone(), month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); },
+    opts: function (o) { o = o || {}; o.timeZone = UHLTime.zone(); return o; }
+  };
+  var ZONES = Object.keys(TZ).map(function (k) { return [k, TZ[k][2]]; }).concat([['Other', 'Somewhere else']]);
   var STATUS = { pending: 'PENDING REVIEW', draft_eligible: 'DRAFT ELIGIBLE', bidding_eligible: 'BIDDING ELIGIBLE', signed: 'SIGNED', declined: 'NOT ACCEPTED', withdrawn: 'WITHDRAWN' };
   var ROLE_NAME = { lead: 'Lead Founder', founder: 'Founder', commish: 'NHL Commissioner', staff: 'League Staff', media: 'Media' };
   var DISCORD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.7 19.7 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>';
@@ -89,19 +133,6 @@
     return h;
   }
 
-  function guessZone() {
-    try {
-      var z = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-      if (/New_York|Toronto|Detroit|Montreal|Indiana|Kentucky/.test(z)) return 'ET';
-      if (/Chicago|Winnipeg|Regina|Mexico_City/.test(z)) return 'CT';
-      if (/Denver|Edmonton|Phoenix|Boise/.test(z)) return 'MT';
-      if (/Vancouver|Etc\/GMT\+7/.test(z)) return 'PCT';
-      if (/Los_Angeles/.test(z)) return 'PT';
-      if (/Halifax|Moncton/.test(z)) return 'AT';
-      if (/St_Johns/.test(z)) return 'NT';
-    } catch (e) {}
-    return '';
-  }
 
   function loginCard(title, text) {
     return '<section class="ua-card"><div class="ua-head"><h2>' + esc(title) + '</h2><p class="ua-sub">' + esc(text) + '</p></div>' +
