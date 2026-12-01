@@ -29,6 +29,7 @@
       ['biddingc', 'Bidding control', SUPPORT, 'bidc', 'Open a bidding window, see every bid, close it and sign the winners.'],
       ['transactions', 'Transactions', SUPPORT, 'txc', 'Every signing, pick, trade, release and front office move, in one log.']]],
     ['GAME NIGHT', [
+      ['gameday', 'Game day settings', LEAD, 'gamedayc', 'Configure server locations, fallback order and game day deadlines.'],
       ['games', 'Game results', SUPPORT, 'gamesc', 'Disputes, missing results, forfeits and locks. Teams report their own scores.']]],
     ['PLAYERS AND SAFETY', [
       ['accounts', 'All accounts', LEAD, 'accounts', 'Everyone who has logged in with Discord: numbers, signup status, last seen, and bans.'],
