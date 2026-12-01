@@ -288,6 +288,68 @@
     var ca = ao[0], ch = ho.filter(function (c) { return dist(rgb(c), rgb(ca)) > 120; })[0] || (dist(rgb(ca), rgb('#00843D')) > 120 ? '#00843D' : '#1D6CB5');
     return [ca, ch];
   }
+
+  // ---------- Game day: private code and server selection ----------
+  async function gdPanel(g, host) {
+    var box = host.querySelector('#gd-panel');
+    if (!box || !U.user) return;
+    var response = await sb.rpc('gd_get',{gid:g.id});
+    if (!box.isConnected) return;
+    if (response.error) { box.innerHTML='<section class="ua-card"><h2>Game day information</h2><p class="ua-sub">Game day service unavailable. '+esc(response.error.message)+'</p></section>'; return; }
+    var d = response.data;
+    if (!d) { box.remove(); return; }
+    var servers=d.servers||[], eligible=servers.filter(function(s){return s.server_id!==d.veto_id;});
+    var recommended=eligible.find(function(s){return s.overall_km!=null;});
+    var fmt=function(v){return v==null?'—':Number(v).toLocaleString()+' km';};
+    var options=function(list){return list.map(function(s){return '<option value="'+esc(String(s.server_id))+'">'+esc(s.name)+'</option>';}).join('');};
+    var phase={'not open':'Selection not open','away veto':'Awaiting away veto','home selection':'Awaiting home selection','finalized':'Server finalized','closed':'Game closed'}[d.phase]||d.phase;
+
+    var openDetails=Array.from(box.querySelectorAll('details[data-gd-details][open]')).map(function(x){return x.dataset.gdDetails;});
+    var opened=function(k){return openDetails.indexOf(k)>=0?' open':'';};
+    var field=function(label,value){return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid var(--line)"><span class="ua-fine">'+label+'</span><b style="font-size:13px;text-align:right;overflow-wrap:anywhere">'+esc(value)+'</b></div>';};
+    var detailStyle='style="border-top:1px solid var(--line);padding-top:8px"';
+    var summaryStyle='style="cursor:pointer;font-size:12px;font-weight:700;color:var(--accent)"';
+    box.innerHTML='<section class="ua-card" style="padding:15px;gap:8px;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:20px;margin:0">Game day</h2><button type="button" class="ua-btn ghost small" style="min-height:26px;padding:3px 8px;font-size:11px" data-gd-refresh aria-label="Refresh game day information" title="Refresh game day information">Refresh</button></div>'+
+      '<span class="ua-fine">'+esc(phase)+'</span>'+
+      (d.code?'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface2);border-radius:9px;padding:9px 10px"><div><span class="ua-lbl" style="font-size:10px">PRIVATE MATCH CODE</span><div style="font-size:21px;font-weight:800;letter-spacing:.05em">'+esc(d.code)+'</div></div><button type="button" class="ua-btn ghost small" style="padding:4px 9px;font-size:11px" data-gd-copy>Copy</button></div>':'')+
+      '<div>'+field('Vetoed server',d.veto_name||(d.phase==='home selection'||d.chosen_id?'None':'Pending'))+field('Chosen server',d.chosen_name||'Pending')+'</div>'+
+      (d.can_veto||d.can_choose?'<div style="display:flex;flex-direction:column;gap:6px"><label class="gm-pick"><span>'+(d.can_veto?'Away veto':'Home selection')+'</span><select data-gd-select style="width:100%">'+options(d.can_veto?servers:eligible)+'</select></label><button type="button" class="ua-btn small" data-gd-action="'+(d.can_veto?'veto':'choose')+'">'+(d.can_veto?'Confirm veto':'Confirm server')+'</button></div>':'')+
+      '<details data-gd-details="servers"'+opened('servers')+' '+detailStyle+'><summary '+summaryStyle+'>Server recommendations'+(recommended?' · '+esc(recommended.name):'')+'</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">'+
+      '<p class="ua-fine" style="margin:0">Approximate distances, not measured ping. Averages require configured coordinates and at least three located players per side.</p>'+
+      servers.map(function(s){return '<div style="background:var(--surface2);border-radius:8px;padding:9px"><div style="font-size:12px;font-weight:700">'+esc(s.name)+(s.server_id===d.veto_id?' · Vetoed':s.server_id===d.chosen_id?' · Chosen':'')+'</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:7px">'+[['Away',s.away_km],['Home',s.home_km],['Overall',s.overall_km]].map(function(v){return '<div><span class="ua-fine" style="font-size:10px">'+v[0]+'</span><div style="font-size:11px;font-weight:700">'+fmt(v[1])+'</div></div>';}).join('')+'</div><div class="ua-fine" style="font-size:10px;margin-top:5px">Located: '+(s.away_count==null?'—':esc(String(s.away_count))+' away / '+esc(String(s.home_count))+' home')+'</div></div>';}).join('')+'</div></details>'+
+      '<details data-gd-details="deadlines"'+opened('deadlines')+' '+detailStyle+'><summary '+summaryStyle+'>Selection deadlines</summary><div style="margin-top:8px">'+field('Opens',new Date(d.opens_at).toLocaleString())+field('Away veto',new Date(d.veto_at).toLocaleString())+field('Home choice',new Date(d.choice_at).toLocaleString())+'</div></details>'+
+      (d.staff?'<details data-gd-details="staff"'+opened('staff')+' '+detailStyle+'><summary '+summaryStyle+'>Staff controls</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><label class="gm-pick"><span>Override server</span><select data-gd-override style="width:100%">'+options(servers)+'</select></label><button type="button" class="ua-btn ghost small" data-gd-action="override">Override server</button><button type="button" class="ua-btn ghost small" data-gd-action="reset">Reset selection</button><details data-gd-details="audit"'+opened('audit')+'><summary '+summaryStyle+'>Selection audit history</summary>'+((d.audit||[]).map(function(a){return '<p class="ua-fine">'+esc(new Date(a.at).toLocaleString())+' · '+esc(a.action)+(a.server?' · '+esc(a.server):'')+'</p>';}).join('')||'<p class="ua-fine">No changes yet.</p>')+'</details></div></details>':'')+
+      '<p class="ua-fine" role="status" data-gd-message style="margin:0" hidden></p></section>';
+    var gdStatus=box.querySelector('[data-gd-message]');
+    new MutationObserver(function(){gdStatus.hidden=!gdStatus.textContent;}).observe(gdStatus,{childList:true,characterData:true,subtree:true});
+    var refresh=function(){return gdPanel(g,host);};
+    var msg=box.querySelector('[data-gd-message]');
+    var copy=box.querySelector('[data-gd-copy]'); if(copy)copy.onclick=async function(){try{await navigator.clipboard.writeText(d.code);msg.textContent='Game code copied.';}catch(e){msg.textContent='Select and copy the code manually.';}};
+    box.querySelector('[data-gd-refresh]').onclick=refresh;
+    box.querySelectorAll('[data-gd-action]').forEach(function(btn){btn.onclick=async function(){
+      var action=btn.dataset.gdAction, select=box.querySelector(action==='override'?'[data-gd-override]':'[data-gd-select]');
+      if(action!=='reset'&&(!select||!select.value))return;
+      if(!window.confirm(action==='reset'?'Reset the game server selection?':'Confirm '+action+' of '+select.options[select.selectedIndex].text+'?'))return;
+      btn.disabled=true;
+      var r=await sb.rpc('gd_action',{gid:g.id,action:action,server:action==='reset'?null:Number(select.value)});
+      if(r.error){msg.textContent=r.error.message;btn.disabled=false;}else await refresh();
+    };});
+  }
+  async function gdSettings(el) {
+    el.innerHTML='<section class="ua-card"><h2>Game day settings</h2><p>Loading settings…</p></section>';
+    var r=await sb.rpc('gd_config'); if(!el.isConnected)return;
+    if(r.error){el.innerHTML='<section class="ua-card"><h2>Game day settings</h2><p class="ua-sub">'+esc(r.error.message)+'</p></section>';return;}
+    var c=r.data.settings, list=r.data.servers||[];
+    var inp=function(label,key,value,type){return '<label class="gm-pick"><span>'+label+'</span><input type="'+(type||'number')+'" data-gd-key="'+key+'" value="'+esc(value==null?'':String(value))+'" '+(type==='text'?'':'step="any"')+'></label>';};
+    var serverForm=function(s){return '<div data-gd-server="'+(s.id||'')+'" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;border-top:1px solid var(--line);padding:12px 0">'+inp('Server name','label',s.name,'text')+inp('Latitude','lat',s.lat)+inp('Longitude','lon',s.lon)+inp('Fallback priority','priority',s.priority==null?100:s.priority)+'<label><input type="checkbox" data-gd-key="enabled" '+(s.enabled!==false?'checked':'')+'> Enabled</label><button class="ua-btn ghost small" type="button" data-gd-save-server>'+(s.id?'Save':'Add server')+'</button></div>';};
+    el.innerHTML='<section class="ua-card"><h2>Game day settings</h2><p class="ua-sub">These settings apply across seasons. Configure verified EA server coordinates before enabling geographic recommendations. Lower priority numbers win when distances are unavailable. Keep at least two servers enabled.</p><h3>Deadlines (minutes before puck drop)</h3><div data-gd-times style="display:flex;flex-wrap:wrap;gap:12px;align-items:end">'+inp('Selection opens','open',c.open_minutes)+inp('Away veto deadline','veto',c.veto_minutes)+inp('Home choice deadline','choice',c.choice_minutes)+'<button type="button" class="ua-btn" data-gd-save-times>Save deadlines</button></div><h3>Server catalog</h3>'+list.map(serverForm).join('')+serverForm({})+'<p role="status" class="ua-fine" data-gd-settings-msg></p><p class="ua-fine">Discord game day notifications are deferred.</p></section>';
+    var val=function(b,k){return b.querySelector('[data-gd-key="'+k+'"]').value;};
+    var number=function(v){return v.trim()===''?null:Number(v);};
+    var save=async function(btn,fn,args){btn.disabled=true;var z=await sb.rpc(fn,args);if(z.error){el.querySelector('[data-gd-settings-msg]').textContent=z.error.message;btn.disabled=false;}else await gdSettings(el);};
+    el.querySelector('[data-gd-save-times]').onclick=function(){var b=el.querySelector('[data-gd-times]');save(this,'gd_config_times',{p_open:number(val(b,'open')),p_veto:number(val(b,'veto')),p_choice:number(val(b,'choice'))});};
+    el.querySelectorAll('[data-gd-save-server]').forEach(function(btn){btn.onclick=function(){var b=btn.closest('[data-gd-server]');save(btn,'gd_config_server',{sid:number(b.dataset.gdServer),label:val(b,'label').trim(),p_lat:number(val(b,'lat')),p_lon:number(val(b,'lon')),p_priority:number(val(b,'priority')),p_enabled:b.querySelector('[data-gd-key="enabled"]').checked});};});
+  }
+
   async function gamePage() {
     var host = U.appHost(); host.classList.add('lg-wide');
     var id = Number(new URLSearchParams(location.search).get('id'));
@@ -400,6 +462,10 @@
       body = starsCard + '<div class="gc-cols"><div class="gc-main"><section class="ua-card"><h2>Box score</h2>' + teamBox(a, A) + teamBox(h, H) + '</section></div><aside class="gc-side2">' + tstats + seriesCard + recCard + '</aside></div>';
     }
     host.innerHTML = (s.is_test ? '<div class="lg-test"><b>TEST</b><span>Staff preview of a test season.</span></div>' : '') + hero + mgmt + body;
+    if (U.user) {
+      var gdSide=host.querySelector('.gc-side2');
+      if (gdSide) { var gdBox=document.createElement('div');gdBox.id='gd-panel';gdBox.style.minWidth='0';gdSide.prepend(gdBox);await gdPanel(g,host); }
+    }
   }
 
   // ---------- Manager hub: Games tab ----------
@@ -822,6 +888,7 @@
   window.UHLStaffTabs = (window.UHLStaffTabs || []).concat([
     { id: 'schedc', label: 'Schedule creator', roles: LEAD, load: scLoad, render: scRender },
     { id: 'gamesc', label: 'Game results', roles: SUPPORT, load: grLoad, render: grRender },
+    { id: 'gamedayc', label: 'Game day settings', roles: LEAD, render: gdSettings },
     { id: 'playoffsc', label: 'Playoffs and bracket', roles: LEAD, load: poLoad, render: poRender }
   ]);
   window.UHLPages = window.UHLPages || {};

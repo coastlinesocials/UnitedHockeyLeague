@@ -56,6 +56,12 @@ async function ea(url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/game-day-region' && request.method === 'GET') {
+      const cf = request.cf || {};
+      const lat = Number(cf.latitude), lon = Number(cf.longitude);
+      if (cf.latitude == null || cf.longitude == null || !Number.isFinite(lat) || !Number.isFinite(lon)) return json({error:'Region unavailable'}, 503);
+      return json({lat:Math.round(lat),lon:Math.round(lon)});
+    }
     if (url.pathname === '/api/ea' && request.method === 'GET') return ea(url);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
     return env.ASSETS.fetch(request);
