@@ -11,6 +11,7 @@ export function startControl(guild: Guild, db: SupabaseClient) {
   let busy = false;
   let lastDiscovery = 0;
   let lastSync = 0;
+  let lastReminderScan = 0;
   let syncing = false;
   let channels: {id:string;name:string;sendable:boolean;type:number;parent_id:string|null}[] = [];
   let roles: {id:string;name:string;editable:boolean;color:string}[] = [];
@@ -33,6 +34,11 @@ export function startControl(guild: Guild, db: SupabaseClient) {
         syncing=true;lastSync=Date.now();
         void reconcileTeams(guild,db,settings.team_sync).catch(e=>console.error('Team reconciliation:',e instanceof Error?e.message:'Error')).then(()=>reconcileRegistration(guild,db,settings.registration_sync)).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).finally(()=>{syncing=false;});
       }
+      if(!config.dryRun&&Date.now()-lastReminderScan>60000){
+        lastReminderScan=Date.now();
+        const {error:reminderError}=await db.rpc('discord_generate_reminders');
+        if(reminderError)console.error('Reminder scan:',reminderError.code);
+      }
       await provisionManagement(guild,db);
       await processAdmin(guild,db,()=>{lastSync=0;lastDiscovery=0;});
       await deliverLeagueEvent(guild,db,settings.transaction_channel,settings.dm_site_origin);
@@ -45,6 +51,11 @@ export function startControl(guild: Guild, db: SupabaseClient) {
       let status='failed', result='Delivery blocked';
       try {
         if(config.dryRun && job.channel_id!=='1172590527070351401') throw new Error('Dry run permits test channel only');
+        if(job.reminder_key){
+          if(config.dryRun)throw new Error('Reminders disabled in dry run');
+          const {data:valid,error:validationError}=await db.rpc('discord_validate_reminder',{p_id:job.id});
+          if(validationError||!valid)throw new Error('Reminder expired, changed or disabled');
+        }
         const channel = await guild.channels.fetch(job.channel_id);
         if(!channel || (channel.type!==ChannelType.GuildText && channel.type!==ChannelType.GuildAnnouncement)) throw new Error('Invalid channel');
         const embeds=job.presentation?.preview===true?transactionEmbeds(job.title,job.body,job.presentation,job.created_at):[customEmbed(job.title,job.body,job.presentation?.custom)];
