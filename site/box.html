@@ -451,10 +451,10 @@ a.uhl-live-bar i{font-style:normal}
 .acc-tabs i{font-style:normal;font-size:11px;font-weight:800;width:18px;height:18px;border-radius:50%;background:#E8B84A;color:#06111F;display:inline-flex;align-items:center;justify-content:center}
 .acc-body{max-width:1232px;margin:28px auto 0;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:20px}
 .acc-body>.ua-card,.acc-body>#ua-form{max-width:none}
-.acc-pic{flex-direction:row;align-items:center;gap:22px;flex-wrap:wrap}
-.acc-pic>img,.acc-nopic{width:108px;height:108px;border-radius:50%;object-fit:cover;flex-shrink:0}
-.acc-nopic{border:2px dashed var(--uhl-line);background:var(--uhl-soft);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--uhl-muted)}
-.acc-pic>span{display:flex;flex-direction:column;gap:6px;flex:1 1 260px}
+.acc-pic{display:flex;flex-direction:row;align-items:center;gap:22px;flex-wrap:wrap}
+.acc-pic>img,.acc-pic>.acc-nopic{width:108px;height:108px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.acc-nopic{border:2px dashed var(--uhl-line);background:var(--uhl-soft);display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center;padding:10px;line-height:1.3;color:var(--uhl-muted)}
+.acc-pic>span:not(.acc-nopic){display:flex;flex-direction:column;gap:6px;flex:1 1 260px}
 .acc-cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
 .acc-cols.even{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:900px){.acc-cols,.acc-cols.even{grid-template-columns:1fr}}
@@ -860,6 +860,9 @@ body:not(.uhl-is-staff) .uhl-fc a[href="admin.html"],body:not(.uhl-is-staff) .uh
 .tle-btns{display:flex;gap:4px}
 .tle-btns .ua-btn.small{height:32px;width:32px;padding:0}
 @media (max-width:760px){.tle-row{grid-template-columns:1fr 1fr;padding-bottom:10px;border-bottom:1px solid var(--uhl-line)}.tle-row input[type=text]{grid-column:1/-1}}
+/* Locked gamertag */
+.ua-field input.ua-locked{opacity:.75;cursor:not-allowed;background:transparent}
+.ua-field .ua-hint a{color:inherit;text-decoration:underline}
 </style>
 
 <script>window.UHL_LIVE = true;</script>

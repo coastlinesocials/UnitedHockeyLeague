@@ -135,8 +135,8 @@
     var open = sup.list.filter(function (t) { return t.status !== 'closed'; }).length;
     var left = '<section class="ua-card"><h2>New ticket</h2><form id="ua-tform" class="ua-appform" novalidate><div class="tk-cats" role="radiogroup" aria-label="What is it about?">' + CATS.slice(0, 8).map(function (c) {
         return '<label class="tk-cat"><input type="radio" name="tkcat" value="' + c[0] + '"' + (sup.cat === c[0] ? ' checked' : '') + '><span><strong>' + esc(c[1]) + '</strong><small>' + esc(c[2]) + '</small></span></label>'; }).join('') + '</div>' +
-      '<div class="ua-field"><label for="ua-tsub">Subject</label><input type="text" id="ua-tsub" maxlength="120" placeholder="A short summary"></div>' +
-      '<div class="ua-field"><label for="ua-tbody">Details</label><textarea id="ua-tbody" maxlength="4000" placeholder="What happened, when, and what you\'d like staff to do"></textarea><span class="ua-hint">Got screenshots or clips? Paste links (Discord, Imgur, YouTube, Twitch). Uploads are coming soon.</span></div>' +
+      '<div class="ua-field"><label for="ua-tsub">Subject</label><input type="text" id="ua-tsub" maxlength="120" placeholder="A short summary" value="' + esc(sup.subj || '') + '"></div>' +
+      '<div class="ua-field"><label for="ua-tbody">Details</label><textarea id="ua-tbody" maxlength="4000" placeholder="' + (sup.subj ? 'Your new gamertag exactly as it shows in EA, and why it changed' : 'What happened, when, and what you\'d like staff to do') + '"></textarea><span class="ua-hint">Got screenshots or clips? Paste links (Discord, Imgur, YouTube, Twitch). Uploads are coming soon.</span></div>' +
       '<div id="ua-tfmsg"></div><button class="ua-btn tk-send" type="submit">Send ticket</button></form></section>';
     var right = '<section class="ua-card"><div class="ua-status"><h2>My tickets</h2><span class="ua-fine" style="margin-left:auto">' + open + ' open · ' + sup.list.length + ' total</span></div>' + (sup.msg ? '<div class="ua-note">' + esc(sup.msg) + '</div>' : '') +
       (sup.list.length ? sup.list.map(function (t) {
@@ -161,7 +161,7 @@
       var r = await sb.from('tickets').insert({ user_id: U.user.id, category: sup.cat, subject: subject }).select().single();
       if (r.error) { b.disabled = false; b.textContent = 'Send ticket'; $('ua-tfmsg').innerHTML = '<div class="ua-note bad">' + esc(r.error.message) + '</div>'; return; }
       await sb.from('ticket_messages').insert({ ticket_id: r.data.id, author: U.user.id, body: body });
-      sup.msg = 'Ticket sent. Staff replies show up right here.'; await loadSupport(); sup.open = r.data.id; sup.msgs = await loadThread(r.data.id); renderSupport();
+      sup.subj = ''; sup.msg = 'Ticket sent. Staff replies show up right here.'; await loadSupport(); sup.open = r.data.id; sup.msgs = await loadThread(r.data.id); renderSupport();
     };
     var send = $('ua-send');
     if (send) {
@@ -203,7 +203,7 @@
     'news.html': function () { return renderNews('news'); },
     'media.html': function () { return renderNews('media'); },
     'apply.html': async function () { await loadApply(); renderApply(); },
-    'support.html': async function () { await loadSupport(); var m = /^#t(\d+)$/.exec(location.hash); if (m) { sup.open = Number(m[1]); sup.msgs = await loadThread(sup.open); } renderSupport(); }
+    'support.html': async function () { if (location.hash === '#gamertag') { sup.cat = 'account'; sup.subj = 'Gamertag change'; } await loadSupport(); var m = /^#t(\d+)$/.exec(location.hash); if (m) { sup.open = Number(m[1]); sup.msgs = await loadThread(sup.open); } renderSupport(); }
   };
 
   // ================= Staff panel tabs =================
