@@ -16,7 +16,7 @@
     var ids = NM.rows.map(function (x) { return x.user_id; });
     if (ids.length) { var t = await sb.from('team_staff').select('user_id, role, teams(name, season_id)').in('user_id', ids); (t.data || []).forEach(function (x) { (NM.roles[x.user_id] = NM.roles[x.user_id] || []).push(x.role.toUpperCase() + ' of ' + ((x.teams || {}).name || 'a team')); }); }
   }
-  var who = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || '(no gamertag)') + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
+  var who = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
   function nmRender(el, rerender) {
     var lead = isLead(), have = {}; NM.rows.forEach(function (x) { have[x.user_id] = 1; });
     el.innerHTML = (NM.msg ? '<div class="ua-note">' + esc(NM.msg) + '</div>' : '') + (NM.err ? '<div class="ua-note bad">' + esc(NM.err) + '</div>' : '') +

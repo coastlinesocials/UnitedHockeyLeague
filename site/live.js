@@ -552,7 +552,7 @@
     var row = function (c, actions) {
       var p = c.profiles || {}, l = c.legacy_players || {};
       var young = p.discord_created && (Date.now() - new Date(p.discord_created).getTime()) < 90 * 86400000;
-      return '<div class="ua-claim"><span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || '(no gamertag yet)') + '</strong><small>' + esc(p.discord_name || '') + (p.discord_created ? ' · Discord ' + age(p.discord_created) + ' old' : '') + '</small>' + (young ? '<small class="ua-flag">New Discord account</small>' : '') + '</span></span>' +
+      return '<div class="ua-claim"><span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong><small>' + esc(p.discord_name || '') + (p.discord_created ? ' · Discord ' + age(p.discord_created) + ' old' : '') + '</small>' + (young ? '<small class="ua-flag">New Discord account</small>' : '') + '</span></span>' +
         '<span class="ua-arrow" aria-hidden="true">→</span>' +
         '<span class="ua-who"><span><a href="player.html#' + esc(l.id || c.legacy_id) + '" target="_blank" rel="noopener"><strong>' + esc(l.name || c.legacy_id) + '</strong></a><small>' + esc(seasonsText(l.seasons)) + (l.last_team ? ' · ' + esc(l.last_team) : '') + '</small>' + ((l.aka || []).length ? '<small>Also: ' + esc(l.aka.join(', ')) + '</small>' : '') + '</span></span>' +
         '<span class="ua-actions">' + actions + '</span></div>';
@@ -579,7 +579,7 @@
     var q = staff.q.toLowerCase();
     return staff.rows.filter(function (r) {
       var p = r.profiles || {};
-      if (q && ((p.gamertag || '') + ' ' + (p.discord_name || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && ((p.gamertag || p.discord_name || '') + ' ' + (p.discord_name || '')).toLowerCase().indexOf(q) < 0) return false;
       if (staff.pos && p.primary_pos !== staff.pos && (p.secondary_pos || []).indexOf(staff.pos) < 0) return false;
       if (staff.status && r.status !== staff.status) return false;
       if (staff.mgmt && !r.wants_mgmt) return false;
@@ -608,7 +608,7 @@
       var canE = CAN_EDIT.indexOf(UHL.role) >= 0;
       var pp = function (m, a) { return '<b class="ua-pos">' + esc(m || '?') + '</b>' + ((a || []).length ? ' <small>+ ' + esc(a.join(' ')) + '</small>' : ''); };
       var prow = function (q, actions) { var p = q.profiles || {};
-        return '<div class="ua-claim"><span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || '(no gamertag)') + '</strong><small>' + esc(p.discord_name || '') + ' · ' + new Date(q.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</small>' + (q.reason ? '<small class="ua-notes">“' + esc(q.reason) + '”</small>' : '') + '</span></span>' +
+        return '<div class="ua-claim"><span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong><small>' + esc(p.discord_name || '') + ' · ' + new Date(q.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</small>' + (q.reason ? '<small class="ua-notes">“' + esc(q.reason) + '”</small>' : '') + '</span></span>' +
           '<span class="ua-arrow" aria-hidden="true">→</span><div class="ua-pp"><div><em>Now</em>' + pp(q.from_primary, q.from_secondary) + '</div><div><em>Wants</em>' + pp(q.primary_pos, q.secondary_pos) + '</div></div><span class="ua-actions">' + actions + '</span></div>'; };
       var pend = staff.preqs.filter(function (q) { return q.status === 'pending'; }), done = staff.preqs.filter(function (q) { return q.status === 'approved' || q.status === 'declined'; }).slice(0, 20);
       host.innerHTML = tabs + '<section class="ua-card"><div class="ua-head"><h2>Position changes</h2><p class="ua-sub">Positions lock once a player signs up. Approving a request updates their positions right away.</p></div>' +
@@ -667,12 +667,12 @@
       (f.length ? '<div class="ua-tablewrap"><table class="ua-table"><thead><tr><th>Player</th><th>Platform</th><th>Pos</th><th>Also</th><th>Nights</th><th>TZ</th><th>History</th><th>Manage</th><th title="Discord account age">Discord</th><th>Signed up</th><th>Status</th></tr></thead><tbody>' +
         f.map(function (r) {
           var p = r.profiles || {}, young = p.discord_created && (Date.now() - new Date(p.discord_created).getTime()) < 90 * 86400000;
-          return '<tr><td><span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || '(no gamertag)') + '</strong><small>' + esc(p.discord_name || '') + '</small>' + (r.notes ? '<small class="ua-notes" title="' + esc(r.notes) + '">“' + esc(r.notes) + '”</small>' : '') + '</span></span></td>' +
+          return '<tr><td><span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(p.gamertag || p.discord_name || 'Player') + '</strong><small>' + esc(p.discord_name || '') + '</small>' + (r.notes ? '<small class="ua-notes" title="' + esc(r.notes) + '">“' + esc(r.notes) + '”</small>' : '') + '</span></span></td>' +
             '<td>' + (p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PS' : '') + '</td><td><b class="ua-pos">' + esc(p.primary_pos || '') + '</b></td><td>' + esc((p.secondary_pos || []).join(' ')) + '</td>' +
             '<td>' + esc((r.nights || []).map(function (n) { return n.charAt(0).toUpperCase() + n.slice(1); }).join(' ')) + '</td><td>' + esc(p.timezone || '') + '</td><td>' + (staff.linked[r.user_id] || []).map(function (l) { return '<a class="ua-link" href="player.html#' + esc(l.id) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>'; }).join(', ') + '</td><td>' + (r.wants_mgmt ? 'Yes' : '') + '</td>' +
             '<td' + (young ? ' class="ua-flag" title="Discord account under 90 days old"' : '') + '>' + age(p.discord_created) + '</td>' +
             '<td>' + new Date(r.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</td>' +
-            '<td>' + (canEdit ? '<select class="ua-st" data-id="' + r.id + '" aria-label="Status for ' + esc(p.gamertag || '') + '">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (r.status === k ? ' selected' : '') + '>' + esc(STATUS[k].charAt(0) + STATUS[k].slice(1).toLowerCase()) + '</option>'; }).join('') + '</select>' : esc(STATUS[r.status] || r.status)) + '</td></tr>';
+            '<td>' + (canEdit ? '<select class="ua-st" data-id="' + r.id + '" aria-label="Status for ' + esc(p.gamertag || p.discord_name || '') + '">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (r.status === k ? ' selected' : '') + '>' + esc(STATUS[k].charAt(0) + STATUS[k].slice(1).toLowerCase()) + '</option>'; }).join('') + '</select>' : esc(STATUS[r.status] || r.status)) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
         : '<p class="ua-sub">' + (rows.length ? 'No signups match those filters.' : 'No signups yet. Share the site in the Discord to get things rolling.') + '</p>') +
       '<p class="ua-fine">Showing ' + f.length + ' of ' + rows.length + '. Discord ages under 90 days are flagged for a duplicate account check.</p></section>';

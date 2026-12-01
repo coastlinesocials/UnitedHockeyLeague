@@ -85,8 +85,8 @@
     var sk = M.stats.filter(function (p) { return p.team_id === tid && !p.goalie && p.gp; }).sort(function (a, b) { return b.pts - a.pts || b.g - a.g; }).slice(0, 2);
     var gl = M.stats.filter(function (p) { return p.team_id === tid && p.goalie && p.gp; }).sort(function (a, b) { return b.gp - a.gp; })[0];
     var href = function (p) { return window.UHLPlayerHref ? window.UHLPlayerHref(p.user_id) : 'profile.html#' + p.user_id; };
-    var rows = sk.map(function (p) { return '<a class="mu-pl" href="' + esc(href(p)) + '"><span><b>' + esc(p.gamertag || 'Player') + '</b> <i>' + esc(p.pos || '') + '</i></span><em>' + p.g + 'G ' + p.a + 'A</em></a>'; });
-    if (gl) rows.push('<a class="mu-pl" href="' + esc(href(gl)) + '"><span><b>' + esc(gl.gamertag || 'Goalie') + '</b> <i>G</i></span><em>' + (gl.sa ? '.' + String(Math.round((1 - gl.ga / gl.sa) * 1000)).padStart(3, '0') : '–') + ' SV%</em></a>');
+    var rows = sk.map(function (p) { return '<a class="mu-pl" href="' + esc(href(p)) + '"><span><b>' + esc(p.gamertag || p.discord_name || 'Player') + '</b> <i>' + esc(p.pos || '') + '</i></span><em>' + p.g + 'G ' + p.a + 'A</em></a>'; });
+    if (gl) rows.push('<a class="mu-pl" href="' + esc(href(gl)) + '"><span><b>' + esc(gl.gamertag || gl.discord_name || 'Goalie') + '</b> <i>G</i></span><em>' + (gl.sa ? '.' + String(Math.round((1 - gl.ga / gl.sa) * 1000)).padStart(3, '0') : '–') + ' SV%</em></a>');
     return rows.length ? '<div class="mu-wl"><span class="mu-k">PLAYERS TO WATCH</span>' + rows.join('') + '</div>' : '<div class="mu-wl"><span class="mu-k">PLAYERS TO WATCH</span><span class="mu-none">No games played yet</span></div>';
   }
 

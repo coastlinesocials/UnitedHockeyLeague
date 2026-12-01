@@ -246,9 +246,9 @@
     el.querySelectorAll('[data-ftoggle]').forEach(function (b) { b.onclick = async function () { var f = S.forms.filter(function (x) { return x.id === b.getAttribute('data-ftoggle'); })[0]; var r = await sb.from('app_forms').update({ is_open: !f.is_open }).eq('id', f.id); S.msg = r.error ? r.error.message : f.name + (f.is_open ? ' closed.' : ' is open on the Apply page.'); await loadApps(); rerender(); }; });
     el.querySelectorAll('[data-fedit]').forEach(function (b) { b.onclick = function () { var f = S.forms.filter(function (x) { return x.id === b.getAttribute('data-fedit'); })[0]; S.formEdit = JSON.parse(JSON.stringify(f)); rerender(); }; });
     el.querySelectorAll('[data-fcopy]').forEach(function (b) { b.onclick = function () { var f = JSON.parse(JSON.stringify(S.forms.filter(function (x) { return x.id === b.getAttribute('data-fcopy'); })[0])); f.id = ''; f.name = f.name.replace(/Season (\d+)/, function (m, n) { return 'Season ' + (Number(n) + 1); }); f.is_open = false; f.isNew = true; S.formEdit = f; rerender(); }; });
-    el.querySelectorAll('[data-app]').forEach(function (b) { b.onclick = async function () { var id = Number(b.getAttribute('data-app')); S.appOpen = S.appOpen === id ? null : id; S.notes = []; if (S.appOpen) { var n = await sb.from('application_notes').select('*, profiles!application_notes_author_fkey(gamertag)').eq('application_id', id).order('created_at'); S.notes = n.data || []; } rerender(); }; });
+    el.querySelectorAll('[data-app]').forEach(function (b) { b.onclick = async function () { var id = Number(b.getAttribute('data-app')); S.appOpen = S.appOpen === id ? null : id; S.notes = []; if (S.appOpen) { var n = await sb.from('application_notes').select('*, profiles!application_notes_author_fkey(gamertag, discord_name)').eq('application_id', id).order('created_at'); S.notes = n.data || []; } rerender(); }; });
     el.querySelectorAll('[data-ast]').forEach(function (b) { b.onclick = async function () { var r = await sb.from('applications').update({ status: b.getAttribute('data-ast') }).eq('id', Number(b.getAttribute('data-id'))); S.msg = r.error ? 'Could not update: ' + r.error.message : 'Status updated.'; await loadApps(); rerender(); }; });
-    var an = $('ua-addnote'); if (an) an.onclick = async function () { var body = $('ua-note').value.trim(); if (!body) return; await sb.from('application_notes').insert({ application_id: S.appOpen, author: U.user.id, body: body }); var n = await sb.from('application_notes').select('*, profiles!application_notes_author_fkey(gamertag)').eq('application_id', S.appOpen).order('created_at'); S.notes = n.data || []; rerender(); };
+    var an = $('ua-addnote'); if (an) an.onclick = async function () { var body = $('ua-note').value.trim(); if (!body) return; await sb.from('application_notes').insert({ application_id: S.appOpen, author: U.user.id, body: body }); var n = await sb.from('application_notes').select('*, profiles!application_notes_author_fkey(gamertag, discord_name)').eq('application_id', S.appOpen).order('created_at'); S.notes = n.data || []; rerender(); };
   }
   function renderFormEditor(el, rerender) {
     var f = S.formEdit;
@@ -408,7 +408,7 @@
     var tiles = [['Accounts', A.rows.length], ['Signed up for ' + sname, signed.length], ['Not signed up yet', A.rows.length - signed.length], ['New this week', A.rows.filter(function (p) { return new Date(p.created_at).getTime() > weekAgo; }).length], ['Linked to old history', Object.keys(A.linked).length], ['Banned', Object.keys(A.bans).length]];
     var q = A.q.toLowerCase();
     var list = A.rows.filter(function (p) {
-      if (q && ((p.gamertag || '') + ' ' + (p.discord_name || '') + ' ' + (p.discord_id || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && ((p.gamertag || p.discord_name || '') + ' ' + (p.discord_name || '') + ' ' + (p.discord_id || '')).toLowerCase().indexOf(q) < 0) return false;
       var s = A.signups[p.id];
       if (A.show === 'signed') return s && s !== 'withdrawn';
       if (A.show === 'not') return !s || s === 'withdrawn';
