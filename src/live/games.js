@@ -14,14 +14,14 @@
   var POS = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
 
   // ---------- time ----------
-  var ZONES = [['auto', 'My time'], ['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Los_Angeles', 'Pacific'], ['America/Halifax', 'Atlantic'], ['Europe/London', 'UK']];
+  var ZONES = [['auto', 'My time'], ['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Los_Angeles', 'Pacific (US)'], ['Etc/GMT+7', 'B.C. (PCT)'], ['America/Halifax', 'Atlantic'], ['Europe/London', 'UK']];
   function zoneKey() { var z = null; try { z = localStorage.getItem('uhl-tz'); } catch (e) {} return z || ''; }
-  var CODES = { ET: 'America/New_York', CT: 'America/Chicago', MT: 'America/Denver', PT: 'America/Los_Angeles', AT: 'America/Halifax', NT: 'America/St_Johns' };
+  var CODES = { ET: 'America/New_York', CT: 'America/Chicago', MT: 'America/Denver', PT: 'America/Los_Angeles', PCT: 'Etc/GMT+7', AT: 'America/Halifax', NT: 'America/St_Johns' };
   function okZone(z) { if (!z) return undefined; z = CODES[z] || z; try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch (e) { return undefined; } }
-  function zone() { var z = zoneKey(); if (z === 'auto') return undefined; return okZone(z) || okZone(U.profile && U.profile.timezone); }
+  function zone() { var z = zoneKey(); if (z === 'auto') return undefined; var out = okZone(z) || okZone(U.profile && U.profile.timezone); if (!out || out === 'America/Vancouver') { var b = ''; try { b = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {} if (out === 'America/Vancouver' || b === 'America/Vancouver') out = 'Etc/GMT+7'; } return out; }
   function dayKey(d) { return new Date(d).toLocaleDateString('en-CA', { timeZone: zone() }); }
   function dayLabel(d) { return new Date(d).toLocaleDateString(undefined, { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
-  function timeLabel(d) { return new Date(d).toLocaleTimeString(undefined, { timeZone: zone(), hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); }
+  function timeLabel(d) { var z = zone(), t = new Date(d).toLocaleTimeString(undefined, { timeZone: z, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); return z === 'Etc/GMT+7' ? t.replace(/\s?(GMT-7|UTC-7|PDT|PST|MST|GMT-8)$/, ' PCT') : t; }
   function etDate(d) { return new Date(d).toLocaleDateString('en-CA', { timeZone: ET }); }
   function etTime(d) { var p = new Date(d).toLocaleTimeString('en-GB', { timeZone: ET, hour: '2-digit', minute: '2-digit', hour12: false }); return p.replace(/^24/, '00'); }
   function etLabel(d) { return new Date(d).toLocaleString('en-US', { timeZone: ET, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'; }

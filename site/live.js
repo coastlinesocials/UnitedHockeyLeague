@@ -7,7 +7,7 @@
 
   var POS = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
   var NIGHTS = [['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday']];
-  var ZONES = [['ET', 'Eastern (ET)'], ['CT', 'Central (CT)'], ['MT', 'Mountain (MT)'], ['PT', 'Pacific (PT)'], ['AT', 'Atlantic (AT)'], ['NT', 'Newfoundland (NT)'], ['Other', 'Somewhere else']];
+  var ZONES = [['ET', 'Eastern (ET)'], ['CT', 'Central (CT)'], ['MT', 'Mountain (MT)'], ['PT', 'Pacific (PT)'], ['PCT', 'B.C. Pacific (PCT, year round)'], ['AT', 'Atlantic (AT)'], ['NT', 'Newfoundland (NT)'], ['Other', 'Somewhere else']];
   var STATUS = { pending: 'PENDING REVIEW', draft_eligible: 'DRAFT ELIGIBLE', bidding_eligible: 'BIDDING ELIGIBLE', signed: 'SIGNED', declined: 'NOT ACCEPTED', withdrawn: 'WITHDRAWN' };
   var ROLE_NAME = { lead: 'Lead Founder', founder: 'Founder', commish: 'NHL Commissioner', staff: 'League Staff', media: 'Media' };
   var DISCORD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.7 19.7 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>';
@@ -95,7 +95,8 @@
       if (/New_York|Toronto|Detroit|Montreal|Indiana|Kentucky/.test(z)) return 'ET';
       if (/Chicago|Winnipeg|Regina|Mexico_City/.test(z)) return 'CT';
       if (/Denver|Edmonton|Phoenix|Boise/.test(z)) return 'MT';
-      if (/Los_Angeles|Vancouver/.test(z)) return 'PT';
+      if (/Vancouver|Etc\/GMT\+7/.test(z)) return 'PCT';
+      if (/Los_Angeles/.test(z)) return 'PT';
       if (/Halifax|Moncton/.test(z)) return 'AT';
       if (/St_Johns/.test(z)) return 'NT';
     } catch (e) {}
