@@ -14,9 +14,9 @@
 **Example only:** More than 50 verified career games could qualify a player for bidding. The actual threshold, game scope, boundary treatment, NHL/AHL criteria, exceptions, and rollout timing remain to be decided. Do not implement or activate this engine until the rules are agreed.
 
 
-## Future: Self-service Open Events and Custom Teams
+## UHL Pro League: Self-service Open Events and Custom Teams
 
-**Status:** Proposed; event policies and implementation to be approved. Reuse existing team, management, roster, offer and event-season systems rather than create disconnected accounts or rosters.
+**Status:** Initial website framework committed. Pro League reuses UHL account identities but has separate event, team, roster, offer and staff tables so regular NHL/AHL operations are unaffected. No event has been seeded or activated.
 
 - Event configuration: enable self-service team creation, registration window, team limit, roster minimum/maximum, management limits, salary/contract-free acquisition, player eligibility, roster lock, and release/reacquisition policy.
 - A registered, eligible participant can create a team; provision an initially unnamed team and assign the creator as Owner atomically. Prevent duplicate ownership and concurrent duplicate team creation. A setup wizard collects unique event team name and abbreviation, required exact EA club name, and optional validated logo upload. Incomplete teams remain drafts and cannot be scheduled until ready.
@@ -26,4 +26,12 @@
 - Optional future policies: team creation cap, team rename/logo deadlines, roster freeze, substitute rules, owner succession, team withdrawal, approval or moderation of logos/names, waitlist, and event-specific eligibility.
 - Use server-side transactional checks and event-scoped permissions; prevent self-escalation, duplicate offers, roster overfill and cross-season effects. Existing NHL/AHL salary and acquisition systems must be unaffected.
 
-No functionality activated by this roadmap entry.
+The initial website implementation includes draft event creation, independent registration, team setup with custom logo upload, direct offers, roster limits, event-scoped release restrictions, staff-initiated deadline validation and round-robin schedule generation, and a separate Pro League staff portal. Website deployment and database testing are pending. Automated deadline execution, game reporting, results, playoffs, notifications, configurable staff permissions and event policy expansion remain follow-up work.
+
+## Future: Pro League automation, payments and Discord
+
+- Automate deadline closure, eligibility and minimum-roster validation, disqualification of incomplete teams, schedule generation, optional staff approval before publication, notifications, roster freeze, bracket generation and archiving. Define schedule format and game frequency with leadership before enabling automated runs.
+- Optional free, per-player or owner-paid team entry. UHL retains no share of prize proceeds; distribute the net prize pool to winning owners or cover payment fees separately as approved. Record payer, payment state, receipts, verified webhook events, refunds, chargebacks, and staff-approved prize payouts. No real-money event until provider approval, applicable competition terms, and legal review are complete.
+- Provider-independent payment integration; PayPal Business is the preferred automation candidate subject to written approval for paid esports competitions. Support manual confirmation if permitted, and configurable full or partial refund policies (e.g. team fails to reach six eligible players at registration deadline). Confirm responsibility for nonrefundable processing fees and owner distribution terms.
+- One Discord server: preserve existing UHL channels and history, add shared community access, separately scope NHL/AHL and Pro League access and event roles, and create optional event channel templates. Assign and remove only managed roles from verified website registration and eligibility; separate Pro League staff role synchronization. Preview permission changes before applying. No bot changes until requested.
+- Branding: working name UHL Pro League; independent logo and accent palette pending supplied green or red artwork. Tentative advertised game nights Monday/Tuesday at 9 PM ET, not a confirmed event schedule.
