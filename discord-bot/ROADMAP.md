@@ -11,6 +11,11 @@
 - Player DM master and type-level settings, private offer, registration, draft, bidding result, roster, trade, waiver alerts; optional generic bidding interest only, off by default.
 - Test DM to signed-in leadership account only. Automated color/author/footer controls, optional website account links. No historical backfill.
 
+## Next batch: public transaction type controls
+- Add individual public announcement switches, independent of the master transaction switch and private DM settings.
+- Separate owner/GM/AGM appointments, management changes/removals, trades, draft picks, bidding wins, signings, releases, waiver placement/claims/clearance, IR placement, IR activation, and training camp assignments. Allow staff to suppress routine roster moves (especially IR) without suppressing major transactions.
+- Preserve existing settings on migration; no retroactive announcements. Check both event capture and delivery against the selected types. Keep pending/private and test-season events excluded.
+
 ## Backlog
 - Advanced automated message layout and wording templates beyond current color/author/footer customization, role/user mentions with explicit authorization, more fields and advanced layouts.
 - Create/edit roles, colors, configurable automatic mappings, channels/categories, permissions, manual player sync and searchable selectors.
