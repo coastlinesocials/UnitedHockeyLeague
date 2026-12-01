@@ -34,7 +34,7 @@
   // Historic career pages: add the player's new league activity on top of their old transaction history
   window.UHLMergeTimeline = async function (legacyId, uid) {
     window.UHLLiveMoves = window.UHLLiveMoves || {};
-    if (!uid) { delete window.UHLLiveMoves[legacyId]; return; }
+    if (!uid) { delete window.UHLLiveMoves[legacyId]; LEG.C = null; if (LEG.place) LEG.place(); return; }
     try {
       var rows = await timeline(uid);
       window.UHLLiveMoves[legacyId] = rows.filter(function (x) { return x.type !== 'HISTORY'; }).map(function (x) {
@@ -46,9 +46,98 @@
       var now = window.UHLLiveNow[legacyId], bar = document.querySelector('#uhl-claimbar .in > span');
       if (now && bar && !bar.querySelector('.pf-now')) bar.insertAdjacentHTML('beforeend', ' <span class="pf-now">· ' + esc(now.season_name) + ': ' + esc(now.team_name || STATUS[now.status] || now.status) + '</span>');
       if (window.__uhlComp) window.__uhlComp.forceUpdate();
+      injectLegacy(legacyId, uid);
     } catch (e) { console.error(e); }
   };
 
+  // Career pages (player.html) are drawn from the Season 1 to 8 archive. For linked accounts, add the
+  // new site's seasons at the top of the page, and put them back if the page redraws.
+  var LEG = { key: null, C: null, obs: null };
+  async function injectLegacy(legacyId, uid) {
+    LEG.key = legacyId; LEG.C = await liveCareer(uid);
+    if (LEG.key !== legacyId) return;
+    var place = function () {
+      var main = document.querySelector('#dc-root main'); if (!main) return;
+      var col = main.firstElementChild, side = main.querySelector('aside');
+      if (!LEG.C || (location.hash.slice(1) && decodeURIComponent(location.hash.slice(1)) !== LEG.key)) { main.querySelectorAll('.lc-live').forEach(function (e) { e.remove(); }); return; }
+      if (col && !col.querySelector('.lc-live')) {
+        var CH = careerHtml(LEG.C, true), box = document.createElement('div');
+        box.className = 'lc-live lc-main';
+        box.innerHTML = '<div class="lc-head"><span class="lc-k">ON THE NEW SITE</span><strong>Season 9 onward</strong></div>' + CH.tiles + CH.main;
+        col.insertBefore(box, col.firstChild);
+        if (side && CH.side) { var sb2 = document.createElement('div'); sb2.className = 'lc-live'; sb2.innerHTML = CH.side; side.insertBefore(sb2, side.firstChild); }
+        wireCareer(box, function () { main.querySelectorAll('.lc-live').forEach(function (e) { e.remove(); }); place(); });
+      }
+    };
+    place();
+    if (!LEG.obs) { var root = document.getElementById('dc-root'); if (root) { var t = null; LEG.obs = new MutationObserver(function () { clearTimeout(t); t = setTimeout(place, 30); }); LEG.obs.observe(root, { childList: true, subtree: true }); } }
+    LEG.place = place;
+  }
+
+
+  // ---------- live career: every box score this account has on the new site ----------
+  async function liveCareer(uid) {
+    var r = await sb.from('game_players').select('game_id, team_id, pos, g, a, pm, sog, hits, pim, sa, ga, games!inner(season_id, kind, starts_at, home_id, away_id, home_score, away_score, decided, status)').eq('user_id', uid).limit(2000);
+    var rows = (r.data || []).filter(function (x) { return x.games && x.games.status === 'final' && x.games.home_score != null; });
+    if (!rows.length) return null;
+    var sids = Array.from(new Set(rows.map(function (x) { return x.games.season_id; })));
+    var tids = Array.from(new Set([].concat.apply([], rows.map(function (x) { return [x.team_id, x.games.home_id, x.games.away_id]; }))));
+    var q = await Promise.all([sb.from('seasons').select('id, name, is_test, created_at').in('id', sids), sb.from('teams').select('id, name, abbr').in('id', tids)]);
+    var SN = {}, TN = {}; (q[0].data || []).forEach(function (x) { SN[x.id] = x; }); (q[1].data || []).forEach(function (x) { TN[x.id] = x; });
+    var C = { rows: rows, SN: SN, TN: TN, goalie: rows.filter(function (x) { return x.pos === 'G'; }).length > rows.length / 2 };
+    return C;
+  }
+  function careerAgg(list) {
+    var o = { gp: 0, g: 0, a: 0, pm: 0, sog: 0, hits: 0, pim: 0, sa: 0, ga: 0, so: 0, w: 0, l: 0, otl: 0, ggp: 0 };
+    list.forEach(function (x) {
+      var gm = x.games, home = x.team_id === gm.home_id, us = home ? gm.home_score : gm.away_score, them = home ? gm.away_score : gm.home_score, ot = gm.decided === 'ot' || gm.decided === 'so';
+      o.gp++; if (us > them) o.w++; else if (ot) o.otl++; else o.l++;
+      if (x.pos === 'G') { o.ggp++; o.sa += x.sa || 0; o.ga += x.ga || 0; if ((x.ga || 0) === 0) o.so++; }
+      else { o.g += x.g || 0; o.a += x.a || 0; o.pm += x.pm || 0; o.sog += x.sog || 0; o.hits += x.hits || 0; o.pim += x.pim || 0; }
+    });
+    o.pts = o.g + o.a; return o;
+  }
+  var sv = function (sa, ga) { return sa ? '.' + String(Math.round((1 - ga / sa) * 1000)).padStart(3, '0') : '–'; };
+  var sgn = function (v) { return v > 0 ? '+' + v : String(v); };
+  var CS = { kind: 'regular', role: null };
+  function careerHtml(C, legacy) {
+    if (!C) return { tiles: '', main: '', side: '' };
+    var role = CS.role || (C.goalie ? 'G' : 'S');
+    var all = careerAgg(C.rows), sk = careerAgg(C.rows.filter(function (x) { return x.pos !== 'G'; })), gl = careerAgg(C.rows.filter(function (x) { return x.pos === 'G'; }));
+    var tile = function (v, k) { return '<div class="lc-t"><b>' + v + '</b><span>' + k + '</span></div>'; };
+    var tiles = '<div class="lc-tiles">' + (C.goalie ? tile(gl.gp, 'Games') + tile(gl.w, 'Wins') + tile(gl.gp ? (gl.ga / gl.gp).toFixed(2) : '–', 'GAA') + tile(sv(gl.sa, gl.ga), 'Save %') + tile(gl.so, 'Shutouts') :
+      tile(sk.gp, 'Games') + tile(sk.g, 'Goals') + tile(sk.a, 'Assists') + tile(sk.pts, 'Points') + tile(sgn(sk.pm), 'Plus / minus')) + '</div>';
+    // win-loss in games dressed
+    var wl = function (label, list, note) { var o = careerAgg(list), pct = o.gp ? (o.w / o.gp) : 0; return '<div class="lc-wl"><span class="lc-k">' + label + '</span><b>' + o.w + '-' + o.l + '-' + o.otl + '</b><i class="lc-bar"><i style="width:' + (pct * 100).toFixed(0) + '%"></i></i><small>' + (o.gp ? '.' + String(Math.round(pct * 1000)).padStart(3, '0') + ' win %' : '– win %') + ' · ' + o.gp + ' GP' + (note ? ' · ' + note : '') + '</small></div>'; };
+    var reg = C.rows.filter(function (x) { return x.games.kind !== 'playoff'; }), po = C.rows.filter(function (x) { return x.games.kind === 'playoff'; });
+    var wlCard = '<section class="ua-card"><div class="ua-status"><h2>Win-loss record</h2><span class="ua-fine" style="margin-left:auto">Team record in games played · W-L-OTL</span></div><div class="lc-wls">' + wl('REGULAR SEASON', reg) + wl('PLAYOFFS', po) + wl('ALL GAMES', C.rows) + '</div></section>';
+    // season stats
+    var list = C.rows.filter(function (x) { return (CS.kind === 'playoff' ? x.games.kind === 'playoff' : x.games.kind !== 'playoff') && (role === 'G' ? x.pos === 'G' : x.pos !== 'G'); });
+    var by = {}; list.forEach(function (x) { var k = x.games.season_id + ':' + x.team_id; (by[k] = by[k] || []).push(x); });
+    var keys = Object.keys(by).sort(function (a, b) { return Date.parse((C.SN[b.split(':')[0]] || {}).created_at || 0) - Date.parse((C.SN[a.split(':')[0]] || {}).created_at || 0); });
+    var head = role === 'G' ? '<th class="lg-num">GP</th><th class="lg-num">W</th><th class="lg-num">L</th><th class="lg-num">OTL</th><th class="lg-num">SA</th><th class="lg-num">GA</th><th class="lg-num">GAA</th><th class="lg-num">SV%</th><th class="lg-num">SO</th>' : '<th class="lg-num">GP</th><th class="lg-num">Record</th><th class="lg-num">G</th><th class="lg-num">A</th><th class="lg-num">P</th><th class="lg-num">+/-</th><th class="lg-num">PIM</th><th class="lg-num">Hits</th><th class="lg-num">Shots</th><th class="lg-num">SH%</th>';
+    var line = function (o) { return role === 'G' ? '<td class="lg-num">' + o.gp + '</td><td class="lg-num">' + o.w + '</td><td class="lg-num">' + o.l + '</td><td class="lg-num">' + o.otl + '</td><td class="lg-num">' + o.sa + '</td><td class="lg-num">' + o.ga + '</td><td class="lg-num">' + (o.gp ? (o.ga / o.gp).toFixed(2) : '–') + '</td><td class="lg-num"><b>' + sv(o.sa, o.ga) + '</b></td><td class="lg-num">' + o.so + '</td>' :
+      '<td class="lg-num">' + o.gp + '</td><td class="lg-num">' + o.w + '-' + o.l + '-' + o.otl + '</td><td class="lg-num">' + o.g + '</td><td class="lg-num">' + o.a + '</td><td class="lg-num"><b>' + o.pts + '</b></td><td class="lg-num">' + sgn(o.pm) + '</td><td class="lg-num">' + o.pim + '</td><td class="lg-num">' + o.hits + '</td><td class="lg-num">' + o.sog + '</td><td class="lg-num">' + (o.sog ? (o.g / o.sog * 100).toFixed(1) : '–') + '</td>'; };
+    var seg = function (id, opts, cur) { return '<span class="lc-seg" role="group">' + opts.map(function (o) { return '<button type="button" data-' + id + '="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span>'; };
+    var hasBoth = sk.gp && gl.gp;
+    var table = keys.length ? '<div class="lg-tw"><table class="lg-table"><thead><tr><th>Season</th><th>Team</th>' + head + '</tr></thead><tbody>' + keys.map(function (k) {
+      var p = k.split(':'), se = C.SN[p[0]] || {}, t = C.TN[p[1]] || {};
+      return '<tr><td><b>' + esc(se.name || p[0]) + '</b>' + (se.is_test ? ' <small>test</small>' : '') + '</td><td><a class="ua-link" href="team.html?id=' + esc(p[1]) + '">' + (window.UHLLogo ? '<span class="lg-logo">' + window.UHLLogo(t.name || '', 18) + '</span> ' : '') + esc(t.name || '') + '</a></td>' + line(careerAgg(by[k])) + '</tr>';
+    }).join('') + (keys.length > 1 ? '<tr class="lc-tot"><td colspan="2"><b>Total</b></td>' + line(careerAgg(list)) + '</tr>' : '') + '</tbody></table></div>' : '<p class="ua-sub" style="margin:0">No ' + (CS.kind === 'playoff' ? 'playoff' : 'regular season') + ' games ' + (role === 'G' ? 'in net' : 'as a skater') + ' yet.</p>';
+    var stats = '<section class="ua-card" id="lc-stats"><div class="ua-status"><h2>Season stats</h2><span class="lc-segs">' + (hasBoth ? seg('role', [['S', 'Skater'], ['G', 'Goalie']], role) : '') + seg('kind', [['regular', 'Regular season'], ['playoff', 'Playoffs']], CS.kind) + '</span></div>' + table + '<p class="ua-fine" style="margin:0">From box scores reported on the new site.' + (legacy ? ' Seasons 1 to 8 are below.' : '') + '</p></section>';
+    // single game highs
+    var best = function (f, label, filt) { var c = C.rows.filter(filt || function (x) { return x.pos !== 'G'; }).map(function (x) { return [f(x), x]; }).filter(function (z) { return z[0] > 0; }).sort(function (a, b) { return b[0] - a[0] || Date.parse(b[1].games.starts_at) - Date.parse(a[1].games.starts_at); })[0]; if (!c) return ''; var x = c[1], o = C.TN[x.team_id === x.games.home_id ? x.games.away_id : x.games.home_id];
+      return '<a class="lc-hi" href="game.html?id=' + x.game_id + '"><b>' + c[0] + '</b><span><strong>' + label + '</strong><small>' + new Date(x.games.starts_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + (o ? ' vs ' + esc(o.abbr) : '') + '</small></span></a>'; };
+    var gk = function (x) { return x.pos === 'G'; };
+    var highs = best(function (x) { return (x.g || 0) + (x.a || 0); }, 'Most points in a game') + best(function (x) { return x.g || 0; }, 'Most goals in a game') + best(function (x) { return x.a || 0; }, 'Most assists in a game') + best(function (x) { return x.hits || 0; }, 'Most hits in a game') + best(function (x) { return x.sog || 0; }, 'Most shots in a game') + best(function (x) { return (x.sa || 0) - (x.ga || 0); }, 'Most saves in a game', gk);
+    var side = highs ? '<section class="ua-card"><h2>Game highs</h2><div class="lc-his">' + highs + '</div></section>' : '';
+    return { tiles: tiles, main: wlCard + stats, side: side };
+  }
+  function wireCareer(root, redraw) {
+    root.querySelectorAll('[data-kind]').forEach(function (b) { b.onclick = function () { CS.kind = b.getAttribute('data-kind'); redraw(); }; });
+    root.querySelectorAll('[data-role]').forEach(function (b) { b.onclick = function () { CS.role = b.getAttribute('data-role'); redraw(); }; });
+  }
+  window.UHLLiveCareer = { load: liveCareer, html: careerHtml, wire: wireCareer };
 
   function tlHtml(rows) {
     if (!rows.length) return '<p class="ua-sub">Nothing yet. Signups, roster moves, trades, contracts, awards and discipline show up here as they happen.</p>';
@@ -85,6 +174,13 @@
     if (lg.data && lg.data[0]) { location.replace('player.html#' + encodeURIComponent(lg.data[0].id)); return; }
     var res = await Promise.all([timeline(id), sb.rpc('player_season', { uid: id }), sb.from('profile_names').select('gamertag, changed_at').eq('user_id', id).order('changed_at', { ascending: false }).limit(10)]);
     var rows = res[0], now = (res[1].data || [])[0], names = res[2].data || [];
+    // staff can put players on a roster without a signup; find their team directly
+    if (!now || !now.team_name) {
+      var rs = await sb.from('roster_spots').select('status, contract_amount, contract_seasons, teams(name), seasons!inner(name, published, is_test)').eq('user_id', id).eq('seasons.published', true).eq('seasons.is_test', false).order('added_at', { ascending: false }).limit(1);
+      var sp = rs.data && rs.data[0];
+      if (sp && sp.teams) now = Object.assign({ status: 'signed' }, now || {}, { season_name: (now && now.season_name) || sp.seasons.name, team_name: sp.teams.name, roster_status: sp.status });
+    }
+    var C = await liveCareer(id), CH = careerHtml(C);
     var mine = U.user && U.user.id === id;
     var name = p.gamertag || p.discord_name || 'Player';
     document.title = name + ' · UHL';
@@ -102,15 +198,17 @@
       ['ON THE SITE SINCE', p.created_at ? esc(day(p.created_at)) : 'Recently', names.length ? names.length + ' gamertag change' + (names.length === 1 ? '' : 's') : 'Same gamertag since joining']
     ];
     var body = '<div class="pf-tiles">' + tiles.map(function (t) { return '<div class="pf-tile"><span>' + t[0] + '</span><strong>' + t[1] + '</strong><small>' + t[2] + '</small></div>'; }).join('') + '</div>' +
-      '<div class="pf-grid"><section class="ua-card pf-main"><h2>Career timeline</h2><p class="ua-sub" style="margin-top:-10px">Everything that happens to this player: moves, contracts, titles, awards and discipline.</p>' + tlHtml(rows) + '</section>' +
-      '<aside class="pf-side">' + accountsCard(p) +
+      CH.tiles + '<div class="pf-grid"><div class="pf-main lc-main">' + CH.main + '<section class="ua-card"><h2>Career timeline</h2><p class="ua-sub" style="margin-top:-10px">Everything that happens to this player: moves, contracts, titles, awards and discipline.</p>' + tlHtml(rows) + '</section></div>' +
+      '<aside class="pf-side">' + accountsCard(p) + CH.side +
         '<section class="ua-card"><h2>About</h2>' + (p.bio ? '<p class="pf-bio">' + esc(p.bio) + '</p>' : '<p class="ua-sub">' + (mine ? 'Add a short bio on <a class="ua-link" href="account.html">My account</a>.' : 'No bio yet.') + '</p>') +
           '<dl class="pf-dl">' + [['Platform', plat], ['Shoots', p.shoots], ['Number', p.jersey != null && p.jersey !== '' ? '#' + p.jersey : ''], ['Country', p.country]].filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + (x[0] === 'Twitch' ? x[1] : esc(x[1])) + '</dd>'; }).join('') + '</dl></section>' +
         (names.length ? '<section class="ua-card"><h2>Past gamertags</h2>' + names.map(function (n) { return '<div class="pf-name"><span>' + esc(n.gamertag) + '</span><small>until ' + esc(day(n.changed_at)) + '</small></div>'; }).join('') + '</section>' : '') +
-        '<section class="ua-card"><h2>UHL history</h2><p class="ua-sub" style="margin:0">' + (mine ? 'Played in Seasons 1 to 8? <a class="ua-link" href="account.html?claim=1">Link your history</a> and your stats, records held, awards and old transactions join this profile.' : 'No Season 1 to 8 career linked. Stats and records held show here once Season 9 games are played.') + '</p></section>' +
+        '<section class="ua-card"><h2>UHL history</h2><p class="ua-sub" style="margin:0">' + (mine ? 'Played in Seasons 1 to 8? <a class="ua-link" href="account.html?claim=1">Link your history</a> and your stats, records held, awards and old transactions join this profile.' : 'No Season 1 to 8 career linked to this account.') + '</p></section>' +
       '</aside></div>';
     setTimeout(function () { host.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-copy'), done = function () { b.textContent = 'Copied'; }; try { navigator.clipboard.writeText(v).then(done, done); } catch (e) { done(); } }; }); }, 0);
     host.innerHTML = hero.replace('acc-hero', 'acc-hero pf-hero') + '<div class="acc-body pf-body">' + body + '</div>';
+    var redraw = function () { var box = host.querySelector('#lc-stats'), y = window.scrollY; if (!box) return; var t = document.createElement('div'); t.innerHTML = careerHtml(C).main; box.replaceWith(t.querySelector('#lc-stats')); window.scrollTo(0, y); wireCareer(host, redraw); };
+    wireCareer(host, redraw);
   }
 
   window.UHLPages = window.UHLPages || {};
