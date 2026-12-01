@@ -83,7 +83,18 @@ def emit(src_text, out_path, title, live):
     assert '</script' not in xdc
     pre = '<script>window.UHL_LIVE = true;</script>\n' if live else ''
     post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-season.js"></script>\n<script src="staff-rosters.js"></script>\n<script src="staff-discipline.js"></script>\n<script src="staff-ops.js"></script>\n<script src="profiles.js"></script>\n<script src="notes.js"></script>\n<script src="league.js"></script>\n<script src="manager.js"></script>\n<script src="games.js"></script>\n<script src="office.js"></script>\n<script src="ticker.js"></script>\n<script src="matchups.js"></script>\n<script src="home.js"></script>\n<script src="staff-discord.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
-    desc = '<meta name="description" content="The United Hockey League: EA NHL 6v6 on Xbox and PlayStation. Season 9 signups are open.">\n<link rel="icon" href="logo.jpg">\n' if live else ''
+    desc = ''
+    if live:
+        filename = os.path.basename(out_path)
+        pro = filename in ('proleague.html', 'proleague-staff.html')
+        origin = 'https://unitedhockeyleague.net/'
+        summary = 'UHL Pro League: open roster EA NHL competition, custom teams and event registration.' if pro else 'The United Hockey League: EA NHL 6v6 on Xbox and PlayStation. Season 9 signups are open.'
+        logo = 'proleague-logo.webp' if pro else 'logo.jpg'
+        meta = {'og:type': 'website', 'og:site_name': 'United Hockey League', 'og:title': title, 'og:description': summary, 'og:url': origin + ('' if filename == 'index.html' else filename), 'og:image': origin + logo, 'og:image:type': 'image/webp' if pro else 'image/jpeg', 'og:image:alt': 'Green and gold UHL Pro League crest' if pro else 'United Hockey League logo'}
+        twitter = {'twitter:card': 'summary', 'twitter:title': title, 'twitter:description': summary, 'twitter:image': origin + logo}
+        desc = f'<meta name="description" content="{e(summary)}">\n<link rel="icon" href="{logo}">\n'
+        desc += ''.join(f'<meta property="{k}" content="{e(v)}">\n' for k,v in meta.items())
+        desc += ''.join(f'<meta name="{k}" content="{e(v)}">\n' for k,v in twitter.items())
     doc = f'''<!doctype html>
 <html lang="en">
 <head>
