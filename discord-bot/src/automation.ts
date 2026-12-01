@@ -1,6 +1,6 @@
-import { ChannelType, type Guild } from 'discord.js';
+import { ChannelType, ActionRowBuilder, ButtonBuilder, ButtonStyle, type Guild } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { transactionEmbeds, dmEmbed, applyAutomationStyle, addDmLink } from './embeds.js';
+import { transactionEmbeds, dmEmbed, customEmbed, applyAutomationStyle, addDmLink } from './embeds.js';
 import { config } from './config.js';
 const registrationRole='841370495478792212';
 export async function reconcileRegistration(guild:Guild,db:SupabaseClient,enabled:boolean){
@@ -40,16 +40,27 @@ export async function deliverLeagueEvent(guild:Guild,db:SupabaseClient,channelId
   const event=data?.[0];if(!event)return;
   let status='failed',result='Delivery blocked';
   try{
-    const embeds=event.kind==='transaction'?transactionEmbeds(String(event.title),String(event.body),event.presentation,event.created_at):[dmEmbed(String(event.title),String(event.body),event.presentation,event.created_at)];
+    const welcome=event.kind==='dm'&&event.presentation?.type==='welcome';
+    const embeds=welcome?[customEmbed(String(event.title),String(event.body),event.presentation.custom)]:event.kind==='transaction'?transactionEmbeds(String(event.title),String(event.body),event.presentation,event.created_at):[dmEmbed(String(event.title),String(event.body),event.presentation,event.created_at)];
     const key=event.kind+':'+(event.presentation?.type||'');
     const {data:styled,error:styleError}=await db.from('discord_automation_styles').select('style').eq('template_key',key).maybeSingle();
     if(styleError)console.warn('Automation style unavailable:',styleError.code);
     if(styled)applyAutomationStyle(embeds,styled.style);
     if(event.kind==='dm'){
-      addDmLink(embeds[0],event.presentation,siteOrigin);
+      if(!welcome)addDmLink(embeds[0],event.presentation,siteOrigin);
       const member=await guild.members.fetch(event.recipient);
       if(member.user.bot)throw new Error('Recipient is a bot');
-      const msg=await member.send({embeds,allowedMentions:{parse:[]}});result=msg.id;
+      const components:ActionRowBuilder<ButtonBuilder>[]=[];
+      if(welcome){
+        const origin=new URL(event.presentation.origin);
+        if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/')throw new Error('Invalid welcome website');
+        components.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+          new ButtonBuilder().setLabel('UHL Website').setStyle(ButtonStyle.Link).setURL(origin.href),
+          new ButtonBuilder().setLabel('Register / My account').setStyle(ButtonStyle.Link).setURL(new URL('account.html',origin).href),
+          new ButtonBuilder().setLabel('League Rules').setStyle(ButtonStyle.Link).setURL(new URL('rules.html',origin).href)
+        ));
+      }
+      const msg=await member.send({embeds,components,allowedMentions:{parse:[]}});result=msg.id;
     }else{
       if(!channelId)throw new Error('No transaction channel configured');
       const channel=await guild.channels.fetch(channelId);

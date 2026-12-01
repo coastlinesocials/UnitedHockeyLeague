@@ -1,4 +1,4 @@
-import { ChannelType, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, type Guild } from 'discord.js';
+import { ChannelType, PermissionFlagsBits, type Guild } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { transactionEmbeds, customEmbed, applyAutomationStyle } from './embeds.js';
 import { processAdmin } from './admin.js';
@@ -52,25 +52,8 @@ export function startControl(guild: Guild, db: SupabaseClient) {
           const {data:styled}=await db.from('discord_automation_styles').select('style').eq('template_key','transaction:trade').maybeSingle();
           if(styled)applyAutomationStyle(embeds,styled.style);
         }
-        const welcome=job.presentation?.welcome_test===true||!!job.welcome_key;
-        let content:string|undefined;
-        const components:ActionRowBuilder<ButtonBuilder>[]=[];
-        if(welcome){
-          if(job.welcome_key){
-            if(!settings.welcome_enabled||settings.welcome_channel!==job.channel_id||Date.now()-Date.parse(job.created_at)>600000)throw new Error('Welcome disabled, destination changed or job expired');
-            const member=await guild.members.fetch({user:job.presentation.welcome_member,force:true});
-            if(member.user.bot)throw new Error('Welcome recipient is a bot');
-            content='Welcome, <@'+member.id+'>!';
-          }else content='[TEST] Example new member welcome';
-          const origin=new URL(job.presentation.origin);
-          if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/')throw new Error('Invalid welcome website');
-          components.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
-            new ButtonBuilder().setLabel('UHL Website').setStyle(ButtonStyle.Link).setURL(origin.href),
-            new ButtonBuilder().setLabel('Register / My account').setStyle(ButtonStyle.Link).setURL(new URL('account.html',origin).href),
-            new ButtonBuilder().setLabel('League Rules').setStyle(ButtonStyle.Link).setURL(new URL('rules.html',origin).href)
-          ));
-        }
-        const msg=await channel.send({content,embeds,components,allowedMentions:{parse:[],users:[]}});
+        if(job.welcome_key||job.presentation?.welcome_test===true)throw new Error('Public welcome delivery retired');
+        const msg=await channel.send({embeds,allowedMentions:{parse:[]}});
         status='sent';result=msg.id;
       } catch(e) {result=e instanceof Error ? e.message.slice(0,300):'Unknown delivery error';}
       const {error:finishError}=await db.rpc('discord_finish_message',{p_id:job.id,p_status:status,p_result:result});
