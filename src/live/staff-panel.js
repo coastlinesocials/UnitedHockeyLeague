@@ -12,7 +12,7 @@
     ['SEASON', [
       ['signups', 'Season signups', ALL, 'signups', 'Everyone signed up for the season: positions, nights, status and spreadsheet download.'],
       ['season', 'Season creator', LEAD, 'seasonc', 'Set up a new season step by step. Nothing is public until you publish.'],
-      ['schedule', 'Schedule creator', LEAD, null, 'Set the weeks, nights and weighting, generate, then fix conflicts.'],
+      ['schedule', 'Schedule creator', LEAD, 'schedc', 'Set the weeks, nights and weighting, generate, then fix conflicts.'],
       ['playoffs', 'Playoffs and bracket', LEAD, null, 'Set the format and series, build the bracket from standings, then publish it.'],
       ['settings', 'League settings', LEAD, 'settings', 'Turn league rules on and off without touching code.']]],
     ['TEAMS AND PLAYERS', [
@@ -29,7 +29,7 @@
       ['biddingc', 'Bidding control', SUPPORT, 'bidc', 'Open a bidding window, see every bid, close it and sign the winners.'],
       ['transactions', 'Transactions', SUPPORT, 'txc', 'Every signing, pick, trade, release and front office move, in one log.']]],
     ['GAME NIGHT', [
-      ['games', 'Game results', SUPPORT, null, 'Confirm finals, fix imports and settle disputes. Stats lock rules apply.']]],
+      ['games', 'Game results', SUPPORT, 'gamesc', 'Disputes, missing results, forfeits and locks. Teams report their own scores.']]],
     ['PLAYERS AND SAFETY', [
       ['accounts', 'All accounts', LEAD, 'accounts', 'Everyone who has logged in with Discord: numbers, signup status, last seen, and bans.'],
       ['support', 'Support tickets', SUPPORT, 'tickets', 'Questions, complaints, disputes and reports from players and managers.'],
@@ -47,13 +47,13 @@
   try { P.view = sessionStorage.getItem('uhl-sp-view') || 'overview'; } catch (e) {}
 
   function counts() {
-    var st = U.staff || {}, more = window.UHLStaffCounts ? window.UHLStaffCounts() : {}, ops = window.UHLStaffCountsOps ? window.UHLStaffCountsOps() : {};
+    var st = U.staff || {}, more = window.UHLStaffCounts ? window.UHLStaffCounts() : {}, ops = window.UHLStaffCountsOps ? window.UHLStaffCountsOps() : {}, gm = window.UHLStaffCountsGames ? window.UHLStaffCountsGames() : {};
     return {
       signups: (st.rows || []).filter(function (r) { return r.status === 'pending'; }).length,
       positions: (st.preqs || []).filter(function (r) { return r.status === 'pending'; }).length,
       claims: (st.claims || []).filter(function (r) { return r.status === 'pending'; }).length,
       support: more.tickets || 0, apps: more.apps || 0, security: more.security || 0,
-      trades: ops.trades || 0, rosterreq: ops.rosterreq || 0
+      trades: ops.trades || 0, rosterreq: ops.rosterreq || 0, games: gm.games || 0
     };
   }
   function item(id) { return ALLITEMS.filter(function (i) { return i[0] === id; })[0]; }
@@ -91,6 +91,7 @@
     if (can('apps') && c.apps) review.push([c.apps + ' new ' + (c.apps === 1 ? 'application' : 'applications'), 'Management and staff applications from the Apply page', 'Open applications', 'apps']);
     if (can('support') && c.support) review.push([c.support + ' support ' + (c.support === 1 ? 'ticket needs' : 'tickets need') + ' a reply', 'Questions, disputes and reports', 'Open tickets', 'support']);
     if (can('trades') && c.trades) review.push([c.trades + (c.trades === 1 ? ' trade is' : ' trades are') + ' waiting on approval', 'Both teams agreed; nothing moves until leadership approves', 'Review trades', 'trades']);
+    if (can('games') && c.games) urgent.push([c.games + (c.games === 1 ? ' game needs' : ' games need') + ' a staff look', 'Score disputes, or games with no result yet', 'Game results', 'games']);
     if (can('rosterreq') && c.rosterreq) review.push([c.rosterreq + ' roster ' + (c.rosterreq === 1 ? 'request' : 'requests'), 'Releases, IR and camp moves asked for by team management', 'Review', 'rosterreq']);
     if (c.claims) review.push([c.claims + ' profile ' + (c.claims === 1 ? 'claim' : 'claims') + ' to check', 'Players asking to be linked to their S1 to S8 history', 'Review claims', 'claims']);
     if (c.positions) review.push([c.positions + ' position change ' + (c.positions === 1 ? 'request' : 'requests'), 'Players asking to change positions they locked at signup', 'Review', 'positions']);
@@ -100,7 +101,7 @@
     if (season) coming.push([season.name + ' signups are ' + (season.signups_open ? 'open' : 'closed'), live + ' players signed up so far', 'View signups', 'signups']);
     var nTeams = (window.UHLSeasonTeams ? window.UHLSeasonTeams() : 0);
     if (can('season')) coming.push([nTeams ? nTeams + ' teams set for ' + (season ? season.name : 'the season') : 'No teams picked for ' + (season ? season.name : 'the season') + ' yet', nTeams ? 'Assign owners, GMs and AGMs next' : 'Pick the franchises in the Season creator', nTeams ? 'Teams and management' : 'Season creator', nTeams ? 'teams' : 'season']);
-    coming.push(['Season 9 has an anticipated January 27, 2027 start', 'The schedule creator comes next on the build list', '', '']);
+    coming.push(['Season 9 has an anticipated January 27, 2027 start', 'Build and publish the schedule once teams are set', can('schedule') ? 'Schedule creator' : '', can('schedule') ? 'schedule' : '']);
     var n = urgent.length + review.length;
     var block = function (title, cls, rows) {
       if (!rows.length) return '';
