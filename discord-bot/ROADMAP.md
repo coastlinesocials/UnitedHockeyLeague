@@ -9,10 +9,10 @@
 ## Current release (requires deployment and tests)
 - Rich manual embed builder, colors, logo/thumbnail, author, footer, fields, images and reusable templates; recurring messages preserve style.
 - Player DM master and type-level settings, private offer, registration, draft, bidding result, roster, trade, waiver alerts; optional generic bidding interest only, off by default.
-- Test DM to signed-in leadership account only. No historical backfill.
+- Test DM to signed-in leadership account only. Automated color/author/footer controls, optional website account links. No historical backfill.
 
 ## Backlog
-- Fully customizable automated transaction and DM templates, direct website links, role/user mentions with explicit authorization, more fields and advanced layouts.
+- Advanced automated message layout and wording templates beyond current color/author/footer customization, role/user mentions with explicit authorization, more fields and advanced layouts.
 - Create/edit roles, colors, configurable automatic mappings, channels/categories, permissions, manual player sync and searchable selectors.
 - Deadline countdowns, draft/bidding/game night reminders, timezone-aware schedules, editing/pausing recurring messages.
 - Temporary mutes, expiration, bans, suspension roles, moderation tools and history.

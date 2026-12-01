@@ -1,6 +1,6 @@
 import { ChannelType, type Guild } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { transactionEmbeds, dmEmbed } from './embeds.js';
+import { transactionEmbeds, dmEmbed, applyAutomationStyle, addDmLink } from './embeds.js';
 import { config } from './config.js';
 const registrationRole='841370495478792212';
 export async function reconcileRegistration(guild:Guild,db:SupabaseClient,enabled:boolean){
@@ -33,7 +33,7 @@ export async function reconcileRegistration(guild:Guild,db:SupabaseClient,enable
   const {error:save}=await db.from('discord_bot_state').update({registration_preview:summary}).eq('id',true);
   if(save)throw new Error('Preview: '+save.code);
 }
-export async function deliverLeagueEvent(guild:Guild,db:SupabaseClient,channelId:string|null){
+export async function deliverLeagueEvent(guild:Guild,db:SupabaseClient,channelId:string|null,siteOrigin:string|null){
   if(config.dryRun)return;
   const {data,error}=await db.rpc('discord_claim_event');
   if(error)throw new Error('League event: '+error.code);
@@ -41,7 +41,12 @@ export async function deliverLeagueEvent(guild:Guild,db:SupabaseClient,channelId
   let status='failed',result='Delivery blocked';
   try{
     const embeds=event.kind==='transaction'?transactionEmbeds(String(event.title),String(event.body),event.presentation,event.created_at):[dmEmbed(String(event.title),String(event.body),event.presentation,event.created_at)];
+    const key=event.kind+':'+(event.presentation?.type||'');
+    const {data:styled,error:styleError}=await db.from('discord_automation_styles').select('style').eq('template_key',key).maybeSingle();
+    if(styleError)console.warn('Automation style unavailable:',styleError.code);
+    if(styled)applyAutomationStyle(embeds,styled.style);
     if(event.kind==='dm'){
+      addDmLink(embeds[0],event.presentation,siteOrigin);
       const member=await guild.members.fetch(event.recipient);
       if(member.user.bot)throw new Error('Recipient is a bot');
       const msg=await member.send({embeds,allowedMentions:{parse:[]}});result=msg.id;

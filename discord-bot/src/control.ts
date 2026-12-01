@@ -1,6 +1,6 @@
 import { ChannelType, PermissionFlagsBits, type Guild } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { transactionEmbeds, customEmbed } from './embeds.js';
+import { transactionEmbeds, customEmbed, applyAutomationStyle } from './embeds.js';
 import { provisionManagement } from './management.js';
 import { reconcileTeams } from './teams.js';
 import { reconcileRegistration, deliverLeagueEvent } from './automation.js';
@@ -33,7 +33,7 @@ export function startControl(guild: Guild, db: SupabaseClient) {
         void reconcileTeams(guild,db,settings.team_sync).catch(e=>console.error('Team reconciliation:',e instanceof Error?e.message:'Error')).then(()=>reconcileRegistration(guild,db,settings.registration_sync)).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).finally(()=>{syncing=false;});
       }
       await provisionManagement(guild,db);
-      await deliverLeagueEvent(guild,db,settings.transaction_channel);
+      await deliverLeagueEvent(guild,db,settings.transaction_channel,settings.dm_site_origin);
       // Explicit staff messages are allowed only in the known test channel during dry run.
       // No automatic roles or league events are enabled here.
       const {data,error:claimError} = await db.rpc('discord_claim_message');
@@ -45,7 +45,12 @@ export function startControl(guild: Guild, db: SupabaseClient) {
         if(config.dryRun && job.channel_id!=='1172590527070351401') throw new Error('Dry run permits test channel only');
         const channel = await guild.channels.fetch(job.channel_id);
         if(!channel || (channel.type!==ChannelType.GuildText && channel.type!==ChannelType.GuildAnnouncement)) throw new Error('Invalid channel');
-        const msg=await channel.send({embeds:job.presentation?.preview===true?transactionEmbeds(job.title,job.body,job.presentation,job.created_at) :[customEmbed(job.title,job.body,job.presentation?.custom)],allowedMentions:{parse:[]}});
+        const embeds=job.presentation?.preview===true?transactionEmbeds(job.title,job.body,job.presentation,job.created_at):[customEmbed(job.title,job.body,job.presentation?.custom)];
+        if(job.presentation?.preview===true){
+          const {data:styled}=await db.from('discord_automation_styles').select('style').eq('template_key','transaction:trade').maybeSingle();
+          if(styled)applyAutomationStyle(embeds,styled.style);
+        }
+        const msg=await channel.send({embeds,allowedMentions:{parse:[]}});
         status='sent';result=msg.id;
       } catch(e) {result=e instanceof Error ? e.message.slice(0,300):'Unknown delivery error';}
       const {error:finishError}=await db.rpc('discord_finish_message',{p_id:job.id,p_status:status,p_result:result});

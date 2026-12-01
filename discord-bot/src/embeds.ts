@@ -49,3 +49,24 @@ export function dmEmbed(title:string,body:string,presentation:unknown,createdAt?
  const p=(presentation||{}) as {type?:string;teams?:string[]};
  return {title:title.slice(0,256),description:body.slice(0,4000),color:colors[p.type||'']??0x5bb4f0,author:{name:'UNITED HOCKEY LEAGUE • SEASON 9',icon_url:leagueLogo},thumbnail:{url:p.teams?.[0]?logo(p.teams[0]):leagueLogo},footer:{text:'Private player notification • UHL',icon_url:leagueLogo},timestamp:createdAt||new Date().toISOString()};
 }
+
+export function applyAutomationStyle(embeds:APIEmbed[],style:unknown):APIEmbed[]{
+ const s=(style||{}) as {color?:string;author?:string;footer?:string};
+ if(typeof s.color==='string'&&/^#[0-9a-f]{6}$/i.test(s.color))for(const e of embeds)e.color=parseInt(s.color.slice(1),16);
+ if(s.author?.trim()&&embeds[0]?.author)embeds[0].author.name=s.author.slice(0,256);
+ const last=embeds[embeds.length-1];
+ // Preview labels and official reference IDs must survive styling.
+ if(s.footer?.trim()&&last?.footer&&!last.footer.text.includes('PREVIEW ONLY'))last.footer.text=(last.footer.text+' • '+s.footer.slice(0,300)).slice(0,1024);
+ return embeds;
+}
+export function addDmLink(embed:APIEmbed,presentation:unknown,siteOrigin:string|null):APIEmbed{
+ const p=(presentation||{}) as {page?:string};
+ if(!siteOrigin||!p.page||!['account.html','account.html#offers'].includes(p.page))return embed;
+ try{
+  const origin=new URL(siteOrigin);
+  if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/')return embed;
+  const url=new URL(p.page,origin).href;
+  embed.description=(embed.description||'').slice(0,3700)+'\n\n[Open My account]('+url+')';
+ }catch{/* no link if configuration is invalid */}
+ return embed;
+}
