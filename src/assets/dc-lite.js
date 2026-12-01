@@ -16,7 +16,7 @@
   function setLeague(id) { try { localStorage.setItem('uhl-league', id); } catch (e) {} }
   var MINE = [['My account', 'account.html', 'Profile and season sign ups'], ['Notifications', 'notifications.html', 'Games, offers, trades and replies'], ['Manager hub', 'manager.html', 'Trades, bids, draft and lineups'], ['Apply', 'apply.html', 'Management and staff applications'], ['Support', 'support.html', 'Tickets, questions and disputes'], ['Staff panel', 'admin.html', 'Run the league']];
   var LIVE = typeof window !== 'undefined' && !!window.UHL_LIVE;
-  if (LIVE) NAV.unshift(['Pro League', 'proleague.html', [['Pro League home', 'proleague.html', 'Open roster events and custom teams'], ['Pro League Staff', 'proleague-staff.html', 'Dedicated event administration']]]);
+  if (LIVE) NAV.unshift(['Pro League', 'proleague.html']);
   if (LIVE) { LEAGUES = LEAGUES.filter(function (l) { return l[0] === 'nhl'; }); MINE = [['My account', 'account.html', 'Your profile and Season 9 signup'], ['Notifications', 'notifications.html', 'Offers, replies and roster moves'], ['Apply', 'apply.html', 'Own, GM or join the staff'], ['Help and tickets', 'support.html', 'Questions, disputes and bug reports'], ['Staff panel', 'admin.html', 'League staff only']]; }
   // Team marks: original crest badges in each club's colours. Drop a real file into TEAM_IMG to override one.
   var TEAMS = {
@@ -183,10 +183,12 @@
   function menuHtml(id, items) {
     return '<div class="uhl-dd" id="' + id + '" hidden>' + items.map(function (c) { return '<a href="' + c[1] + '"' + (c[1] === here() ? ' aria-current="page"' : '') + '><strong>' + esc(c[0]) + '</strong><span>' + esc(c[2] || '') + '</span></a>'; }).join('') + '</div>';
   }
+  function isProPage() { return LIVE && ['proleague.html','proleague-staff.html'].indexOf(here()) >= 0; }
   function buildShell(rootEl) {
     if (document.getElementById('uhl-top')) return;
     var top = document.createElement('header');
     top.id = 'uhl-top';
+    var proPage = isProPage();
     var lg = curLeague();
     var inLeague = SECTIONS.some(function (x) { return x[1] === here(); });
     var nav = NAV.map(function (n, i) {
@@ -204,8 +206,8 @@
       NAV.map(function (n) { return '<div class="uhl-dg"><span>' + n[0] + '</span>' + (n[2] || [[n[0], n[1]]]).map(function (c) { return '<a href="' + c[1] + '"' + (c[1] === here() ? ' aria-current="page"' : '') + '>' + esc(c[0]) + '</a>'; }).join('') + '</div>'; }).join('') +
       '<div class="uhl-dg"><span>My UHL</span>' + MINE.map(function (c) { return '<a href="' + c[1] + '">' + c[0] + '</a>'; }).join('') + '<a href="#" id="uhl-theme2">Switch light or dark mode</a></div>';
     top.innerHTML = '<div class="uhl-top-in">' +
-      '<a class="uhl-brand" href="index.html" aria-label="UHL home"><span class="uhl-mark"><img src="logo.jpg" alt=""></span><span class="uhl-word"><b>UHL</b><small>United Hockey League</small></span></a>' +
-      '<nav class="uhl-nav" aria-label="Main">' + leagueBtn + nav + '</nav>' +
+      (proPage ? '<a class="uhl-brand" href="proleague.html" aria-label="Pro League home"><span class="uhl-mark"><img src="proleague-logo.webp" alt=""></span><span class="uhl-word"><b>PRO LEAGUE</b><small>United Hockey League</small></span></a>' : '<a class="uhl-brand" href="index.html" aria-label="UHL home"><span class="uhl-mark"><img src="logo.jpg" alt=""></span><span class="uhl-word"><b>UHL</b><small>United Hockey League</small></span></a>') +
+      '<nav class="uhl-nav" aria-label="Main">' + (proPage ? '<a class="uhl-nl" href="index.html">UHL NHL</a><a class="uhl-nl" href="proleague.html" aria-current="page">Pro League</a>' : leagueBtn + nav) + '</nav>' +
       '<div class="uhl-act">' +
         (LIVE ? '' : '<div class="uhl-ni"><button type="button" class="uhl-ib uhl-bell" data-dd="ddbell" aria-expanded="false" aria-label="Notifications">' + ICON.bell + '<i' + (unread() ? '' : ' hidden') + '>' + unread() + '</i></button>' +
           '<div class="uhl-dd right uhl-nd" id="ddbell" hidden><div class="uhl-ndh"><b>Notifications</b><button type="button" class="uhl-mark">Mark all read</button></div>' + NOTES.slice(0, 5).map(function (n) { var r = readSet()[n[0]]; return '<a href="' + n[5] + '" data-note="' + n[0] + '"' + (r ? '' : ' class="new"') + '><strong>' + esc(n[2]) + '</strong><span>' + esc(n[3]) + ' · ' + n[4] + '</span></a>'; }).join('') + '<a href="notifications.html" class="uhl-ndall"><strong>See all notifications</strong></a></div></div>') +
@@ -213,7 +215,7 @@
         (LIVE ? '<div class="uhl-ni" id="uhl-auth"></div>' : '<div class="uhl-ni"><button type="button" class="uhl-me" data-dd="ddme" aria-expanded="false">' + ICON.user + '<span>My UHL</span>' + ICON.chev + '</button>' + menuHtml('ddme', MINE).replace('class="uhl-dd"', 'class="uhl-dd right"') + '</div>') +
         '<button type="button" class="uhl-ib uhl-burger" aria-label="Open menu" aria-expanded="false" aria-controls="uhl-drawer">' + ICON.menu + '</button>' +
       '</div></div>' + (inLeague ? sub : '') +
-      '<div class="uhl-drawer" id="uhl-drawer" hidden>' + drawer + '</div>';
+      '<div class="uhl-drawer" id="uhl-drawer" hidden>' + (proPage ? '<div class="uhl-dg"><span>Pro League</span><a href="proleague.html">Overview</a><a href="proleague-staff.html">Staff portal</a><a href="index.html">Return to UHL NHL</a></div><div class="uhl-dg"><span>Account</span><a href="account.html">My account</a><a href="support.html">Help and tickets</a><a href="#" id="uhl-theme2">Switch light or dark mode</a></div>' : drawer) + '</div>';
     document.body.insertBefore(top, document.body.firstChild);
     var foot = document.createElement('footer');
     foot.id = 'uhl-foot';
@@ -222,6 +224,7 @@
       NAV.filter(function (n) { return n[2]; }).map(function (n) { return '<div class="uhl-fc"><span>' + n[0] + '</span>' + n[2].map(function (c) { return '<a href="' + c[1] + '">' + c[0] + '</a>'; }).join('') + '</div>'; }).join('') +
       '<div class="uhl-fc"><span>My UHL</span>' + MINE.map(function (c) { return '<a href="' + c[1] + '">' + c[0] + '</a>'; }).join('') + '</div></div>' +
       '<div class="uhl-foot-base"><span>© 2026 United Hockey League</span><span>Not affiliated with EA Sports or the NHL.</span></div>';
+    if (proPage) foot.innerHTML = '<div class="uhl-foot-in"><div class="uhl-fb"><span class="uhl-mark sm"><img src="proleague-logo.webp" alt=""></span><div><b>UHL Pro League</b><small>Open roster EA NHL competition.</small></div></div><div class="uhl-fc"><span>Pro League</span><a href="proleague.html">Overview</a><a href="proleague-staff.html">Staff portal</a></div><div class="uhl-fc"><span>United Hockey League</span><a href="index.html">UHL NHL</a><a href="account.html">My account</a><a href="support.html">Help and tickets</a></div></div><div class="uhl-foot-base"><span>© 2026 United Hockey League</span><span>Not affiliated with EA Sports or the NHL.</span></div>';
     document.body.appendChild(foot);
     function closeAll(except) {
       var bs = top.querySelectorAll('[data-dd]');
@@ -269,6 +272,7 @@
     evt: [['FINAL', 'RIP', 6, 'ORC', 4, ''], ['FINAL', 'TID', 2, 'SUR', 3, 'OT'], ['7:30 PM', 'ORC', '2-1-0', 'TID', '1-2-0', ''], ['8:10 PM', 'SUR', '2-0-1', 'RIP', '3-0-0', '']]
   };
   function buildTicker() {
+    if (isProPage()) return;
     if (LIVE) { if (document.getElementById('uhl-livebar')) return; var a = document.createElement('a'); a.id = 'uhl-livebar'; a.className = 'uhl-live-bar'; a.href = 'account.html'; a.innerHTML = '<b>SEASON 9</b><span>Signups are open<i> · Anticipated start January 27, 2027 · Games Wed, Thu and Fri at 9:00, 9:30 and 10:00 PM ET</i></span><em>Sign up</em>'; document.body.insertBefore(a, document.body.firstChild); return; }
     if (document.getElementById('uhl-tick')) return;
     var lg = curLeague(), list = TICK[lg[0]] || [];
