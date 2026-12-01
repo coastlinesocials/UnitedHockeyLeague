@@ -51,3 +51,9 @@
 
 ## Welcome delivery correction
 - Welcome on joining Discord is private DM only, independent of registration confirmation and the player transaction DM master switch. No public welcome channel or fallback. Existing channel welcomes are retired and disabled on migration; explicitly activate private welcome after testing to own account. Closed DMs are recorded as delivery failures. No backfill. Management transaction wording/deduplication remains the next separate task.
+
+## Phase 3.2 / Phase 4 initial release (pending live verification)
+- Structured accepted-offer and direct-management events; suppress secondary staff roster writes and management departures caused by roster moves. No-op role changes do not announce. Accepted-offer confirmation uses existing offer DM switch. Departure wording is neutral unless the source records a specific reason.
+- Specific transaction titles and bold known player/team/role names. Existing completed-trade two-team embeds are unchanged.
+- New Reminders tab: game night, management lineup, bidding close, registration close, draft start, and first published regular-season game. Rules disabled by default, selectable channels, minute-based lead time, upcoming preview, browser-local manual dates, Discord localized timestamps, no historical backfill, deduplication and validation before send. Registration and draft timestamps are configured here because the season/draft schemas do not yet provide them. Bidding/game dates are source-driven.
+- Deferred: opening reminders, weekly recaps, registration milestones, multi-offset countdowns, timezone-aware editable recurring manual messages, comprehensive live transaction testing and player-specific lineup DMs.
