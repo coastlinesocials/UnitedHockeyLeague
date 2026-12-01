@@ -1,6 +1,6 @@
 import { ChannelType, PermissionFlagsBits, type Guild } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { transactionEmbeds } from './embeds.js';
+import { transactionEmbeds, customEmbed } from './embeds.js';
 import { provisionManagement } from './management.js';
 import { reconcileTeams } from './teams.js';
 import { reconcileRegistration, deliverLeagueEvent } from './automation.js';
@@ -45,7 +45,7 @@ export function startControl(guild: Guild, db: SupabaseClient) {
         if(config.dryRun && job.channel_id!=='1172590527070351401') throw new Error('Dry run permits test channel only');
         const channel = await guild.channels.fetch(job.channel_id);
         if(!channel || (channel.type!==ChannelType.GuildText && channel.type!==ChannelType.GuildAnnouncement)) throw new Error('Invalid channel');
-        const msg=await channel.send({embeds:job.presentation?.preview===true?transactionEmbeds(job.title,job.body,job.presentation,job.created_at):[{title:job.title,description:job.body,color:0x5bb4f0}],allowedMentions:{parse:[]}});
+        const msg=await channel.send({embeds:job.presentation?.preview===true?transactionEmbeds(job.title,job.body,job.presentation,job.created_at) :[customEmbed(job.title,job.body,job.presentation?.custom)],allowedMentions:{parse:[]}});
         status='sent';result=msg.id;
       } catch(e) {result=e instanceof Error ? e.message.slice(0,300):'Unknown delivery error';}
       const {error:finishError}=await db.rpc('discord_finish_message',{p_id:job.id,p_status:status,p_result:result});

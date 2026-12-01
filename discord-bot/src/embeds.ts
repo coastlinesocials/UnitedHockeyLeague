@@ -23,3 +23,29 @@ export function transactionEmbeds(title:string,body:string,presentation:unknown,
  }
  return [{title:(p.preview?'[TEST] ':'')+title.toUpperCase().slice(0,220),description:body.slice(0,1800),color,author:{name:'UNITED HOCKEY LEAGUE • SEASON 9',icon_url:leagueLogo},thumbnail:{url:teams[0]?logo(teams[0]):leagueLogo},footer,timestamp}];
 }
+
+export function customEmbed(title:string,body:string,style:unknown):APIEmbed{
+ const s=(style||{}) as {color?:string;author?:string;footer?:string;thumbnail?:string;image?:string;timestamp?:boolean;fields?:{name:string;value:string;inline?:boolean}[]};
+ const color=typeof s.color==='string'&&/^#[0-9a-f]{6}$/i.test(s.color)?parseInt(s.color.slice(1),16):0x5bb4f0;
+ const e:APIEmbed={title:title.slice(0,256),description:body.slice(0,4000),color};
+ if(s.author)e.author={name:s.author.slice(0,256),icon_url:leagueLogo};
+ if(s.footer)e.footer={text:s.footer.slice(0,1024),icon_url:leagueLogo};
+ if(s.thumbnail==='uhl')e.thumbnail={url:leagueLogo};
+ else if(s.thumbnail&&teamSlugs.has(s.thumbnail))e.thumbnail={url:base+'logos/'+s.thumbnail+'.png'};
+ if(s.image&&/^https:\/\/[^\s]+$/.test(s.image))e.image={url:s.image};
+ if(s.timestamp)e.timestamp=new Date().toISOString();
+ let remaining=6000-(e.title?.length||0)-(e.description?.length||0)-(e.author?.name.length||0)-(e.footer?.text.length||0);
+ e.fields=[];
+ for(const f of (Array.isArray(s.fields)?s.fields:[]).slice(0,5)){
+  const name=String(f.name||'').slice(0,256),value=String(f.value||'').slice(0,1024);
+  if(!name||!value)continue;
+  if(name.length+value.length>remaining)throw new Error('Embed exceeds Discord 6000-character total');
+  remaining-=name.length+value.length;
+  e.fields.push({name,value,inline:f.inline===true});
+ }
+ return e;
+}
+export function dmEmbed(title:string,body:string,presentation:unknown,createdAt?:string):APIEmbed{
+ const p=(presentation||{}) as {type?:string;teams?:string[]};
+ return {title:title.slice(0,256),description:body.slice(0,4000),color:colors[p.type||'']??0x5bb4f0,author:{name:'UNITED HOCKEY LEAGUE • SEASON 9',icon_url:leagueLogo},thumbnail:{url:p.teams?.[0]?logo(p.teams[0]):leagueLogo},footer:{text:'Private player notification • UHL',icon_url:leagueLogo},timestamp:createdAt||new Date().toISOString()};
+}
