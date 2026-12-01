@@ -11,13 +11,24 @@
 - Player DM master and type-level settings, private offer, registration, draft, bidding result, roster, trade, waiver alerts; optional generic bidding interest only, off by default.
 - Test DM to signed-in leadership account only. Automated color/author/footer controls, optional website account links. No historical backfill.
 
+## Next batch: public transaction type controls
+- Add individual public announcement switches, independent of the master transaction switch and private DM settings.
+- Separate owner/GM/AGM appointments, management changes/removals, trades, draft picks, bidding wins, signings, releases, waiver placement/claims/clearance, IR placement, IR activation, and training camp assignments. Allow staff to suppress routine roster moves (especially IR) without suppressing major transactions.
+- Preserve existing settings on migration; no retroactive announcements. Check both event capture and delivery against the selected types. Keep pending/private and test-season events excluded.
+
+## Next batch: welcome and onboarding
+- Configurable welcome message on Discord member join, using a channel selected by name, UHL branding, concise important league information and a link to the configured official website and registration page.
+- Optional private welcome DM, separate from the existing signup confirmation DM. Default private welcome off to avoid duplicate messages; skip bots and do not backfill existing members.
+- Website editor for welcome copy, color, logo, destination and on/off settings; test preview without a real member join. Verify GuildMembers privileged intent in the Discord developer portal before enabling.
+- On actual website registration, retain the existing private registration confirmation and provide relevant account/next-step links. Never imply a team assignment or approval that has not occurred. Verify real signup events and deduplication separately from the test DM.
+
 ## Backlog
 - Advanced automated message layout and wording templates beyond current color/author/footer customization, role/user mentions with explicit authorization, more fields and advanced layouts.
 - Create/edit roles, colors, configurable automatic mappings, channels/categories, permissions, manual player sync and searchable selectors.
 - Deadline countdowns, draft/bidding/game night reminders, timezone-aware schedules, editing/pausing recurring messages.
 - Temporary mutes, expiration, bans, suspension roles, moderation tools and history.
 - Safe retries, staff failure alerts, detailed role audit history, missed-event recovery, duplicate prevention and emergency controls.
-- Welcome messages and registration links, live registration counter, game night reminders, weekly standings/recaps, management reminders, slash commands for standings/rosters/schedules/stats, interactive buttons, configurable season rollover.
+- Live registration counter, game night reminders, weekly standings/recaps, management reminders, slash commands for standings/rosters/schedules/stats, interactive buttons, configurable season rollover.
 - Free Agent and other specialized roles only when requested; keep Discord simple.
 
 ## Release checks
@@ -26,3 +37,9 @@
 - Keep player DM master off until previews are verified; enabling it affects new events only.
 - Generic bidding interest must never reveal team, amount, terms or count. Its individual switch is off by default.
 - No automatic retries on ambiguous send failures; review logs manually.
+
+## Phase 3 implementation (deployment and verification pending)
+- Transaction type settings, default suppression of IR, activation and camp; activation log does not identify the prior status, so one shared activation switch.
+- Welcome editor, fixed test channel preview, official website/account/rules link buttons, member join deduplication. Enable Server Members Intent in Discord developer portal and BOT_MEMBER_INTENT=true in the bot environment only after successful deployment. Optional welcome DM deferred; signup DM remains separate and improved.
+- Administration tab: linked player search, Discord member role inspection, ordinary role creation/name/color changes, private text channels/categories, rename, basic view/send permission edits, team mapping changes while sync disabled, manual ordinary role assignment, immediate reconciliation and job history.
+- Existing privileged roles and League Management channels are protected. No deletion, elevated permission editing, or automated migration of retired mapping roles. Global registration/owner/GM mapping changes and more comprehensive automatic role audit history remain backlog.

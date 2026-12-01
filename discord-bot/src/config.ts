@@ -10,5 +10,6 @@ export const config = {
   applicationId: required('DISCORD_APPLICATION_ID'),
   supabaseUrl: required('SUPABASE_URL'),
   supabaseKey: required('SUPABASE_SERVICE_ROLE_KEY'),
+  memberIntent: process.env.BOT_MEMBER_INTENT === 'true',
   dryRun: process.env.BOT_DRY_RUN !== 'false',
 };
