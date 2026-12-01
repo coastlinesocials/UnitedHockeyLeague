@@ -37,3 +37,9 @@
 - Keep player DM master off until previews are verified; enabling it affects new events only.
 - Generic bidding interest must never reveal team, amount, terms or count. Its individual switch is off by default.
 - No automatic retries on ambiguous send failures; review logs manually.
+
+## Phase 3 implementation (deployment and verification pending)
+- Transaction type settings, default suppression of IR, activation and camp; activation log does not identify the prior status, so one shared activation switch.
+- Welcome editor, fixed test channel preview, official website/account/rules link buttons, member join deduplication. Enable Server Members Intent in Discord developer portal and BOT_MEMBER_INTENT=true in the bot environment only after successful deployment. Optional welcome DM deferred; signup DM remains separate and improved.
+- Administration tab: linked player search, Discord member role inspection, ordinary role creation/name/color changes, private text channels/categories, rename, basic view/send permission edits, team mapping changes while sync disabled, manual ordinary role assignment, immediate reconciliation and job history.
+- Existing privileged roles and League Management channels are protected. No deletion, elevated permission editing, or automated migration of retired mapping roles. Global registration/owner/GM mapping changes and more comprehensive automatic role audit history remain backlog.
