@@ -30,7 +30,7 @@
   var REMINDER_ORDER = ['game_night', 'lineup', 'puck_drop', 'bid_close', 'registration_close', 'draft_start'];
   var LEADS = [[15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [180, '3 hours'], [360, '6 hours'], [720, '12 hours'], [1440, '1 day'], [2880, '2 days'], [4320, '3 days'], [10080, '1 week']];
   var ADMIN_NAMES = { member_lookup: 'Check member', member_role: 'Change member role', role_create: 'Create role', role_edit: 'Edit role', channel_create: 'Create channel', channel_rename: 'Rename channel', channel_access: 'Change channel access', team_mapping: 'Team role mapping', sync_now: 'Run role sync' };
-  var TABS = [['overview', 'Overview'], ['announce', 'Announcements'], ['campaign', 'DM Campaigns'], ['auto', 'Automations'], ['reminders', 'Reminders'], ['roles', 'Roles and sync'], ['server', 'Server tools'], ['activity', 'Activity']];
+  var TABS = [['overview', 'Overview'], ['announce', 'Announcements'], ['campaign', 'DM Campaigns'], ['commands', 'Slash Commands'], ['auto', 'Automations'], ['reminders', 'Reminders'], ['roles', 'Roles and sync'], ['server', 'Server tools'], ['activity', 'Activity']];
 
   // view state survives redraws and reloads within the session
   var V = { tab: 'overview', notice: null, draft: null, logFilter: 'all', roleQ: '', chanQ: '', found: null, styleKey: 'transaction:trade', welcomeDraft: null };
@@ -161,9 +161,12 @@
         sb.from('discord_reminder_rules').select('*').order('key'),
         sb.rpc('discord_preview_reminders'),
         sb.from('seasons').select('id,name').eq('is_test',false).eq('signups_open',true),
-        sb.from('discord_dm_campaigns').select('*,discord_dm_recipients(id,discord_id,status,result)').order('id',{ascending:false}).limit(20)
+        sb.from('discord_dm_campaigns').select('*,discord_dm_recipients(id,discord_id,status,result)').order('id',{ascending:false}).limit(20),
+        sb.from('discord_slash_commands').select('*').order('name'),
+        sb.from('discord_slash_usage').select('*'),
+        sb.from('discord_slash_sync').select('*').maybeSingle()
       ]);
-      D = { state: q[0].data, jobs: q[1].data || [], settings: q[2].data, events: q[3].data || [], setup: (q[4].data || [])[0] || null, templates: q[5].data || [], styles: q[6].data || [], admin: q[7].data || [], maps: q[8].data || [], rules: q[9].data || [], upcoming: q[10].data || [], campaignSeasons:q[11].data||[], campaigns:q[12].data||[], loaded: true };
+      D = { state: q[0].data, jobs: q[1].data || [], settings: q[2].data, events: q[3].data || [], setup: (q[4].data || [])[0] || null, templates: q[5].data || [], styles: q[6].data || [], admin: q[7].data || [], maps: q[8].data || [], rules: q[9].data || [], upcoming: q[10].data || [], campaignSeasons:q[11].data||[], campaigns:q[12].data||[], commands:q[13].data||[], commandUsage:q[14].data||[], commandSync:q[15].data||{}, loaded: true };
       var bad = q.filter(function (r) { return r.error; })[0];
       if (bad) V.notice = { ok: false, text: 'Some bot data could not load: ' + bad.error.message };
     } catch (e) { V.notice = { ok: false, text: String(e) }; D.loaded = true; }
@@ -559,11 +562,52 @@
     host.querySelectorAll('[data-campaign-cancel]').forEach(function(b){b.onclick=async function(){if(await ask('Cancel all unsent messages in this campaign?','Cancel remaining',true))await act(b,'discord_cancel_campaign',{p_id:Number(b.getAttribute('data-campaign-cancel'))},function(n){return n+' pending deliveries cancelled.';});};});
   }
 
+
+  var SCMD=null;
+  var CMD_ACTIONS={rosters:'Team rosters',stats:'Player statistics',ticket:'Support ticket',signup:'Registration',standings:'Standings',schedule:'Schedule',results:'Results',freeagents:'Free agents',profile:'Player profile',rulebook:'Rulebook',help:'Command help',custom:'Custom information'};
+  var CMD_ARG={rosters:'team',stats:'player',schedule:'team',results:'team',freeagents:'position',profile:'player'};
+  function commandDefaults(){return {name:'',description:'',action:'custom',title:'',body:'',color:'#5BB4F0',link:'',audience:'everyone',private:true,enabled:true,channel_ids:[],argument_required:false};}
+  function commandTab(){
+    var c=SCMD||commandDefaults(),rows=D.commands||[],us=D.commandUsage||[],sync=D.commandSync||{};
+    function sel(n,items,v){return '<select name="'+n+'">'+items.map(function(x){return '<option value="'+esc(x[0])+'"'+(x[0]===v?' selected':'')+'>'+esc(x[1])+'</option>';}).join('')+'</select>';}
+    function input(n,max){return '<input type="text" name="'+n+'" maxlength="'+max+'" value="'+esc(c[n]||'')+'">';}
+    var form='<form id="dbm-command" class="ua-appform">'+
+      field('Command name',input('name',32),'Lowercase letters, numbers, underscores and hyphens. No slash needed.')+
+      field('Description',input('description',100))+
+      field('Action',sel('action',Object.keys(CMD_ACTIONS).map(function(k){return [k,CMD_ACTIONS[k]];}),c.action),'Live actions use published league data. Custom returns your own text and link.')+
+      field('Argument', '<span id="cmd-arg">'+esc(CMD_ARG[c.action]||'None')+'</span><label class="ua-inline"><input type="checkbox" name="argument_required"'+(c.argument_required?' checked':'')+'> Require argument</label>')+
+      field('Embed title',input('title',256))+
+      field('Embed message','<textarea name="body" rows="5" maxlength="1800">'+esc(c.body||'')+'</textarea>')+
+      field('Colour','<input name="color" type="color" value="'+esc(c.color)+'">')+
+      field('Website link (optional)',input('link',300),'Official UHL website links only.')+
+      field('Who can use it',sel('audience',[['everyone','Everyone'],['players','Registered players'],['management','Team management'],['staff','League staff']],c.audience))+
+      field('Response visibility',sel('visibility',[['private','Private (only the person using it)'],['public','Public in the channel']],c.private?'private':'public'),'Ticket, registration and profile commands always stay private.')+
+      field('Allowed channel IDs (optional)','<textarea name="channels" rows="2">'+esc((c.channel_ids||[]).join('\n'))+'</textarea>','Blank means all channels. Paste Discord channel IDs separated by spaces or new lines.')+
+      '<label class="ua-inline"><input type="checkbox" name="enabled"'+(c.enabled?' checked':'')+'> Enabled</label>'+
+      '<div class="ua-actions"><button class="ua-btn" type="submit">Save command</button><button class="ua-btn ghost" type="button" id="cmd-new">New command</button></div></form>';
+    return card('Slash Commands','<div class="ua-actions"><button class="ua-btn ghost small" id="cmd-sync"'+needs(true)+'>Sync with Discord</button></div><p class="ua-fine">'+esc(sync.error?'Sync error: '+sync.error:sync.synced_at?'Last synchronized '+when(sync.synced_at):'Waiting for bot synchronization')+'</p>'+rows.map(function(r){var u=us.find(function(x){return x.command_id===r.id;})||{};return '<div class="dbm-row"><span><strong>/'+esc(r.name)+'</strong><small>'+esc(CMD_ACTIONS[r.action])+' · '+(r.private?'Private':'Public')+' · '+(u.uses||0)+' uses · '+(u.failures||0)+' unsuccessful</small></span><span class="ua-actions"><button type="button" class="ua-btn ghost small" data-cmd-edit="'+r.id+'">Edit</button><button type="button" class="ua-btn ghost small" data-cmd-toggle="'+r.id+'">'+(r.enabled?'Disable':'Enable')+'</button><button type="button" class="ua-btn ghost small" data-cmd-delete="'+r.id+'">Delete</button></span></div>';}).join(''),'Changes synchronize automatically. All new commands are private by default.')+
+      '<div class="dbm-split"><section class="ua-card dbm-card"><h2>'+ (c.id?'Edit /'+esc(c.name):'Create command')+'</h2>'+form+'</section><aside class="dbm-prev"><span class="dbm-k">PRIVATE RESPONSE PREVIEW</span><div id="cmd-embed">'+embed({title:c.title,body:c.body||'Live data will appear here.',color:c.color,author:'United Hockey League',thumbnail:'uhl',footer:'Official UHL Bot'})+'</div><p class="ua-fine" id="cmd-vis">'+(c.private?'Only the person using this command can see the response.':'Visible in the channel.')+'</p><button type="button" class="ua-btn ghost small" id="cmd-test">Preview live data</button><div id="cmd-test-output"></div></aside></div>';
+  }
+  function wireCommands(host){
+    var f=host.querySelector('#dbm-command');if(!f)return;
+    function read(){var c=Object.assign({},SCMD||commandDefaults());['name','description','action','title','body','color','link','audience'].forEach(function(k){c[k]=f.elements[k].value.trim();});c.private=f.elements.visibility.value==='private'||['ticket','signup','profile'].includes(c.action);c.enabled=f.elements.enabled.checked;c.argument_required=!!CMD_ARG[c.action]&&f.elements.argument_required.checked;c.channel_ids=Array.from(new Set(f.elements.channels.value.split(/[\s,]+/).filter(Boolean)));return c;}
+    function update(){SCMD=read();var forced=['ticket','signup','profile'].includes(SCMD.action);f.elements.visibility.value=SCMD.private?'private':'public';f.elements.visibility.disabled=forced;f.elements.argument_required.disabled=!CMD_ARG[SCMD.action];if(!CMD_ARG[SCMD.action])f.elements.argument_required.checked=false;host.querySelector('#cmd-arg').textContent=CMD_ARG[SCMD.action]||'None';host.querySelector('#cmd-embed').innerHTML=embed({title:SCMD.title,body:SCMD.body||'Live data will appear here.',color:SCMD.color,author:'United Hockey League',thumbnail:'uhl',footer:'Official UHL Bot'});host.querySelector('#cmd-vis').textContent=SCMD.private?'Only the person using this command can see the response.':'Visible in the channel.';}
+    async function done(r,msg){if(r.error){V.notice={ok:false,text:r.error.message};paint();return;}V.notice={ok:true,text:msg};await load();}
+    f.oninput=update;update();
+    f.onsubmit=async function(e){e.preventDefault();var c=read(),id=c.id;delete c.id;delete c.updated_at;c.link=c.link||null;if(!/^[a-z0-9_-]{1,32}$/.test(c.name)||!c.title||!c.description||c.channel_ids.some(function(x){return !/^\d{15,20}$/.test(x);})){V.notice={ok:false,text:'Enter a valid command name, description, title and channel IDs.'};paint();return;}if(!c.private&&!await ask('Make this command response visible to everyone in the channel?','Save public command'))return;var b=f.querySelector('[type=submit]');b.disabled=true;var r=await (id?sb.from('discord_slash_commands').update(c).eq('id',id):sb.from('discord_slash_commands').insert(c)).select().single();if(!r.error)SCMD=r.data;await done(r,'Command saved. Discord will synchronize automatically.');};
+    host.querySelector('#cmd-new').onclick=function(){SCMD=commandDefaults();paint();};
+    host.querySelector('#cmd-sync').onclick=function(){act(this,'discord_request_slash_sync',{},'Synchronization requested. Refresh shortly to check status.');};
+    host.querySelectorAll('[data-cmd-edit]').forEach(function(b){b.onclick=function(){SCMD=Object.assign({},D.commands.find(function(x){return x.id===Number(b.dataset.cmdEdit);}));paint();host.querySelector('#dbm-command').scrollIntoView({block:'start'});};});
+    host.querySelectorAll('[data-cmd-toggle]').forEach(function(b){b.onclick=async function(){var c=D.commands.find(function(x){return x.id===Number(b.dataset.cmdToggle);});b.disabled=true;await done(await sb.from('discord_slash_commands').update({enabled:!c.enabled}).eq('id',c.id),'Command updated.');};});
+    host.querySelectorAll('[data-cmd-delete]').forEach(function(b){b.onclick=async function(){var id=Number(b.dataset.cmdDelete);if(!await ask('Delete this command from Discord?','Delete',true))return;if(SCMD&&SCMD.id===id)SCMD=null;await done(await sb.from('discord_slash_commands').delete().eq('id',id),'Command deleted.');};});
+    host.querySelector('#cmd-test').onclick=async function(){var c=read(),out=host.querySelector('#cmd-test-output');if(['custom','ticket','rulebook','help'].includes(c.action)){out.textContent='Preview shown above. No live query required.';return;}out.textContent='Loading published data…';var r=await sb.rpc('discord_preview_slash_data',{p_action:c.action});out.textContent=r.error?r.error.message:r.data.message||((r.data.season||'')+' · '+(r.data.rows||[]).length+' matching records. Run the command in Discord to see the formatted response.');};
+  }
+
   function paint() {
     var host = HOST; if (!host || !host.isConnected) return;
     var y = window.scrollY;
     var body = !D.loaded ? '<section class="ua-card"><p class="ua-sub">Loading the bot…</p></section>' :
-      V.tab === 'campaign' ? campaign() : V.tab === 'announce' ? announce() : V.tab === 'auto' ? automations() : V.tab === 'reminders' ? reminders() : V.tab === 'roles' ? rolesTab() : V.tab === 'server' ? serverTab() : V.tab === 'activity' ? activity() : overview();
+      V.tab === 'commands' ? commandTab() : V.tab === 'campaign' ? campaign() : V.tab === 'announce' ? announce() : V.tab === 'auto' ? automations() : V.tab === 'reminders' ? reminders() : V.tab === 'roles' ? rolesTab() : V.tab === 'server' ? serverTab() : V.tab === 'activity' ? activity() : overview();
     host.innerHTML = '<div class="dbm">' + header() + '<div class="dbm-body" role="tabpanel">' + body + '</div></div>';
     window.scrollTo(0, y);
     host.querySelector('#dbm-refresh').onclick = function () { V.notice = null; D.loaded = false; paint(); load(); };
@@ -576,6 +620,7 @@
     var cq = host.querySelector('#dbm-chanq'); if (cq) cq.oninput = function () { V.chanQ = cq.value; paint(); var n = document.getElementById('dbm-chanq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
     if (V.tab === 'announce') wireAnnounce(host);
     if (V.tab === 'campaign') wireCampaign(host);
+    if (V.tab === 'commands') wireCommands(host);
     if (V.tab === 'auto') wireAuto(host);
     if (V.tab === 'reminders') wireReminders(host);
     if (V.tab === 'roles') wireRoles(host);
