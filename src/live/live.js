@@ -526,7 +526,7 @@
   }
 
   // ---------- Staff panel: Season 9 signups ----------
-  var staff = { rows: [], seasons: [], season: 's9', q: '', pos: '', status: '', mgmt: false, err: '', tab: 'signups', claims: [], linked: {}, cmsg: '', preqs: [] };
+  var staff = { sort: 'original', rows: [], seasons: [], season: 's9', q: '', pos: '', status: '', mgmt: false, err: '', tab: 'signups', claims: [], linked: {}, cmsg: '', preqs: [] };
   var CAN_EDIT = ['lead', 'founder', 'commish', 'staff'];
   var CAN_SEASON = ['lead', 'founder', 'commish'];
 
@@ -577,6 +577,13 @@
     return Math.floor(days / 365) + 'y';
   }
 
+  function sortPlayerProfiles(a,b,mode) {
+    var order=['C','LW','RW','LD','RD','G'];
+    var na=(a.gamertag||a.discord_name||'').trim(), nb=(b.gamertag||b.discord_name||'').trim();
+    var name=(na?0:1)-(nb?0:1) || (mode==='za'?-1:1)*na.localeCompare(nb,undefined,{sensitivity:'base',numeric:true});
+    if(mode==='pos'){var ap=order.indexOf(a.primary_pos),bp=order.indexOf(b.primary_pos);return (ap<0?99:ap)-(bp<0?99:bp)||name;}
+    return name;
+  }
   function filtered() {
     var q = staff.q.toLowerCase();
     return staff.rows.filter(function (r) {
@@ -586,7 +593,7 @@
       if (staff.status && r.status !== staff.status) return false;
       if (staff.mgmt && !r.wants_mgmt) return false;
       return true;
-    });
+    }).sort(function(a,b){return staff.sort==='original'?0:sortPlayerProfiles(a.profiles||{},b.profiles||{},staff.sort);});
   }
 
   function renderStaff() { if (window.UHLStaffRefresh) window.UHLStaffRefresh(); else renderStaffTool(); }
@@ -662,6 +669,7 @@
       '<button class="ua-btn ghost" type="button" id="ua-csv">Download as spreadsheet (CSV)</button><button class="ua-btn ghost" type="button" id="ua-refresh">Refresh</button></div></section>';
     html += '<section class="ua-card"><div class="ua-filters">' +
       '<input type="text" id="ua-q" placeholder="Search gamertag or Discord name" value="' + esc(staff.q) + '" aria-label="Search signups">' +
+      '<select id="ua-fsort" aria-label="Sort players"><option value="original"' + (staff.sort === 'original' ? ' selected' : '') + '>Signup date</option><option value="az"' + (staff.sort === 'az' ? ' selected' : '') + '>Name A–Z</option><option value="za"' + (staff.sort === 'za' ? ' selected' : '') + '>Name Z–A</option><option value="pos"' + (staff.sort === 'pos' ? ' selected' : '') + '>Primary position</option></select>' +
       '<select id="ua-fpos" aria-label="Position"><option value="">Any position</option>' + POS.map(function (x) { return '<option' + (staff.pos === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
       '<select id="ua-fst" aria-label="Status"><option value="">Any status</option>' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (staff.status === k ? ' selected' : '') + '>' + esc(STATUS[k].charAt(0) + STATUS[k].slice(1).toLowerCase()) + '</option>'; }).join('') + '</select>' +
       '<label class="ua-inline"><input type="checkbox" id="ua-fm"' + (staff.mgmt ? ' checked' : '') + '> Wants to manage</label></div>' +
@@ -682,6 +690,7 @@
     wireTabs();
     var rerender = function () { var pos = $('ua-q') && $('ua-q').selectionStart; renderStaff(); var qi = $('ua-q'); if (qi && document.activeElement !== qi && pos != null) { qi.focus(); qi.setSelectionRange(pos, pos); } };
     $('ua-q').oninput = function () { staff.q = this.value; rerender(); };
+    $('ua-fsort').onchange = function(){staff.sort=this.value;renderStaff();};
     $('ua-fpos').onchange = function () { staff.pos = this.value; renderStaff(); };
     $('ua-fst').onchange = function () { staff.status = this.value; renderStaff(); };
     $('ua-fm').onchange = function () { staff.mgmt = this.checked; renderStaff(); };

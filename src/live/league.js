@@ -259,7 +259,14 @@
   }
 
   // ---------- Free agents ----------
-  var F = { pos: '', st: '', plat: '' };
+  function sortPlayerProfiles(a,b,mode) {
+    var order=['C','LW','RW','LD','RD','G'];
+    var na=(a.gamertag||a.discord_name||'').trim(), nb=(b.gamertag||b.discord_name||'').trim();
+    var name=(na?0:1)-(nb?0:1) || (mode==='za'?-1:1)*na.localeCompare(nb,undefined,{sensitivity:'base',numeric:true});
+    if(mode==='pos'){var ap=order.indexOf(a.primary_pos),bp=order.indexOf(b.primary_pos);return (ap<0?99:ap)-(bp<0?99:bp)||name;}
+    return name;
+  }
+  var F = { pos: '', st: '', plat: '', sort: 'pos' };
   async function freeAgentsPage() {
     var host = U.appHost(); host.classList.add('lg-wide');
     if (!L.sid) await loadSeasons();
@@ -272,17 +279,18 @@
     var r = await sb.rpc('free_agents', { sid: s.id });
     var all = r.data || [];
     var list = all.filter(function (p) { return (!F.pos || p.primary_pos === F.pos || (p.secondary_pos || []).indexOf(F.pos) >= 0) && (!F.st || p.status === F.st) && (!F.plat || p.platform === F.plat); })
-      .sort(function (a, b) { return POS_ORDER.indexOf(a.primary_pos) - POS_ORDER.indexOf(b.primary_pos) || (a.gamertag || '').localeCompare(b.gamertag || ''); });
+      .sort(function(a,b){return sortPlayerProfiles(a,b,F.sort);});
     var counts = {}; all.forEach(function (p) { counts[p.primary_pos] = (counts[p.primary_pos] || 0) + 1; });
     host.innerHTML = (L.seasons.length ? seasonBar(freeAgentsPage) : '') +
       '<div class="pf-tiles">' + POS_ORDER.map(function (p) { return '<button type="button" class="pf-tile lg-ptile" data-pos="' + p + '" aria-pressed="' + (F.pos === p) + '"><span>' + p + '</span><strong>' + (counts[p] || 0) + '</strong><small>available</small></button>'; }).join('') + '</div>' +
       '<section class="ua-card"><div class="ua-status"><h2>' + list.length + ' free agent' + (list.length === 1 ? '' : 's') + (F.pos ? ' at ' + F.pos : '') + '</h2>' +
-        '<span class="lg-filters"><select id="fa-st" aria-label="Status"><option value="">Draft and bidding</option><option value="draft_eligible"' + (F.st === 'draft_eligible' ? ' selected' : '') + '>Draft eligible</option><option value="bidding_eligible"' + (F.st === 'bidding_eligible' ? ' selected' : '') + '>Bidding eligible</option></select>' +
+        '<span class="lg-filters">' + '<select id="fa-sort" aria-label="Sort players"><option value="az"' + (F.sort === 'az' ? ' selected' : '') + '>Name A–Z</option><option value="za"' + (F.sort === 'za' ? ' selected' : '') + '>Name Z–A</option><option value="pos"' + (F.sort === 'pos' ? ' selected' : '') + '>Primary position</option></select>' + '<select id="fa-st" aria-label="Status"><option value="">Draft and bidding</option><option value="draft_eligible"' + (F.st === 'draft_eligible' ? ' selected' : '') + '>Draft eligible</option><option value="bidding_eligible"' + (F.st === 'bidding_eligible' ? ' selected' : '') + '>Bidding eligible</option></select>' +
         '<select id="fa-pl" aria-label="Platform"><option value="">Both platforms</option><option value="xbox"' + (F.plat === 'xbox' ? ' selected' : '') + '>Xbox</option><option value="playstation"' + (F.plat === 'playstation' ? ' selected' : '') + '>PlayStation</option></select></span></div>' +
         (list.length ? '<div class="lg-tw"><table class="lg-table"><thead><tr><th>Player</th><th>Pos</th><th>Platform</th><th>Nights</th><th>Status</th></tr></thead><tbody>' + list.map(function (p) {
           return '<tr><td>' + who({ id: p.user_id, gamertag: p.gamertag, avatar_url: p.avatar_url }, p.user_id) + '</td><td><b class="ua-pos">' + esc(p.primary_pos || '?') + '</b>' + ((p.secondary_pos || []).length ? ' <small class="lg-sec">' + esc(p.secondary_pos.join(' ')) + '</small>' : '') + '</td><td>' + (p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PS' : '') + '</td><td><small>' + esc((p.nights || []).map(function (n) { return n.charAt(0).toUpperCase() + n.slice(1); }).join(' ')) + '</small></td><td><span class="ua-badge' + (p.status === 'draft_eligible' ? '' : ' off') + '">' + (p.status === 'draft_eligible' ? 'DRAFT' : 'BIDDING') + '</span></td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="ua-sub" style="margin:0">' + (all.length ? 'No one matches those filters.' : 'No free agents yet. Players show here once staff mark their signup draft or bidding eligible.') + '</p>') + '</section>';
     host.querySelectorAll('[data-pos]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-pos'); F.pos = F.pos === p ? '' : p; freeAgentsPage(); }; });
+    var fs = document.getElementById('fa-sort'); if(fs) fs.onchange=function(){F.sort=fs.value;freeAgentsPage();};
     var st = document.getElementById('fa-st'); if (st) st.onchange = function () { F.st = st.value; freeAgentsPage(); };
     var pl = document.getElementById('fa-pl'); if (pl) pl.onchange = function () { F.plat = pl.value; freeAgentsPage(); };
   }

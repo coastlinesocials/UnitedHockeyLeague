@@ -386,7 +386,7 @@
   }
 
   // ---- All accounts (and bans) ----
-  var A = { rows: [], bans: {}, seen: {}, signups: {}, staffBy: {}, linked: {}, q: '', show: 'all', banFor: null, msg: '', err: '' };
+  var A = { sort: 'original', rows: [], bans: {}, seen: {}, signups: {}, staffBy: {}, linked: {}, q: '', show: 'all', banFor: null, msg: '', err: '' };
   async function loadAccounts() {
     var all = [];
     for (var from = 0; from < 20000; from += 1000) {
@@ -399,6 +399,13 @@
     A.signups = {}; (U.staff.rows || []).forEach(function (x) { A.signups[x.user_id] = x.status; });
     var st = await sb.from('staff').select('user_id, role'); A.staffBy = {}; (st.data || []).forEach(function (x) { A.staffBy[x.user_id] = x.role; });
     var lk = await sb.from('legacy_players').select('id, name, claimed_by').not('claimed_by', 'is', null); A.linked = {}; (lk.data || []).forEach(function (x) { (A.linked[x.claimed_by] = A.linked[x.claimed_by] || []).push(x); });
+  }
+  function sortPlayerProfiles(a,b,mode) {
+    var order=['C','LW','RW','LD','RD','G'];
+    var na=(a.gamertag||a.discord_name||'').trim(), nb=(b.gamertag||b.discord_name||'').trim();
+    var name=(na?0:1)-(nb?0:1) || (mode==='za'?-1:1)*na.localeCompare(nb,undefined,{sensitivity:'base',numeric:true});
+    if(mode==='pos'){var ap=order.indexOf(a.primary_pos),bp=order.indexOf(b.primary_pos);return (ap<0?99:ap)-(bp<0?99:bp)||name;}
+    return name;
   }
   function renderAccounts(el, rerender) {
     var weekAgo = Date.now() - 7 * 86400000;
@@ -416,26 +423,27 @@
       if (A.show === 'new') return young(p);
       if (A.show === 'staff') return !!A.staffBy[p.id];
       return true;
-    });
+    }).sort(function(a,b){return A.sort==='original'?0:sortPlayerProfiles(a,b,A.sort);});
     var SL = { pending: 'Pending', draft_eligible: 'Draft eligible', bidding_eligible: 'Bidding eligible', signed: 'Signed', declined: 'Declined', withdrawn: 'Withdrawn' };
     el.innerHTML = (A.msg ? '<div class="ua-note">' + esc(A.msg) + '</div>' : '') + (A.err ? '<div class="ua-note bad">' + esc(A.err) + '</div>' : '') +
       '<section class="ua-card"><div class="ua-tiles">' + tiles.map(function (x) { return '<div class="ua-tile"><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('') + '</div><p class="ua-fine" style="margin:0">Everyone who has logged in with Discord. A banned account can still log in and open a ticket to appeal, but can\'t sign up, apply or claim history.</p></section>' +
-      '<section class="ua-card"><div class="ua-filters"><input type="text" id="ac-q" placeholder="Search gamertag, Discord name or Discord ID" value="' + esc(A.q) + '" aria-label="Search accounts"><select id="ac-show" aria-label="Show">' + [['all', 'Everyone'], ['signed', 'Signed up'], ['not', 'Not signed up'], ['new', 'Discord under 90 days'], ['staff', 'Staff'], ['banned', 'Banned']].map(function (o) { return '<option value="' + o[0] + '"' + (A.show === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><button class="ua-btn ghost small" type="button" id="ac-csv">Download CSV</button></div>' +
-      (list.length ? '<div class="ua-tablewrap"><table class="ua-table"><thead><tr><th>Account</th><th>Joined</th><th>Discord age</th><th>' + esc(sname) + '</th><th>History</th><th>Last seen</th><th></th></tr></thead><tbody>' + list.map(function (p) {
+      '<section class="ua-card"><div class="ua-filters"><input type="text" id="ac-q" placeholder="Search gamertag, Discord name or Discord ID" value="' + esc(A.q) + '" aria-label="Search accounts"><select id="ac-show" aria-label="Show">' + [['all', 'Everyone'], ['signed', 'Signed up'], ['not', 'Not signed up'], ['new', 'Discord under 90 days'], ['staff', 'Staff'], ['banned', 'Banned']].map(function (o) { return '<option value="' + o[0] + '"' + (A.show === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' + '<select id="ac-sort" aria-label="Sort players"><option value="original"' + (A.sort === 'original' ? ' selected' : '') + '>Newest accounts</option><option value="az"' + (A.sort === 'az' ? ' selected' : '') + '>Name A–Z</option><option value="za"' + (A.sort === 'za' ? ' selected' : '') + '>Name Z–A</option><option value="pos"' + (A.sort === 'pos' ? ' selected' : '') + '>Primary position</option></select>' + '<button class="ua-btn ghost small" type="button" id="ac-csv">Download CSV</button></div>' +
+      (list.length ? '<div class="ua-tablewrap"><table class="ua-table"><thead><tr><th>Account</th><th>Position</th><th>Joined</th><th>Discord age</th><th>' + esc(sname) + '</th><th>History</th><th>Last seen</th><th></th></tr></thead><tbody>' + list.map(function (p) {
         var ban = A.bans[p.id], role = A.staffBy[p.id], s = A.signups[p.id];
         var action = role ? '<span class="ua-badge">' + esc((U.ROLE_NAME[role] || role).toUpperCase()) + '</span>' : ban ? '<span class="ua-badge off" title="' + esc(ban.reason || '') + '">BANNED</span> <button class="ua-btn ghost small" type="button" data-unban="' + p.id + '">Unban</button>' : '<button class="ua-btn ghost small" type="button" data-ban="' + p.id + '">Ban</button>';
-        var row = '<tr' + (ban ? ' class="ac-banned"' : '') + '><td>' + who(p) + '</td><td>' + day(p.created_at) + '</td><td' + (young(p) ? ' class="ua-flag"' : '') + '>' + (p.discord_created ? U.age(p.discord_created) : '') + '</td><td>' + (s ? esc(SL[s] || s) : '<span class="ua-fine">Not signed up</span>') + '</td>' +
+        var row = '<tr' + (ban ? ' class="ac-banned"' : '') + '><td>' + who(p) + '</td><td><b class="ua-pos">' + esc(p.primary_pos || '—') + '</b></td><td>' + day(p.created_at) + '</td><td' + (young(p) ? ' class="ua-flag"' : '') + '>' + (p.discord_created ? U.age(p.discord_created) : '') + '</td><td>' + (s ? esc(SL[s] || s) : '<span class="ua-fine">Not signed up</span>') + '</td>' +
           '<td>' + (A.linked[p.id] || []).map(function (l) { return '<a class="ua-link" href="player.html#' + esc(l.id) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>'; }).join(', ') + '</td><td>' + (A.seen[p.id] ? day(A.seen[p.id]) : '') + '</td><td class="ac-act">' + action + '</td></tr>';
-        if (A.banFor === p.id) row += '<tr class="ac-banrow"><td colspan="7"><div class="ss-add"><input type="text" id="ac-reason" maxlength="300" placeholder="Reason (staff only see this), e.g. alt account of ..."><button class="ua-btn small" type="button" id="ac-confirm">Ban ' + esc(p.gamertag || p.discord_name || 'account') + '</button><button class="ua-btn ghost small" type="button" id="ac-cancel">Cancel</button></div></td></tr>';
+        if (A.banFor === p.id) row += '<tr class="ac-banrow"><td colspan="8"><div class="ss-add"><input type="text" id="ac-reason" maxlength="300" placeholder="Reason (staff only see this), e.g. alt account of ..."><button class="ua-btn small" type="button" id="ac-confirm">Ban ' + esc(p.gamertag || p.discord_name || 'account') + '</button><button class="ua-btn ghost small" type="button" id="ac-cancel">Cancel</button></div></td></tr>';
         return row;
       }).join('') + '</tbody></table></div>' : '<p class="ua-sub">No accounts match.</p>') + '<p class="ua-fine">Showing ' + list.length + ' of ' + A.rows.length + '.</p></section>';
     A.msg = A.err = '';
     var qi = $('ac-q'), timer;
     qi.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { A.q = qi.value; var pos = qi.selectionStart; rerender(); var n = $('ac-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); };
+    $('ac-sort').onchange = function(){A.sort=this.value;rerender();};
     $('ac-show').onchange = function () { A.show = this.value; rerender(); };
     $('ac-csv').onclick = function () {
       var cell = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-      var lines = [['Gamertag', 'Discord name', 'Discord ID', 'Joined', 'Discord created', sname, 'Staff role', 'Banned', 'Ban reason', 'Last seen'].map(cell).join(',')].concat(list.map(function (p) { var b = A.bans[p.id]; return [p.gamertag, p.discord_name, p.discord_id, (p.created_at || '').slice(0, 10), (p.discord_created || '').slice(0, 10), A.signups[p.id] || '', A.staffBy[p.id] || '', b ? 'Yes' : '', b ? b.reason : '', (A.seen[p.id] || '').slice(0, 10)].map(cell).join(','); }));
+      var lines = [['Gamertag', 'Discord name', 'Discord ID', 'Primary position', 'Joined', 'Discord created', sname, 'Staff role', 'Banned', 'Ban reason', 'Last seen'].map(cell).join(',')].concat(list.map(function (p) { var b = A.bans[p.id]; return [p.gamertag, p.discord_name, p.discord_id, p.primary_pos, (p.created_at || '').slice(0, 10), (p.discord_created || '').slice(0, 10), A.signups[p.id] || '', A.staffBy[p.id] || '', b ? 'Yes' : '', b ? b.reason : '', (A.seen[p.id] || '').slice(0, 10)].map(cell).join(','); }));
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' })); a.download = 'uhl-accounts.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500);
     };
     el.querySelectorAll('[data-ban]').forEach(function (b) { b.onclick = function () { A.banFor = b.getAttribute('data-ban'); rerender(); var r = $('ac-reason'); if (r) r.focus(); }; });

@@ -7,7 +7,7 @@
   var POS = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
   var STATUS = { pending: 'Pending', draft_eligible: 'Draft eligible', bidding_eligible: 'Bidding eligible', signed: 'Signed', declined: 'Declined', withdrawn: 'Withdrawn' };
   var ACQ = [['draft', 'Draft'], ['bid', 'Bidding'], ['signed', 'Signed'], ['trade', 'Trade'], ['staff', 'Staff']];
-  var R = { teams: [], spots: [], team: null, add: false, q: '', pos: '', msg: '', err: '', edit: null };
+  var R = { sort: 'az', teams: [], spots: [], team: null, add: false, q: '', pos: '', msg: '', err: '', edit: null };
   var P = { q: '', results: [], pick: null, detail: null, msg: '', err: '' };
   var money = function (n) { return n == null ? '' : '$' + Number(n).toLocaleString('en-US'); };
   var logo = function (name, px) { return window.UHLLogo ? '<span class="ss-logo" aria-hidden="true">' + window.UHLLogo(name, px || 28) + '</span>' : ''; };
@@ -34,6 +34,13 @@
     if (!R.team || !R.teams.some(function (x) { return x.id === R.team; })) R.team = R.teams[0] ? R.teams[0].id : null;
   }
 
+  function sortPlayerProfiles(a,b,mode) {
+    var order=['C','LW','RW','LD','RD','G'];
+    var na=(a.gamertag||a.discord_name||'').trim(), nb=(b.gamertag||b.discord_name||'').trim();
+    var name=(na?0:1)-(nb?0:1) || (mode==='za'?-1:1)*na.localeCompare(nb,undefined,{sensitivity:'base',numeric:true});
+    if(mode==='pos'){var ap=order.indexOf(a.primary_pos),bp=order.indexOf(b.primary_pos);return (ap<0?99:ap)-(bp<0?99:bp)||name;}
+    return name;
+  }
   // ---------------- Rosters ----------------
   function renderRosters(el, rerender) {
     var s = season();
@@ -58,12 +65,12 @@
         '<span class="rs-btns"><button class="ua-btn small" type="button" data-save="' + x.id + '">Save</button><button class="ua-btn ghost small" type="button" data-release="' + x.id + '">' + (x.status === 'waivers' ? 'Cancel waivers & release (override)' : 'Release (staff override)') + '</button>' + (x.status === 'active' || x.status === 'ir' ? '<button class="ua-btn ghost small" type="button" data-waive="' + x.user_id + '">Waive to camp (24h)</button>' : '') + '</span></div></td></tr>';
     }).join('') : '<tr><td colspan="6"><span class="ua-fine">No players yet. Add players below, or they\'ll arrive through the draft and bidding.</span></td></tr>';
     var fa = (s.is_test ? (R.testPool || []) : (U.staff.rows || [])).filter(function (r) { return !onRoster[r.user_id] && ['pending', 'draft_eligible', 'bidding_eligible'].indexOf(r.status) >= 0; })
-      .filter(function (r) { var p = r.profiles || {}; return (!R.q || ((p.gamertag || '') + ' ' + (p.discord_name || '')).toLowerCase().indexOf(R.q.toLowerCase()) >= 0) && (!R.pos || p.primary_pos === R.pos || (p.secondary_pos || []).indexOf(R.pos) >= 0); });
+      .filter(function (r) { var p = r.profiles || {}; return (!R.q || ((p.gamertag || '') + ' ' + (p.discord_name || '')).toLowerCase().indexOf(R.q.toLowerCase()) >= 0) && (!R.pos || p.primary_pos === R.pos || (p.secondary_pos || []).indexOf(R.pos) >= 0); }).sort(function(a,b){return sortPlayerProfiles(a.profiles||{},b.profiles||{},R.sort);});
     el.innerHTML = flash(R) + '<section class="ua-card">' + picker + '</section>' +
       '<section class="ua-card"><div class="ss-thead">' + logo(team.name, 40) + '<span><h2>' + esc(team.name) + '</h2><small>' + active.length + ' of ' + s.roster_max + ' active' + (s.salary_cap ? ' · ' + money(cap) + ' of ' + money(s.salary_cap) + ' cap' + (cap > s.salary_cap ? ' · OVER THE CAP' : '') : cap ? ' · ' + money(cap) + ' in contracts' : '') + '</small></span><button class="ua-btn small" type="button" id="rs-add">' + (R.add ? 'Done adding' : 'Add players') + '</button></div>' +
         '<div class="ua-tablewrap"><table class="ua-table"><thead><tr><th>Player</th><th>Pos</th><th>Status</th><th>Contract</th><th>How</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></section>' +
       (R.add ? '<section class="ua-card"><h2>Add to ' + esc(team.abbr) + '</h2><p class="ua-sub" style="margin-top:-8px">' + (s.is_test ? 'Search any eligible website account, even without a gamertag or season signup. Test season only.' : 'Signed up players who aren\'t on a roster yet. Need someone who hasn\'t signed up? Use the Player manager to check their account first.') + '</p>' +
-        '<div class="ua-filters"><input type="text" id="rs-q" placeholder="Search gamertag" value="' + esc(R.q) + '" aria-label="Search free agents"><select id="rs-pos" aria-label="Position"><option value="">Any position</option>' + POS.map(function (x) { return '<option' + (R.pos === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
+        '<div class="ua-filters"><input type="text" id="rs-q" placeholder="Search gamertag" value="' + esc(R.q) + '" aria-label="Search free agents"><select id="rs-pos" aria-label="Position"><option value="">Any position</option>' + POS.map(function (x) { return '<option' + (R.pos === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' + '<select id="rs-sort" aria-label="Sort players"><option value="az"' + (R.sort === 'az' ? ' selected' : '') + '>Name A–Z</option><option value="za"' + (R.sort === 'za' ? ' selected' : '') + '>Name Z–A</option><option value="pos"' + (R.sort === 'pos' ? ' selected' : '') + '>Primary position</option></select>' +
         '<label class="ua-inline">How<select id="rs-acq">' + ACQ.map(function (a) { return '<option value="' + a[0] + '"' + (a[0] === 'signed' ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select></label><label class="ua-inline">$<input type="text" inputmode="numeric" id="rs-amt" placeholder="Contract" style="width:130px"></label></div>' +
         (fa.length ? fa.slice(0, 40).map(function (r) { var p = r.profiles || {}; return '<div class="ua-hrow">' + person(p) + '<b class="ua-pos">' + posText(p) + '</b><span class="ua-fine">' + esc(STATUS[r.status] || r.status) + '</span><button class="ua-btn small" type="button" data-add="' + r.user_id + '">Add</button></div>'; }).join('') : '<p class="ua-sub">No free agents match.</p>') + '</section>' : '');
     el.querySelectorAll('[data-team]').forEach(function (b) { b.onclick = function () { R.team = Number(b.getAttribute('data-team')); R.edit = null; rerender(); }; });
@@ -102,6 +109,7 @@
       await U.loadStaff(); rerender();
     }; });
     var q = $('rs-q'); if (q) { var tm; q.oninput = function () { clearTimeout(tm); tm = setTimeout(function () { R.q = q.value; var pos = q.selectionStart; rerender(); var n = $('rs-q'); n.focus(); n.setSelectionRange(pos, pos); }, 200); }; }
+    var sr=$('rs-sort');if(sr)sr.onchange=function(){R.sort=sr.value;rerender();};
     var ps = $('rs-pos'); if (ps) ps.onchange = function () { R.pos = ps.value; rerender(); };
     el.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = async function () {
       var amt = ($('rs-amt').value || '').replace(/[^\d]/g, '');
