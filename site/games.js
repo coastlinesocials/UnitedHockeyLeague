@@ -416,13 +416,29 @@
       (staff ? '<a class="ua-btn ghost small" href="admin.html">Staff: Game results</a>' : '') + '</span></div>' : '';
     // ----- pregame
     var body = '';
-    if (!fin) {
+    {
       var pubAt = new Date(new Date(g.starts_at).getTime() - 86400000);
       var byPos = {}; lus.forEach(function (l) { byPos[l.team_id + ':' + l.pos] = l; });
-      var statOf = {}; ps.forEach(function (x) { statOf[x.user_id + (x.goalie ? ':g' : '')] = x; });
-      var sline = function (l, pos) { if (!l) return ''; var x = statOf[l.user_id + (pos === 'G' ? ':g' : '')]; if (!x) return pos === 'G' ? '–' : '0 G · 0 A'; return pos === 'G' ? (x.sa ? ((x.sa - x.ga) / x.sa).toFixed(3).replace(/^0/, '') + ' SV%' : '–') : x.g + ' G · ' + x.a + ' A'; };
-      var pr = function (pos) { var la = byPos[A + ':' + pos], lh = byPos[H + ':' + pos], pa = (la || {}).profiles || {}, ph = (lh || {}).profiles || {};
-        return '<div class="gc-lr"><span class="n">' + (la && pa.jersey != null ? '#' + pa.jersey : '') + '</span><span class="p">' + (la ? who(la.user_id, pa) : '<i>Open</i>') + '</span><span class="s">' + sline(la, pos) + '</span><b>' + pos + '</b><span class="s r">' + sline(lh, pos) + '</span><span class="p r">' + (lh ? who(lh.user_id, ph) : '<i>Open</i>') + '</span><span class="n r">' + (lh && ph.jersey != null ? '#' + ph.jersey : '') + '</span></div>'; };
+      // Totals entering the matchup, across all teams in the same season and competition.
+      var wanted=Array.from(new Set(lus.map(function(l){return l.user_id;})));
+      var statOf={}, statsFailed=false;
+      if(wanted.length){
+        try {
+          for(var off=0;;off+=1000){
+            var prior=await sb.from('game_players').select('user_id,team_id,pos,g,a,sa,ga,game_id,games!inner(season_id,kind,status,forfeit,starts_at,home_id,away_id,home_score,away_score,decided)').in('user_id',wanted).eq('games.season_id',sid).eq('games.kind',g.kind).eq('games.status','final').eq('games.forfeit',false).lt('games.starts_at',g.starts_at).order('game_id').order('user_id').range(off,off+999);
+            if(prior.error)throw prior.error;
+            (prior.data||[]).forEach(function(x){var goalie=x.pos==='G',key=x.user_id+(goalie?':g':''),t=statOf[key]||(statOf[key]={gp:0,g:0,a:0,w:0,l:0,otl:0,sa:0,ga:0}),gm=x.games;
+              t.gp++;t.g+=Number(x.g||0);t.a+=Number(x.a||0);t.sa+=Number(x.sa||0);t.ga+=Number(x.ga||0);
+              if(goalie && gm){var win=x.team_id===gm.home_id?gm.home_score>gm.away_score:gm.away_score>gm.home_score;if(win)t.w++;else if(gm.decided&&gm.decided!=='reg')t.otl++;else t.l++;}
+            });
+            if(!prior.data||prior.data.length<1000)break;
+          }
+        }catch(e){statsFailed=true;}
+      }
+      var sline=function(l,pos){if(!l)return '';if(statsFailed)return 'Stats unavailable';var x=statOf[l.user_id+(pos==='G'?':g':'')]||{gp:0,g:0,a:0,w:0,l:0,otl:0,sa:0,ga:0};return pos==='G'?x.gp+' GP · '+x.w+'-'+x.l+'-'+x.otl+' · '+(x.sa?((x.sa-x.ga)/x.sa).toFixed(3).replace(/^0/,''):'–')+' SV% · '+(x.gp?(x.ga/x.gp).toFixed(2):'–')+' GAA':x.gp+' GP · '+x.g+' G · '+x.a+' A · '+(x.g+x.a)+' P';};
+      var pr=function(pos){var la=byPos[A+':'+pos],lh=byPos[H+':'+pos],pa=(la||{}).profiles||{},ph=(lh||{}).profiles||{};
+        var cell=function(l,p,right){return '<div style="min-width:0;display:flex;flex-direction:column;gap:3px;align-items:'+(right?'flex-end':'flex-start')+';text-align:'+(right?'right':'left')+'">'+(l?'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere">'+who(l.user_id,p)+(p.jersey!=null?'<small style="color:var(--uhl-muted);font-size:10px">#'+esc(String(p.jersey))+'</small>':'')+'</div><small style="font-size:11px;color:var(--uhl-muted);line-height:1.4;overflow-wrap:anywhere">'+esc(sline(l,pos))+'</small>':'<i>Open</i>')+'</div>';};
+        return '<div class="gc-lr" style="grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);gap:7px;padding:8px 12px">'+cell(la,pa,false)+'<b>'+pos+'</b>'+cell(lh,ph,true)+'</div>';};
       var sub = function (tid) { var ls = lus.filter(function (l) { return l.team_id === tid; }); if (!ls.length) return '<em class="no">NOT SUBMITTED</em>'; var at = ls.reduce(function (m, l) { return l.set_at > m ? l.set_at : m; }, ls[0].set_at); return '<em class="ok">SUBMITTED ' + esc(timeLabel(at).toUpperCase()) + '</em>'; };
       var visible = lus.length || Date.now() >= pubAt.getTime() || mine || staff;
       var lineups = g.status === 'cancelled' ? '' : '<section class="ua-card"><div class="ua-status"><h2>Lineups</h2><span class="ua-fine" style="margin-left:auto">' + (Date.now() >= pubAt.getTime() ? 'Public since ' + esc(pubAt.toLocaleString(undefined, { timeZone: zone(), weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ' · lock at puck drop' : 'Posted 24 hours before puck drop') + '</span></div>' +
@@ -430,11 +446,14 @@
             '<div class="gc-lg">FORWARDS</div>' + ['LW', 'C', 'RW'].map(pr).join('') + '<div class="gc-lg">DEFENSE</div>' + ['LD', 'RD'].map(pr).join('') + '<div class="gc-lg">GOALIE</div>' + pr('G') + '</div>' +
             (Date.now() < pubAt.getTime() ? '<p class="ua-fine" style="margin:0">Only your team sees your lines until ' + esc(pubAt.toLocaleString(undefined, { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '.</p>' : '')
           : '<div class="gc-lock"><span aria-hidden="true">🔒</span><div><b>Both lineups go public ' + esc(pubAt.toLocaleString(undefined, { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</b><p>That\'s 24 hours before puck drop. Until then each team only sees its own lines, so nobody can game plan off the other side\'s lineup.</p></div></div>') + '</section>';
+      if (!fin) {
       var tape = duo('Tale of the tape', bar('Goals per game', T[A].gf, T[H].gf, f2) + bar('Goals against per game', T[A].ga, T[H].ga, f2) + bar('Shots per game', T[A].sog, T[H].sog, f1) + bar('Hits per game', T[A].hits, T[H].hits, f1) + bar('Penalty minutes per game', T[A].pim, T[H].pim, f1) + (T[A].gp || T[H].gp ? '' : '<p class="ua-fine" style="margin:0">Numbers fill in once these teams have played.</p>'));
       var watch = [A, H].map(function (tid) { var best = ps.filter(function (x) { return x.team_id === tid && !x.goalie; }).sort(function (p, q) { return q.pts - p.pts || q.g - p.g; })[0]; if (!best || !best.pts) return ''; var topG = ps.filter(function (x) { return !x.goalie; }).sort(function (p, q) { return q.g - p.g; })[0];
         return '<div class="gc-watch"><i style="background:' + (tid === A ? ca : ch) + '"></i><span><a class="ua-link" href="' + href(best.user_id) + '"><b>' + esc(best.gamertag || 'Player') + '</b></a><small>' + esc((tm[tid] || {}).abbr || '') + ' · ' + (topG && topG.user_id === best.user_id ? 'leads the league in goals' : 'leads the team in points') + '</small></span><strong>' + best.pts + ' P</strong></div>'; }).join('');
       body = '<div class="gc-cols"><div class="gc-main">' + lineups + '</div><aside class="gc-side2">' + tape + (watch ? '<section class="ua-card"><h2>Players to watch</h2>' + watch + '</section>' : '') + seriesCard + '</aside></div>';
-    } else {
+      }
+    }
+    if (fin) {
       // ----- postgame
       var bt = function (tid) { return box.filter(function (x) { return x.team_id === tid; }); };
       var sum = function (tid, k) { return bt(tid).filter(function (x) { return x.pos !== 'G'; }).reduce(function (m, x) { return m + (x[k] || 0); }, 0); };
@@ -459,7 +478,7 @@
           (gl.length ? '<div class="gm-scroll"><table class="gm-tbl"><thead><tr><th class="l">Goalie</th><th>SA</th><th>SV</th><th>GA</th><th>SV%</th><th>RESULT</th></tr></thead><tbody>' + gl.map(function (x) { return '<tr><td class="l">' + who(x.user_id, x.profiles) + '</td><td>' + x.sa + '</td><td>' + (x.sa - x.ga) + '</td><td>' + x.ga + '</td><td class="hi">' + (x.sa ? ((x.sa - x.ga) / x.sa).toFixed(3).replace(/^0/, '') : '–') + '</td><td>' + (won(tid) ? 'W' : g.decided !== 'reg' ? 'OTL' : 'L') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '')
           : '<p class="ua-sub" style="margin:0">' + (g.forfeit ? 'Forfeit, so there are no player stats.' : 'Box score not reported yet.') + '</p>') + '</div>';
       };
-      body = starsCard + '<div class="gc-cols"><div class="gc-main"><section class="ua-card"><h2>Box score</h2>' + teamBox(a, A) + teamBox(h, H) + '</section></div><aside class="gc-side2">' + tstats + seriesCard + recCard + '</aside></div>';
+      body = starsCard + '<div class="gc-cols"><div class="gc-main">' + (lus.length ? lineups : '') + '<section class="ua-card"><h2>Box score</h2>' + teamBox(a, A) + teamBox(h, H) + '</section></div><aside class="gc-side2">' + tstats + seriesCard + recCard + '</aside></div>';
     }
     host.innerHTML = (s.is_test ? '<div class="lg-test"><b>TEST</b><span>Staff preview of a test season.</span></div>' : '') + hero + mgmt + body;
     if (U.user) {
@@ -671,13 +690,13 @@
   }
   function mlView(M) {
     if (!ML.games.length) return '<section class="ua-card"><h2>No upcoming games</h2><p class="ua-sub" style="margin:0">Lineups open here for each game once the schedule is out. Players mark where they can play on the <a class="ua-link" href="lineups.html">Lineups</a> page.</p></section>';
-    return '<p class="ua-fine" style="margin:0">Players tell you where they can play on the Lineups page. Your team sees the lines as soon as you save; other teams see them 24 hours before puck drop. Lineups lock at puck drop.</p>' + ML.games.map(function (g) {
+    return '<p class="ua-fine" style="margin:0">Select any eligible roster player, including players who have not answered. Players marked unavailable can be selected after confirmation. Your team sees the lines as soon as you save; other teams see them 24 hours before puck drop. Lineups lock at puck drop.</p>' + ML.games.map(function (g) {
       var home = g.home_id === M.team, opp = M.by[home ? g.away_id : g.home_id] || {}, av = ML.av[g.id] || [], cur = ML.lines[g.id] || {}, started = Date.now() >= new Date(g.starts_at).getTime();
       var nIn = av.filter(function (x) { return x.positions.length; }).length, nOut = av.filter(function (x) { return x.answered && !x.positions.length; }).length, nQ = av.filter(function (x) { return !x.answered; }).length;
       var opts = function (pp) {
         var rank = function (x) { return x.suspended ? 4 : x.positions.indexOf(pp) >= 0 ? 0 : !x.answered ? (x.primary_pos === pp ? 1 : 2) : x.positions.length ? 2 : 3; };
         return '<option value="">Open</option>' + av.slice().sort(function (a, b) { return rank(a) - rank(b) || (a.gamertag || '').localeCompare(b.gamertag || ''); }).map(function (x) {
-          var note = x.suspended ? ' · ' + x.suspended : x.positions.indexOf(pp) >= 0 ? ' · available' : !x.answered ? ' · no answer' : x.positions.length ? ' · prefers ' + x.positions.join('/') : ' · can\'t make it';
+          var note = x.suspended ? ' · ' + x.suspended : x.positions.indexOf(pp) >= 0 ? ' · available' : !x.answered ? ' · not submitted (manual)' : x.positions.length ? ' · prefers ' + x.positions.join('/') : ' · unavailable (override)';
           return '<option value="' + x.user_id + '"' + (cur[pp] === x.user_id ? ' selected' : '') + (x.suspended ? ' disabled' : '') + '>' + esc((x.gamertag || 'Player') + ' (' + (x.primary_pos || '?') + ')' + note) + '</option>'; }).join('');
       };
       return '<section class="ua-card lu-card"><div class="lu-head">' + dateBox(g.starts_at) + '<span class="lu-opp"><span class="lu-vs">' + (home ? 'vs' : 'at') + '</span>' + logo(opp.name, 30) + '<b>' + esc(opp.name || '') + '</b><small>' + esc(timeLabel(g.starts_at)) + '</small></span><span class="lu-count"><span class="ua-badge">' + nIn + ' IN</span><span class="ua-badge off">' + nOut + ' OUT</span><span class="ua-badge off">' + nQ + ' NO ANSWER</span></span></div>' +
@@ -691,6 +710,8 @@
       box.querySelectorAll('[data-lslot]').forEach(function (s) { if (!s.value) return; if (seen[s.value]) dup = 'Each player can only fill one spot.'; seen[s.value] = 1; slots[s.getAttribute('data-lslot')] = s.value; });
       var m = host.querySelector('[data-lmsg="' + gid + '"]');
       if (dup) { m.textContent = dup; return; }
+      var unavailable=(ML.av[gid]||[]).filter(function(x){return seen[x.user_id]&&x.answered&&!x.positions.length;});
+      if(unavailable.length&&!window.confirm('The following players marked themselves unavailable: '+unavailable.map(function(x){return x.gamertag||'Player';}).join(', ')+'. Save this lineup anyway?'))return;
       b.disabled = true; b.textContent = 'Saving...';
       var r = await sb.rpc('set_lineup', { gid: gid, tid: M.team, slots: slots });
       if (r.error) { b.disabled = false; b.textContent = 'Save lineup'; m.textContent = r.error.message; return; }
