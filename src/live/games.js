@@ -16,7 +16,9 @@
   // ---------- time ----------
   var ZONES = [['auto', 'My time'], ['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Los_Angeles', 'Pacific'], ['America/Halifax', 'Atlantic'], ['Europe/London', 'UK']];
   function zoneKey() { var z = null; try { z = localStorage.getItem('uhl-tz'); } catch (e) {} return z || ''; }
-  function zone() { var z = zoneKey(); if (z === 'auto') return undefined; if (z) return z; return (U.profile && U.profile.timezone) || undefined; }
+  var CODES = { ET: 'America/New_York', CT: 'America/Chicago', MT: 'America/Denver', PT: 'America/Los_Angeles', AT: 'America/Halifax', NT: 'America/St_Johns' };
+  function okZone(z) { if (!z) return undefined; z = CODES[z] || z; try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch (e) { return undefined; } }
+  function zone() { var z = zoneKey(); if (z === 'auto') return undefined; return okZone(z) || okZone(U.profile && U.profile.timezone); }
   function dayKey(d) { return new Date(d).toLocaleDateString('en-CA', { timeZone: zone() }); }
   function dayLabel(d) { return new Date(d).toLocaleDateString(undefined, { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
   function timeLabel(d) { return new Date(d).toLocaleTimeString(undefined, { timeZone: zone(), hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); }
@@ -81,7 +83,7 @@
   function pick(id, label, opts, val) {
     return '<label class="gm-pick"><span>' + label + '</span><select id="' + id + '" aria-label="' + esc(label) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>';
   }
-  function zonePick() { var k = zoneKey() || ((U.profile && U.profile.timezone) || 'auto'); if (!ZONES.some(function (z) { return z[0] === k; })) k = 'auto'; return pick('gm-tz', 'Time zone', ZONES, k); }
+  function zonePick() { var k = zoneKey() || okZone(U.profile && U.profile.timezone) || 'auto'; if (!ZONES.some(function (z) { return z[0] === k; })) k = 'auto'; return pick('gm-tz', 'Time zone', ZONES, k); }
   function wireZone(rerender) { var z = $('gm-tz'); if (z) z.onchange = function () { try { localStorage.setItem('uhl-tz', z.value); } catch (e) {} rerender(); }; }
   async function begin() {
     var host = U.appHost(); host.classList.add('lg-wide');
