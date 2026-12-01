@@ -163,6 +163,15 @@ def build_live():
     s, t = synth('UHL Season Timeline', hero('NEWS', 'Season timeline', 'Every key date for the season. Anything not set yet says to be announced.')); emit(s, os.path.join(out, 'timeline.html'), t, True)
     # live only: public profiles for every account
     s, t = synth('UHL Player Profile', '<div class="uhl {{mode}}"></div>'); emit(s, os.path.join(out, 'profile.html'), t, True)
+    # live-only Pro League portal and staff portal, separate from NHL/AHL
+    for fn in ('proleague.js', 'proleague.css'):
+        shutil.copy(os.path.join(ROOT, 'src/live', fn), out)
+    for fn, title in [('proleague.html', 'UHL Pro League'), ('proleague-staff.html', 'UHL Pro League Staff')]:
+        s, t = synth(title, '<div class="uhl {{mode}}"></div>')
+        path = os.path.join(out, fn)
+        emit(s, path, t, True)
+        d = open(path).read().replace('</head>', '<link rel="stylesheet" href="proleague.css">\n</head>').replace('</body>', '<script src="proleague.js"></script>\n</body>')
+        open(path, 'w').write(d)
     # team links from history pages carry a #team-name; send those to franchise history
     tp = os.path.join(out, 'team.html'); d = open(tp).read()
     d = d.replace('<head>', '<head>\n<script>if (location.hash.length > 1) location.replace("franchises.html" + location.hash);</script>', 1)

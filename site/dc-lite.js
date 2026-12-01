@@ -16,6 +16,7 @@
   function setLeague(id) { try { localStorage.setItem('uhl-league', id); } catch (e) {} }
   var MINE = [['My account', 'account.html', 'Profile and season sign ups'], ['Notifications', 'notifications.html', 'Games, offers, trades and replies'], ['Manager hub', 'manager.html', 'Trades, bids, draft and lineups'], ['Apply', 'apply.html', 'Management and staff applications'], ['Support', 'support.html', 'Tickets, questions and disputes'], ['Staff panel', 'admin.html', 'Run the league']];
   var LIVE = typeof window !== 'undefined' && !!window.UHL_LIVE;
+  if (LIVE) NAV.unshift(['Pro League', 'proleague.html', [['Pro League home', 'proleague.html', 'Open roster events and custom teams'], ['Pro League Staff', 'proleague-staff.html', 'Dedicated event administration']]]);
   if (LIVE) { LEAGUES = LEAGUES.filter(function (l) { return l[0] === 'nhl'; }); MINE = [['My account', 'account.html', 'Your profile and Season 9 signup'], ['Notifications', 'notifications.html', 'Offers, replies and roster moves'], ['Apply', 'apply.html', 'Own, GM or join the staff'], ['Help and tickets', 'support.html', 'Questions, disputes and bug reports'], ['Staff panel', 'admin.html', 'League staff only']]; }
   // Team marks: original crest badges in each club's colours. Drop a real file into TEAM_IMG to override one.
   var TEAMS = {
