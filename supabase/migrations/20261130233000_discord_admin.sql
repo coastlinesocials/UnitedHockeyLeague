@@ -26,9 +26,11 @@ begin
  insert into public.discord_admin_jobs(action,payload) values(p_action,p_payload) returning id into jid;
  return jid;
 end $$;
-create or replace function public.discord_claim_admin() returns setof public.discord_admin_jobs language sql security definer set search_path='' as $$
- update public.discord_admin_jobs set status='processing' where id=(select id from public.discord_admin_jobs where status='pending' and created_at>now()-interval '10 minutes' order by id limit 1 for update skip locked) returning *;
-$$;
+create or replace function public.discord_claim_admin() returns setof public.discord_admin_jobs language plpgsql security definer set search_path='' as $
+begin
+ update public.discord_admin_jobs set status='failed',finished_at=now(),result=jsonb_build_object('message','Request expired before processing') where status='pending' and created_at<=now()-interval '10 minutes';
+ return query update public.discord_admin_jobs set status='processing' where id=(select id from public.discord_admin_jobs where status='pending' and created_at>now()-interval '10 minutes' order by id limit 1 for update skip locked) returning *;
+end $;
 create or replace function public.discord_finish_admin(p_id bigint,p_status text,p_result jsonb) returns void language plpgsql security definer set search_path='' as $$
 begin
  if p_status not in ('completed','failed') then raise exception 'Invalid result'; end if;

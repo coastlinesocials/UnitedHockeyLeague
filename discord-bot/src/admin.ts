@@ -1,4 +1,4 @@
-import { ChannelType, PermissionFlagsBits, type Guild, type Role } from 'discord.js';
+import { ChannelType, PermissionFlagsBits, OverwriteType, type OverwriteResolvable, type Guild, type Role } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { config } from './config.js';
 const staffIds=new Set(['841848472076681237','1172241821062152243','841079168062324756']);
@@ -17,7 +17,10 @@ export async function processAdmin(guild:Guild,db:SupabaseClient,requestSync:()=
  try{
   const p=j.payload||{},reason='UHL website admin job '+j.id;
   const role=async(v:unknown)=>{const r=await guild.roles.fetch(id(v));if(!r||!ordinary(r))throw new Error('Role is protected, privileged or above the bot');return r;};
-  const channel=async(v:unknown)=>{const c=await guild.channels.fetch(id(v));if(!c||protectedChannel(c.name)||('parent' in c&&c.parent&&protectedChannel(c.parent.name)))throw new Error('Channel is protected or unavailable');return c;};
+  const {data:setup,error:setupError}=await db.from('discord_management_setup').select('result').eq('status','completed').order('id',{ascending:false}).limit(1);
+  if(setupError)throw new Error('Management protection check unavailable');
+  const protectedIds=new Set(Array.from(String(setup?.[0]?.result||'').matchAll(/\((\d{15,20})\)/g),m=>m[1]));
+  const channel=async(v:unknown)=>{const c=await guild.channels.fetch(id(v));if(!c||protectedIds.has(c.id)||protectedChannel(c.name)||('parent' in c&&c.parent&&(protectedIds.has(c.parent.id)||protectedChannel(c.parent.name))))throw new Error('Channel is protected or unavailable');return c;};
   const {data:maps,error:mapError}=await db.from('discord_team_roles').select('*');if(mapError)throw new Error('Mapping check unavailable');
   const mapped=new Set((maps||[]).flatMap(m=>[m.player_role,m.management_role]));
   switch(j.action){
@@ -30,8 +33,8 @@ export async function processAdmin(guild:Guild,db:SupabaseClient,requestSync:()=
     const n=name(p.name);if(protectedChannel(n))throw new Error('Reserved management channel name');
     if((await guild.channels.fetch()).some(c=>c?.name.toLowerCase()===n.toLowerCase()))throw new Error('Channel name already exists');
     const me=await guild.members.fetchMe();
-    const overwrites=[{id:guild.id,deny:[PermissionFlagsBits.ViewChannel]},{id:me.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks,PermissionFlagsBits.ManageChannels]}];
-    for(const staff of staffIds){if(await guild.roles.fetch(staff))overwrites.push({id:staff,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks,PermissionFlagsBits.ManageChannels]} as typeof overwrites[number]);}
+    const overwrites:OverwriteResolvable[]=[{id:guild.id,type:OverwriteType.Role,deny:[PermissionFlagsBits.ViewChannel]},{id:me.id,type:OverwriteType.Member,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.EmbedLinks,PermissionFlagsBits.ManageChannels]}];
+    for(const staff of staffIds){if(await guild.roles.fetch(staff))overwrites.push({id:staff,type:OverwriteType.Role,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.EmbedLinks]});}
     if(p.kind==='category'){const c=await guild.channels.create({name:n,type:ChannelType.GuildCategory,permissionOverwrites:overwrites,reason});result={message:'Private category created',id:c.id,name:c.name};}
     else if(p.kind==='text'){
       const parent=p.parent?await channel(p.parent):null;if(parent&&parent.type!==ChannelType.GuildCategory)throw new Error('Select a category');
@@ -47,7 +50,7 @@ export async function processAdmin(guild:Guild,db:SupabaseClient,requestSync:()=
     if(p.mode==='add')await m.roles.add(r,reason);else if(p.mode==='remove')await m.roles.remove(r,reason);else throw new Error('Select add or remove');result={message:'Member role updated',member:m.displayName,role:r.name};break;}
    case 'channel_access':{
     const c=await channel(p.channel);if(c.type!==ChannelType.GuildText&&c.type!==ChannelType.GuildCategory&&c.type!==ChannelType.GuildAnnouncement)throw new Error('Unsupported channel');
-    const r=p.role===guild.id?guild.roles.everyone:await role(p.role);
+    const r=p.role==='everyone'?guild.roles.everyone:await role(p.role);
     if(p.mode==='read')await c.permissionOverwrites.edit(r,{ViewChannel:true,SendMessages:false},{reason});
     else if(p.mode==='write')await c.permissionOverwrites.edit(r,{ViewChannel:true,SendMessages:true},{reason});
     else if(p.mode==='deny')await c.permissionOverwrites.edit(r,{ViewChannel:false,SendMessages:false},{reason});
