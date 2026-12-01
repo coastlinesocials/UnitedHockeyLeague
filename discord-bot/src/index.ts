@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { startControl } from './control.js';
 import { config } from './config.js';
 
-const discord = new Client({ intents: [GatewayIntentBits.Guilds] });
+const discord = new Client({ intents: config.memberIntent?[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]:[GatewayIntentBits.Guilds] });
 const database = createClient(config.supabaseUrl, config.supabaseKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
@@ -20,6 +20,13 @@ discord.once(Events.ClientReady, async client => {
     client.destroy();
     process.exitCode = 1;
   }
+});
+discord.on(Events.GuildMemberAdd,async member=>{
+  if(config.dryRun||!config.memberIntent||member.guild.id!==config.guildId||member.user.bot||!member.joinedAt)return;
+  try{
+    const {error}=await database.rpc('discord_enqueue_welcome',{p_member:member.id,p_joined:member.joinedAt.toISOString()});
+    if(error)console.error('Welcome enqueue failed:',error.code);
+  }catch(e){console.error('Welcome enqueue failed:',e instanceof Error?e.name:'Unknown');}
 });
 discord.on(Events.Error, error => console.error('Discord client error:', error.name));
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
