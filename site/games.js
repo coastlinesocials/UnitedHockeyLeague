@@ -45,6 +45,29 @@
     ]);
     G.sid = sid; G.games = res[0]; G.tlist = res[1].data || []; G.teams = {};
     G.tlist.forEach(function (t) { G.teams[t.id] = t; });
+    var ps = await sb.from('playoff_series').select('*').eq('season_id', sid).order('round').order('slot');
+    G.series = ps.data || [];
+  }
+  // ---------- Playoff bracket ----------
+  function roundName(r, total) { var left = total - r; return left === 0 ? 'Final' : left === 1 ? 'Semifinals' : left === 2 ? 'Quarterfinals' : 'Round ' + r; }
+  function bracket(series, tm) {
+    if (!series || !series.length) return '';
+    var r1 = series.filter(function (x) { return x.round === 1; }).length || 1, total = Math.max(1, Math.round(Math.log(r1 * 2) / Math.LN2));
+    var champ = series.filter(function (x) { return x.round === total && x.winner_id; })[0];
+    var row = function (id, seed, wins, win, lose) { var t = tm[id] || {}; return '<div class="br-t' + (win ? ' win' : lose ? ' out' : '') + '"><i>' + (seed || '') + '</i>' + (id ? logo(t.name, 22) + '<span class="br-nm">' + esc(t.abbr || t.name || '') + '</span>' : '<span class="tbd">To be decided</span>') + '<b>' + (id ? wins : '') + '</b></div>'; };
+    var cols = '';
+    for (var r = 1; r <= total; r++) {
+      var n = Math.max(1, r1 / Math.pow(2, r - 1)), boxes = '';
+      for (var sl = 0; sl < n; sl++) {
+        var x = series.filter(function (y) { return y.round === r && y.slot === sl; })[0];
+        if (!x) { boxes += '<div class="br-s">' + row(null) + row(null) + '<small>Waiting on round ' + (r - 1) + '</small></div>'; continue; }
+        var hw = x.high_wins, lw = x.low_wins, bo = x.wins_needed * 2 - 1, hi = tm[x.high_id] || {}, lo = tm[x.low_id] || {};
+        var st = x.winner_id ? esc((tm[x.winner_id] || {}).abbr || '') + ' wins ' + Math.max(hw, lw) + '–' + Math.min(hw, lw) : hw || lw ? (hw === lw ? 'Tied ' + hw + '–' + lw : esc((hw > lw ? hi : lo).abbr || '') + ' leads ' + Math.max(hw, lw) + '–' + Math.min(hw, lw)) : 'Best of ' + bo;
+        boxes += '<div class="br-s' + (x.winner_id ? ' done' : '') + '">' + row(x.high_id, x.high_seed, hw, x.winner_id && x.winner_id === x.high_id, x.winner_id && x.winner_id !== x.high_id) + row(x.low_id, x.low_seed, lw, x.winner_id && x.winner_id === x.low_id, x.winner_id && x.winner_id !== x.low_id) + '<small>' + st + '</small></div>';
+      }
+      cols += '<div class="br-col"><span class="ua-lbl">' + roundName(r, total).toUpperCase() + '</span><div class="br-list">' + boxes + '</div></div>';
+    }
+    return (champ ? '<div class="br-champ">' + logo((tm[champ.winner_id] || {}).name, 40) + '<span><small>CHAMPIONS</small><b>' + esc((tm[champ.winner_id] || {}).name || '') + '</b></span></div>' : '') + '<div class="gm-scroll"><div class="br">' + cols + '</div></div>';
   }
   function status(g) {
     if (g.status === 'final') return 'FINAL' + (g.forfeit ? ' / FORFEIT' : g.decided === 'ot' ? ' / OT' : g.decided === 'so' ? ' / SO' : '');
@@ -85,7 +108,7 @@
     var aw = fin && g.away_score > g.home_score, hw = fin && g.home_score > g.away_score, st = status(g);
     var mid = fin ? '<b class="gm-score">' + g.away_score + '<i>–</i>' + g.home_score + '</b>' : '<b class="gm-at">' + (g.status === 'scheduled' ? 'AT' : '') + '</b>';
     return '<a class="gm-row' + (g.status === 'cancelled' ? ' off' : '') + '" href="game.html?id=' + g.id + '">' +
-      '<span class="gm-time">' + esc(timeLabel(g.starts_at)) + '</span>' +
+      '<span class="gm-time">' + esc(timeLabel(g.starts_at)) + (g.kind === 'playoff' ? '<small class="gm-po">' + esc(g.note && g.note !== 'Not needed' ? g.note.toUpperCase() : 'PLAYOFFS') + '</small>' : '') + '</span>' +
       '<span class="gm-side a' + (aw ? ' win' : '') + '">' + logo(a.name, 30) + '<span class="gm-nm"><span class="full">' + esc(a.name || '') + '</span><span class="ab">' + esc(a.abbr || '') + '</span></span></span>' +
       '<span class="gm-mid">' + mid + (st ? '<small class="' + (st === 'AWAITING RESULT' || st === 'POSTPONED' ? 'warn' : '') + '">' + st + '</small>' : '') + '</span>' +
       '<span class="gm-side h' + (hw ? ' win' : '') + '"><span class="gm-nm"><span class="full">' + esc(h.name || '') + '</span><span class="ab">' + esc(h.abbr || '') + '</span></span>' + logo(h.name, 30) + '</span>' +
@@ -150,7 +173,7 @@
   }
   function l10(r) { var x = r.res.slice(-10); return x.filter(function (v) { return v === 'W'; }).length + '-' + x.filter(function (v) { return v === 'L'; }).length + '-' + x.filter(function (v) { return v === 'O'; }).length; }
   function streak(r) { if (!r.res.length) return ''; var last = r.res[r.res.length - 1], n = 0; for (var i = r.res.length - 1; i >= 0 && r.res[i] === last; i--) n++; return (last === 'O' ? 'OT' : last) + n; }
-  var ST = { group: 'league' };
+  var ST = { group: location.hash === '#playoffs' ? 'po' : 'league' };
   async function standingsPage() {
     var c = await begin(); if (!c) return;
     var host = c.host, s = c.s, lg = c.lg;
@@ -175,11 +198,12 @@
     var body = '';
     if (ST.group === 'conf' && hasConf) { var cs = Array.from(new Set(G.tlist.map(function (t) { return t.conference || 'Other'; }))); body = cs.map(function (cn) { return tbl(rows.filter(function (r) { return (r.t.conference || 'Other') === cn; }), cn + ' Conference', false); }).join(''); }
     else if (ST.group === 'div' && hasDiv) { var ds = Array.from(new Set(G.tlist.map(function (t) { return t.division || 'Other'; }))); body = ds.map(function (dn) { return tbl(rows.filter(function (r) { return (r.t.division || 'Other') === dn; }), dn + ' Division', false); }).join(''); }
+    else if (ST.group === 'po' && (G.series || []).length) body = '<section class="ua-card"><div class="ua-status"><h2>Playoff bracket</h2>' + (s.playoffs_published === false && isStaff() ? '<span class="ua-badge off" style="margin-left:auto">NOT PUBLISHED</span>' : '') + '</div>' + bracket(G.series, G.teams) + '<p class="ua-fine" style="margin:0">Higher seed has home ice. Playoff games are on the <a class="ua-link" href="schedule.html">schedule</a>.</p></section>';
     else body = tbl(rows, 'League standings', true);
-    var groups = [['league', 'League']].concat(hasConf ? [['conf', 'Conference']] : [], hasDiv ? [['div', 'Division']] : []);
-    host.innerHTML = top + draftBanner(s) + (groups.length > 1 ? '<nav class="mg-tabs" role="tablist">' + groups.map(function (g) { return '<button type="button" role="tab" data-stg="' + g[0] + '" aria-selected="' + (ST.group === g[0]) + '">' + g[1] + '</button>'; }).join('') + '</nav>' : '') + tiles + body +
+    var groups = [['league', 'League']].concat(hasConf ? [['conf', 'Conference']] : [], hasDiv ? [['div', 'Division']] : [], (G.series || []).length ? [['po', 'Playoffs']] : []);
+    host.innerHTML = top + draftBanner(s) + (groups.length > 1 ? '<nav class="mg-tabs" role="tablist">' + groups.map(function (g) { return '<button type="button" role="tab" data-stg="' + g[0] + '" aria-selected="' + (ST.group === g[0]) + '">' + g[1] + '</button>'; }).join('') + '</nav>' : '') + (ST.group === 'po' ? '' : tiles) + body +
       '<p class="gm-legend">P% points percentage · RW regulation wins · L10 last 10 games · LEFT games left · Ties go to points, then regulation wins, then goal difference</p>';
-    host.querySelectorAll('[data-stg]').forEach(function (b) { b.onclick = function () { ST.group = b.getAttribute('data-stg'); standingsPage(); }; });
+    host.querySelectorAll('[data-stg]').forEach(function (b) { b.onclick = function () { ST.group = b.getAttribute('data-stg'); try { history.replaceState(null, '', ST.group === 'po' ? '#playoffs' : location.pathname); } catch (e) {} standingsPage(); }; });
   }
 
   // ---------- Stats ----------
@@ -598,6 +622,52 @@
     el.querySelectorAll('[data-scdel]').forEach(function (b) { b.onclick = async function () { if (!sure(b, 'Tap again to delete')) return; var r = await sb.rpc('delete_game', { gid: Number(b.getAttribute('data-scdel')) }); if (!r.error) SC.edit = null; done(r, 'Game deleted.'); }; });
   }
 
+  // ---------- Staff: Playoffs and bracket ----------
+  var PO = { s: null, teams: {}, tlist: [], series: [], games: [], msg: '', err: '', edit: null };
+  async function poLoad() {
+    var sid = U.staff && U.staff.season; if (!sid) return;
+    var r = await Promise.all([
+      sb.from('seasons').select('*').eq('id', sid).maybeSingle(),
+      sb.from('teams').select('id, name, abbr, active').eq('season_id', sid).order('name'),
+      sb.from('playoff_series').select('*').eq('season_id', sid).order('round').order('slot'),
+      sb.from('games').select('*').eq('season_id', sid).eq('kind', 'playoff').order('starts_at')
+    ]);
+    PO.s = r[0].data; PO.tlist = r[1].data || []; PO.teams = {}; PO.tlist.forEach(function (t) { PO.teams[t.id] = t; });
+    PO.series = r[2].data || []; PO.games = r[3].data || []; G.sid = null;
+  }
+  function poRender(el, rerender) {
+    var s = PO.s, tm = PO.teams, lead = LEAD.indexOf(U.role) >= 0;
+    if (!s) { el.innerHTML = '<section class="ua-card"><p class="ua-sub" style="margin:0">Pick a season at the top first.</p></section>'; return; }
+    var total = PO.series.filter(function (x) { return x.round === 1; }).length * 2, played = PO.games.filter(function (g) { return g.status === 'final'; }).length;
+    var nAct = PO.tlist.filter(function (t) { return t.active !== false; }).length;
+    var opt = function (sel) { return PO.tlist.map(function (t) { return '<option value="' + t.id + '"' + (t.id === sel ? ' selected' : '') + '>' + esc(t.abbr + ' · ' + t.name) + '</option>'; }).join(''); };
+    var rounds = Math.max(1, Math.round(Math.log(Math.max(2, total)) / Math.LN2));
+    el.innerHTML = (PO.msg ? '<div class="ua-note">' + esc(PO.msg) + '</div>' : '') + (PO.err ? '<div class="ua-note bad">' + esc(PO.err) + '</div>' : '') +
+      '<section class="ua-card"><div class="ua-status"><h2>Build the bracket</h2>' + (s.is_test ? '<span class="ua-badge off">TEST</span>' : '') + '</div><p class="ua-sub" style="margin-top:-8px">Seeds come straight from the regular season standings (points, then regulation wins, goal difference and goals for). 1 plays the lowest seed, and 1 and 2 can only meet in the final. Winners move on by themselves as results come in.</p>' +
+        '<div class="ua-grid3"><div class="ua-field"><label for="po-n">Playoff teams</label><select id="po-n">' + [2, 4, 8, 16].map(function (n) { return '<option' + (n === (total || s.playoff_teams) ? ' selected' : '') + (n > nAct ? ' disabled' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
+        '<div class="ua-field"><label for="po-bo">Each series</label><select id="po-bo">' + [1, 3, 5, 7].map(function (n) { return '<option value="' + n + '"' + (n === s.series_length ? ' selected' : '') + '>' + (n === 1 ? 'Single game' : 'Best of ' + n) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="ua-field"><span class="ua-lbl">Right now</span><p class="ua-fine" style="margin:6px 0 0">' + (PO.series.length ? total + ' teams · ' + PO.games.length + ' playoff games scheduled · ' + played + ' played' : 'No bracket yet') + '</p></div></div>' +
+        (lead ? '<div class="ua-actions"><button class="ua-btn" type="button" id="po-build">' + (PO.series.length ? 'Rebuild from standings' : 'Build bracket from standings') + '</button>' + (PO.series.length ? '<button class="ua-btn ghost" type="button" id="po-clear">Clear bracket</button>' : '') + '</div>' : '<p class="ua-fine">Only leadership can build the bracket.</p>') + '</section>' +
+      (PO.series.length ? '<section class="ua-card"><div class="ua-status"><h2>Publish</h2><span class="ua-badge' + (s.playoffs_published ? '' : ' off') + '" style="margin-left:auto">' + (s.playoffs_published ? 'PUBLISHED' : 'NOT PUBLISHED') + '</span></div><p class="ua-sub" style="margin:0">' + (s.playoffs_published ? 'The bracket and playoff games are public on Standings and the Schedule.' : 'Only staff and management can see the bracket. Schedule the games, then publish.') + '</p>' + (lead ? '<div class="ua-actions"><button class="ua-btn' + (s.playoffs_published ? ' ghost' : '') + '" type="button" id="po-pub">' + (s.playoffs_published ? 'Unpublish' : 'Publish bracket') + '</button><a class="ua-btn ghost" href="standings.html#playoffs" target="_blank" rel="noopener">View public bracket</a></div>' : '') + '</section>' +
+        '<section class="ua-card"><h2>Bracket</h2>' + bracket(PO.series, tm) + '</section>' +
+        '<section class="ua-card"><h2>Series</h2>' + PO.series.map(function (x) {
+          var gs = PO.games.filter(function (g) { return g.series_id === x.id; }), started = gs.some(function (g) { return g.status === 'final' || g.reported_at; }), hi = tm[x.high_id] || {}, lo = tm[x.low_id] || {};
+          return '<div class="po-s"><div class="gr-top"><span class="sc-t">' + roundName(x.round, rounds) + '</span><span class="sc-m">' + logo(hi.name, 22) + '<b>(' + (x.high_seed || '') + ') ' + esc(hi.abbr || 'TBD') + '</b> ' + x.high_wins + ' <i>vs</i> ' + logo(lo.name, 22) + '<b>(' + (x.low_seed || '') + ') ' + esc(lo.abbr || 'TBD') + '</b> ' + x.low_wins + '</span><span class="sc-s">' + (x.winner_id ? '<span class="ua-badge">' + esc((tm[x.winner_id] || {}).abbr || '') + ' WON</span>' : '') + '<small>' + gs.length + ' games</small>' + (!started && lead ? '<button class="ua-btn ghost small" type="button" data-poe="' + x.id + '">' + (PO.edit === x.id ? 'Close' : 'Edit teams') + '</button>' : '') + '</span></div>' +
+            (PO.edit === x.id ? '<div class="sc-edit"><div class="sc-egrid"><div class="ua-field"><label>Higher seed</label><select data-pof="h">' + opt(x.high_id) + '</select></div><div class="ua-field"><label>Seed</label><input type="text" inputmode="numeric" data-pof="hs" value="' + (x.high_seed || '') + '"></div><div class="ua-field"><label>Lower seed</label><select data-pof="l">' + opt(x.low_id) + '</select></div><div class="ua-field"><label>Seed</label><input type="text" inputmode="numeric" data-pof="ls" value="' + (x.low_seed || '') + '"></div></div><div class="ua-actions"><button class="ua-btn small" type="button" data-posave="' + x.id + '">Save series</button></div><p class="ua-fine" style="margin:0">Saving clears this series\' games; schedule them again after.</p></div>' : '') +
+            (gs.length ? '<div class="po-g">' + gs.map(function (g) { var h = tm[g.home_id] || {}, a = tm[g.away_id] || {}; return '<a href="game.html?id=' + g.id + '" target="_blank" rel="noopener"><span>' + esc(etLabel(g.starts_at)) + '</span><b>' + esc(a.abbr || '') + (g.status === 'final' ? ' ' + g.away_score : '') + ' at ' + esc(h.abbr || '') + (g.status === 'final' ? ' ' + g.home_score : '') + '</b><small>' + (g.status === 'scheduled' ? esc(g.note || '') : g.status.toUpperCase()) + '</small></a>'; }).join('') + '</div>' : '') +
+            (!started && x.high_id && x.low_id && !x.winner_id ? '<div class="ss-add"><input type="date" data-pod="' + x.id + '" value="' + esc(gs.length ? etDate(gs[0].starts_at) : '') + '" aria-label="First game night"><button class="ua-btn ghost small" type="button" data-posch="' + x.id + '">' + (gs.length ? 'Reschedule games' : 'Schedule games') + '</button><span class="ua-fine">Back to back slots on game nights from that date.</span></div>' : '') + '</div>';
+        }).join('') + '</section>' : '');
+    PO.msg = PO.err = '';
+    var done = async function (r, ok) { if (r.error) PO.err = r.error.message; else { PO.msg = typeof ok === 'function' ? ok(r.data) : ok; PO.edit = null; } await poLoad(); rerender(); };
+    var sure = function (b, t) { if (b.dataset.sure === '1') return true; b.dataset.sure = '1'; b.textContent = t; return false; };
+    var bb = $('po-build'); if (bb) bb.onclick = async function () { if (PO.series.length && !sure(bb, 'Tap again: replaces the bracket')) return; var bo = Number($('po-bo').value); done(await sb.rpc('build_bracket', { sid: s.id, nteams: Number($('po-n').value), wins: (bo + 1) / 2 }), 'Bracket built from the standings. Schedule each series next.'); };
+    var cb = $('po-clear'); if (cb) cb.onclick = async function () { if (!sure(cb, 'Tap again to clear it')) return; done(await sb.rpc('clear_bracket', { sid: s.id }), 'Bracket cleared.'); };
+    var pb = $('po-pub'); if (pb) pb.onclick = async function () { done(await sb.from('seasons').update({ playoffs_published: !s.playoffs_published }).eq('id', s.id), s.playoffs_published ? 'Bracket unpublished.' : 'Bracket published.'); };
+    el.querySelectorAll('[data-poe]').forEach(function (b) { b.onclick = function () { var id = Number(b.getAttribute('data-poe')); PO.edit = PO.edit === id ? null : id; rerender(); }; });
+    el.querySelectorAll('[data-posave]').forEach(function (b) { b.onclick = async function () { var box = b.closest('.sc-edit'), f = function (k) { return box.querySelector('[data-pof=' + k + ']').value; }; done(await sb.rpc('edit_series', { srid: Number(b.getAttribute('data-posave')), high: Number(f('h')), low: Number(f('l')), hseed: Number(f('hs')) || null, lseed: Number(f('ls')) || null }), 'Series saved.'); }; });
+    el.querySelectorAll('[data-posch]').forEach(function (b) { b.onclick = async function () { var id = b.getAttribute('data-posch'), d = el.querySelector('[data-pod="' + id + '"]').value; if (!d) { PO.err = 'Pick the first game night.'; return rerender(); } done(await sb.rpc('schedule_series', { srid: Number(id), first_day: d }), function (n) { return n + ' games scheduled. Games that aren\'t needed are cancelled once a team wins.'; }); }; });
+  }
+
   // ---------- Staff: Game results ----------
   var GR = { s: null, games: [], teams: {}, filter: 'attention', edit: null, msg: '', err: '' };
   function needsAttention(g) { var t = new Date(g.starts_at).getTime(); return g.disputed || (g.status === 'scheduled' && Date.now() > t + 90 * 60000); }
@@ -652,7 +722,8 @@
 
   window.UHLStaffTabs = (window.UHLStaffTabs || []).concat([
     { id: 'schedc', label: 'Schedule creator', roles: LEAD, load: scLoad, render: scRender },
-    { id: 'gamesc', label: 'Game results', roles: SUPPORT, load: grLoad, render: grRender }
+    { id: 'gamesc', label: 'Game results', roles: SUPPORT, load: grLoad, render: grRender },
+    { id: 'playoffsc', label: 'Playoffs and bracket', roles: LEAD, load: poLoad, render: poRender }
   ]);
   window.UHLPages = window.UHLPages || {};
   window.UHLPages['schedule.html'] = schedulePage;

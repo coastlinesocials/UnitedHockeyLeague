@@ -995,13 +995,64 @@ body:not(.uhl-is-staff) .uhl-fc a[href="admin.html"],body:not(.uhl-is-staff) .uh
 .lu-sel b{font-size:12px;font-weight:800;min-width:30px}
 .lu-sel select{flex:1;min-width:0;height:42px;border-radius:10px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;padding:0 8px}
 @media (max-width:760px){.lu-pick{align-items:flex-start;margin-left:0;width:100%}.lu-chips{justify-content:flex-start}.lu-pos{width:46px;height:48px}.lu-grid,.lu-set{grid-template-columns:repeat(2,minmax(0,1fr))}.lu-two{grid-template-columns:1fr}}
+
+/* Playoff bracket */
+.br{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:16px;min-width:min-content}
+.br-col{display:flex;flex-direction:column;gap:10px}
+.br-list{display:flex;flex-direction:column;justify-content:space-around;gap:12px;flex:1}
+.br-s{display:flex;flex-direction:column;border:1px solid var(--uhl-line);border-radius:12px;background:var(--uhl-menu);overflow:hidden}
+.br-s.done{border-color:var(--ua-good)}
+.br-t{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:14px;font-weight:600;border-bottom:1px solid var(--uhl-line)}
+.br-t i{font-style:normal;font-size:11px;color:var(--uhl-muted);min-width:14px}
+.br-t .br-nm,.br-t .tbd{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br-t .tbd{color:var(--uhl-muted);font-weight:500}
+.br-t b{font:800 18px/1 'Barlow Condensed',sans-serif}
+.br-t.win{font-weight:800}
+.br-t.out{opacity:.55}
+.br-s small{padding:6px 10px;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--uhl-muted);background:var(--uhl-soft)}
+.br-champ{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:rgba(245,179,1,.14);border:1px solid rgba(245,179,1,.5)}
+.br-champ span{display:flex;flex-direction:column}
+.br-champ small{font-size:11px;font-weight:800;letter-spacing:.14em;color:#9a6a00}
+.br-champ b{font:800 24px/1.1 'Barlow Condensed',sans-serif}
+.gm-time .gm-po{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--uhl-accent)}
+.po-s{display:flex;flex-direction:column;gap:6px;padding-bottom:10px}
+.po-s .ss-add input[type=date]{max-width:200px;flex:0 0 200px}
+.po-g{display:flex;flex-wrap:wrap;gap:8px}
+.po-g a{display:flex;flex-direction:column;padding:8px 10px;border-radius:10px;border:1px solid var(--uhl-line);background:var(--uhl-soft);color:inherit;text-decoration:none;font-size:12px;min-width:150px}
+.po-g a small{font-size:10px;font-weight:800;color:var(--uhl-muted)}
+
+/* Rulebook and No Management List */
+.rb-n{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:8px;background:var(--uhl-soft);color:var(--uhl-accent);font:800 15px/1 'Barlow Condensed',sans-serif;margin-right:10px}
+.rb-body{font-size:15px;line-height:1.65;max-width:72ch}
+.rb-body p{margin:0 0 10px}
+.rb-body ul{margin:0 0 10px;padding-left:22px}
+.rb-body li{margin:4px 0}
+.rb-ta{min-height:260px;font:inherit;line-height:1.55}
+.rp-cols{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
+.rp-nav{position:sticky;top:90px;gap:2px!important;padding:12px!important}
+.rp-nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;color:inherit;text-decoration:none;font-size:14px;font-weight:600}
+.rp-nav a:hover{background:var(--uhl-soft)}
+.rp-nav a span{font-size:12px;color:var(--uhl-accent);font-weight:800;min-width:18px}
+.rp-nav small{padding:8px 10px 0;font-size:12px;color:var(--uhl-muted)}
+.rp-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.rp-sec{scroll-margin-top:90px}
+.rp-sec h2{display:flex;align-items:center}
+@media (max-width:860px){.rp-cols{grid-template-columns:1fr}.rp-nav{position:static}}
+.nm-add{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.nm-add input{height:36px;border-radius:10px;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;padding:0 10px;min-width:200px}
+.nm-why{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:0}
+.nm-why small{font-size:13px;color:var(--uhl-muted)}
+.nm-res{display:flex;flex-direction:column}
+.nm-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--uhl-line)}
+.nm-row>.ua-who{flex:0 1 240px;min-width:0}
+.nm-row>button{margin-left:auto}
 </style>
 
 <script>window.UHL_LIVE = true;</script>
 </head>
 <body>
 <div id="dc-root"></div>
-<script type="text/x-dc-template" id="dc-template"><div class="uhl {{mode}}" style="background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif"><section style="background: var(--navy); color: #E8F1FB"><div class="wrap" style="padding-top: 34px; padding-bottom: 30px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 800; letter-spacing: .16em; color: #8EC9F2">RULES</span><h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 7vw, 56px); line-height: 1; text-transform: uppercase">Rulebook</h1><span style="font-size: 15px; color: #B9CCE2; max-width: 62ch">The Season 9 rulebook is being rewritten and will be posted here before the season.</span></div></section><div class="wrap" style="padding-top: 24px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 20px"><section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 16px"><span style="align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .12em; padding: 6px 10px; border-radius: 8px; background: var(--surface2); color: var(--accent)">COMING WITH SEASON 9</span><div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px"><a href="account.html" style="height: 44px; padding: 0 16px; border-radius: 11px; background: var(--accent); color: var(--accentInk); display: inline-flex; align-items: center; font-weight: 700">Sign up for Season 9</a><a href="records.html" style="height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); color: var(--text); display: inline-flex; align-items: center; font-weight: 700">Browse UHL history</a></div></section></div></div></script>
+<script type="text/x-dc-template" id="dc-template"><div class="uhl {{mode}}"></div></script>
 <script src="dc-lite.js"></script>
 <script id="dc-logic-src">class Component extends DCLogic {
   renderVals() {
@@ -1024,6 +1075,7 @@ body:not(.uhl-is-staff) .uhl-fc a[href="admin.html"],body:not(.uhl-is-staff) .uh
 <script src="league.js"></script>
 <script src="manager.js"></script>
 <script src="games.js"></script>
+<script src="office.js"></script>
 <script src="staff-panel.js"></script>
 </body>
 </html>

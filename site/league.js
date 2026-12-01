@@ -12,7 +12,7 @@
 
   // ---------- seasons ----------
   async function loadSeasons() {
-    var r = await sb.from('seasons').select('id, name, published, is_test, roster_max, salary_cap, created_at, start_date, weeks, playoff_teams, series_length, game_nights, game_times, schedule_published').order('created_at', { ascending: false });
+    var r = await sb.from('seasons').select('*').order('created_at', { ascending: false });
     var all = r.data || [];
     L.seasons = all.filter(function (s) { return (s.published && !s.is_test) || (U.role && s.is_test); });
     var want = null; try { want = sessionStorage.getItem('uhl-league-season'); } catch (e) {}

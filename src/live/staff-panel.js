@@ -13,7 +13,7 @@
       ['signups', 'Season signups', ALL, 'signups', 'Everyone signed up for the season: positions, nights, status and spreadsheet download.'],
       ['season', 'Season creator', LEAD, 'seasonc', 'Set up a new season step by step. Nothing is public until you publish.'],
       ['schedule', 'Schedule creator', LEAD, 'schedc', 'Set the weeks, nights and weighting, generate, then fix conflicts.'],
-      ['playoffs', 'Playoffs and bracket', LEAD, null, 'Set the format and series, build the bracket from standings, then publish it.'],
+      ['playoffs', 'Playoffs and bracket', LEAD, 'playoffsc', 'Set the format and series, build the bracket from standings, then publish it.'],
       ['settings', 'League settings', LEAD, 'settings', 'Turn league rules on and off without touching code.']]],
     ['TEAMS AND PLAYERS', [
       ['teams', 'Teams and management', LEAD, 'teamsc', 'Assign owners, GMs and AGMs, and set each team\'s EA club name.'],
@@ -34,12 +34,13 @@
       ['accounts', 'All accounts', LEAD, 'accounts', 'Everyone who has logged in with Discord: numbers, signup status, last seen, and bans.'],
       ['support', 'Support tickets', SUPPORT, 'tickets', 'Questions, complaints, disputes and reports from players and managers.'],
       ['discipline', 'Discipline', SUPPORT, 'disciplinec', 'Suspensions and warnings. A suspended player is blocked from lineups until served.'],
+      ['nomgmt', 'No Management List', SUPPORT, 'nomgmtc', 'Players who can\'t own, GM or AGM. Enforced on every offer and appointment.'],
       ['security', 'Account security', LEAD, 'security', 'Catch duplicate and alt accounts: shared connections and brand new Discord accounts.']]],
     ['LEAGUE OFFICE', [
       ['apps', 'Applications', LEAD, 'apps', 'Review applications, and open or close each application form.'],
       ['staff', 'Staff and roles', ALL, 'roles', 'Who is on staff, and what each role can see and change.'],
       ['newsc', 'News and media posts', POSTERS, 'news', 'Post news, recaps, highlights and announcements to the site.'],
-      ['rulesc', 'Rulebook editor', LEAD, null, 'Edit the public rulebook section by section.'],
+      ['rulesc', 'Rulebook editor', LEAD, 'rulesedc', 'Edit the public rulebook section by section.'],
       ['discord', 'Discord Bot Management', LEAD, 'discordc', 'Manage Discord roles, channels, announcements, schedules and delivery logs.']]]
   ];
   var ALLITEMS = []; GROUPS.forEach(function (g) { g[1].forEach(function (i) { ALLITEMS.push(i); }); });
