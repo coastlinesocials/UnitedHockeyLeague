@@ -158,10 +158,12 @@ class Component extends DCLogic {
     const localFor = (dow) => {
       try {
         const base = new Date(Date.UTC(2027, 0, 25 + dow, 2, 0));
-        const fmt = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-        const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(base).filter(p => p.type === 'timeZoneName').map(p => p.value)[0] || '';
+        const T = window.UHLTime, tz = T ? T.zone() : undefined;
+        const fmt = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: tz });
+        const zone = T ? T.label(base) : (new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(base).filter(p => p.type === 'timeZoneName').map(p => p.value)[0] || '');
         if (/^E[SD]T$/.test(zone)) return 'Your time zone';
-        return 'Your time: ' + fmt(base) + ', ' + fmt(new Date(base.getTime() + 1800000)) + ' and ' + fmt(new Date(base.getTime() + 3600000)) + ' ' + zone + (base.getDay() !== dow ? ' (next day)' : '');
+        const localDay = Number(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: tz }).formatToParts(base).filter(p => p.type === 'weekday').map(p => ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.value))[0]);
+        return 'Your time: ' + fmt(base) + ', ' + fmt(new Date(base.getTime() + 1800000)) + ' and ' + fmt(new Date(base.getTime() + 3600000)) + ' ' + zone + (localDay !== dow ? ' (next day)' : '');
       } catch (e) { return ''; }
     };
     return {

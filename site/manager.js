@@ -8,7 +8,7 @@
   var money = function (n) { return n == null ? '' : '$' + Number(n).toLocaleString('en-US'); };
   var short = function (n) { return n == null ? '' : '$' + (Number(n) / 1e6).toFixed(1) + 'M'; };
   var logo = function (name, px) { return window.UHLLogo ? '<span class="ss-logo" aria-hidden="true">' + window.UHLLogo(name, px || 24) + '</span>' : ''; };
-  var when = function (d) { return new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+  var when = function (d) { return window.UHLTime ? window.UHLTime.when(d) : new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
   var isStaff = function () { return ['lead', 'founder', 'commish', 'staff'].indexOf(U.role) >= 0; };
   var who = function (p, uid) { p = p || {}; var href = window.UHLPlayerHref ? window.UHLPlayerHref(uid) : 'profile.html#' + uid; return '<a class="lg-who" href="' + href + '">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i>' + esc((p.gamertag || '?').slice(0, 2).toUpperCase()) + '</i>') + '<span>' + esc(p.gamertag || p.discord_name || 'Player') + '</span></a>'; };
   function sure(b, label) { if (b.dataset.sure === '1') return true; b.dataset.sure = '1'; b.textContent = label || 'Tap again to confirm'; return false; }

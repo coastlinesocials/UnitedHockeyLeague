@@ -207,7 +207,7 @@
       '<div class="lg-kinds">' + [['', 'Everything']].concat(Object.keys(KIND).map(function (k) { return [k, KIND[k][0].charAt(0) + KIND[k][0].slice(1).toLowerCase()]; })).map(function (k) { return '<button type="button" data-k="' + k[0] + '" aria-pressed="' + (X.kind === k[0]) + '">' + esc(k[1]) + '</button>'; }).join('') + '</div>' +
       '<section class="ua-card">' + (byDay.length ? byDay.map(function (g) {
         return '<div class="pf-grp"><span class="pf-gh">' + esc(g.d.toUpperCase()) + '</span>' + g.rows.map(function (x) { var k = KIND[x.kind] || [x.kind.toUpperCase(), '#5BB4F0'];
-          return '<div class="pf-row"><em style="color:' + k[1] + '">' + k[0] + '</em><span><strong>' + esc(x.detail) + '</strong></span><time>' + new Date(x.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</time></div>'; }).join('') + '</div>';
+          return '<div class="pf-row"><em style="color:' + k[1] + '">' + k[0] + '</em><span><strong>' + esc(x.detail) + '</strong></span><time>' + window.UHLTime.time(x.at) + '</time></div>'; }).join('') + '</div>';
       }).join('') : '<p class="ua-sub" style="margin:0">' + (s.published ? 'No transactions yet.' : esc(s.name) + ' isn\'t published, so its transactions stay hidden. Tick Published in the Season creator to preview them.') + '</p>') + '</section>';
     host.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { X.kind = b.getAttribute('data-k'); transactionsPage(); }; });
   }
