@@ -126,30 +126,30 @@ async function main(){
         const page=await context.newPage();
         page.on('pageerror',e=>console.warn(t.slug+': '+e.message));
         await page.goto(origin+t.url,{waitUntil:'domcontentloaded'});
-        await page.waitForFunction(()=>!!window.UHLLive?.ready,{timeout:20000});
+        await page.waitForFunction(()=>!!window.UHLLive?.ready,null,{timeout:20000});
         await page.evaluate(()=>window.UHLLive.ready);
         await page.locator(t.expect).first().waitFor({state:'visible',timeout:20000});
         if(t.slug==='support-tickets'){
-          await page.locator('input[name="tkcat"][value="account"]').check();
+          await page.locator('input[name="tkcat"][value="account"]').evaluate(el=>{if(!el.checked)el.click();});
           await page.locator('#ua-tsub').fill('Example: Update my gamertag');
           await page.locator('#ua-tbody').fill('My EA gamertag changed. Please review my account and advise on the next steps.');
         }
         if(t.slug==='getting-started'){
-          await page.locator('input[name="prim"][value="C"]').check();
-          await page.locator('input[name="sec"][value="LW"]').check();
+          await page.locator('input[name="prim"][value="C"]').evaluate(el=>{if(!el.checked)el.click();});
+          await page.locator('input[name="sec"][value="LW"]').evaluate(el=>{if(!el.checked)el.click();});
           await page.locator('#ua-notes').fill('Example: available Wednesday and Thursday evenings.');
         }
         if(t.slug==='game-reporting'){
           await page.locator('#gf-as').fill('2');
           await page.locator('#gf-hs').fill('3');
-          const players=page.locator('[data-pl]');
-          await players.nth(0).locator('[data-k="g"]').fill('2');
-          await players.nth(1).locator('[data-k="g"]').fill('1');
-          await players.nth(0).locator('[data-k="a"]').fill('1');
-          await players.nth(5).locator('[data-k="sa"]').fill('18');
-          await players.nth(5).locator('[data-k="ga"]').fill('2');
+          const player=(n)=>page.locator('[data-pl="00000000-0000-4000-8000-'+String(n).padStart(12,'0')+'"]');
+          await player(1).locator('[data-k="g"]').fill('2');
+          await player(2).locator('[data-k="g"]').fill('1');
+          await player(1).locator('[data-k="a"]').fill('1');
+          await player(6).locator('[data-k="sa"]').fill('18');
+          await player(6).locator('[data-k="ga"]').fill('2');
         }
-        await page.evaluate(async()=>{if(document.fonts)await document.fonts.ready;window.scrollTo(0,0);});
+        await page.evaluate(async()=>{if(document.fonts)await document.fonts.ready;window.scrollTo({top:0,left:0,behavior:'instant'});});
         const boxes=[];
         for(let i=0;i<t.marks.length;i++){
           const el=page.locator(t.marks[i]).first();
