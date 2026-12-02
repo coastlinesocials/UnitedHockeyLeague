@@ -42,6 +42,7 @@
       ['apps', 'Applications', LEAD, 'apps', 'Review applications, and open or close each application form.'],
       ['staff', 'Staff and roles', ALL, 'roles', 'Who is on staff, and what each role can see and change.'],
       ['newsc', 'News and media posts', POSTERS, 'news', 'Post news, recaps, highlights and announcements to the site.'],
+      ['tutorials', 'Tutorial Manager', POSTERS, 'tutorialsc', 'Create, edit and publish player and management tutorials with video and screenshots.'],
       ['rulesc', 'Rulebook editor', LEAD, 'rulesedc', 'Edit the public rulebook section by section.'],
       ['discord', 'Discord Bot Management', LEAD, 'discordc', 'Manage Discord roles, channels, announcements, schedules and delivery logs.']]]
   ];

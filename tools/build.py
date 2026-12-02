@@ -170,6 +170,8 @@ def build_live():
         else:
             raise SystemExit('No live plan for ' + key)
         emit(s, os.path.join(out, fn), t, True)
+    # live only: Help Centre
+    s, t = synth('UHL Help Centre', hero('HELP', 'Help Centre', 'Player and management guides, videos and step by step tutorials.')); emit(s, os.path.join(out, 'help.html'), t, True)
     # live only: the season timeline
     s, t = synth('UHL Season Timeline', hero('NEWS', 'Season timeline', 'Every key date for the season. Anything not set yet says to be announced.')); emit(s, os.path.join(out, 'timeline.html'), t, True)
     # live only: public profiles for every account
