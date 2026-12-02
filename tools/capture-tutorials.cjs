@@ -36,7 +36,7 @@ function mockSupabase(config) {
   }));
   if(config.tab==='signup'){profiles[0].primary_pos=null;profiles[0].secondary_pos=[];}
   const season={id:sid,name:'Season 9',published:true,is_test:false,signups_open:true,created_at:date(-240),roster_max:17,salary_cap:85000000,settings:{waivers:true}};
-  const teams=[{id:11,season_id:sid,name:'Vancouver Canucks',abbr:'VAN',active:true,ea_club_id:'11001'},{id:12,season_id:sid,name:'Edmonton Oilers',abbr:'EDM',active:true,ea_club_id:'11002'},{id:13,season_id:sid,name:'Calgary Flames',abbr:'CGY',active:true,ea_club_id:'11003'}];
+  const teams=[{id:11,season_id:sid,name:'Vancouver Canucks',abbr:'VAN',active:true,ea_club_id:'11001',ea_verified_club_id:'11001'},{id:12,season_id:sid,name:'Edmonton Oilers',abbr:'EDM',active:true,ea_club_id:'11002',ea_verified_club_id:'11002'},{id:13,season_id:sid,name:'Calgary Flames',abbr:'CGY',active:true,ea_club_id:'11003',ea_verified_club_id:'11003'}];
   const ownProfiles=profiles.slice();
   const roster=ownProfiles.map((p,i)=>({id:i+1,team_id:11,season_id:sid,user_id:p.id,status:i>=8?'camp':'active',contract_amount:i>=8?0:2500000+i*500000,contract_seasons:1,profiles:p,teams:teams[0]}));
   const more=Array.from({length:8},(_,i)=>({id:'00000000-0000-4000-8000-'+String(100+i).padStart(12,'0'),gamertag:['DemoOiler9','DemoOiler21','DemoOiler33','DemoOiler55','DemoFreeAgent12','DemoFreeAgent23','DemoFreeAgent40','DemoManager14'][i],discord_name:'Example user',platform:'playstation',primary_pos:positions[i],secondary_pos:[]}));
@@ -87,7 +87,7 @@ function mockSupabase(config) {
       in(k,v){rows=rows.filter(x=>v.some(y=>same(x[k],y)));return q;},
       is(k,v){rows=rows.filter(x=>x[k]===v);return q;},
       not(k,op,v){if(op==='is')rows=rows.filter(x=>x[k]!=v);return q;},
-      or(expr){const terms=expr.split(',').map(s=>s.split('.'));if(terms.every(t=>t[1]==='eq'))rows=rows.filter(x=>terms.some(t=>same(x[t[0]],t.slice(2).join('.'))));return q;},
+      or(expr){const terms=expr.split(',').map(s=>s.split('.'));if(terms.every(t=>['eq','ilike'].includes(t[1])))rows=rows.filter(x=>terms.some(t=>t[1]==='eq'?same(x[t[0]],t.slice(2).join('.')):String(x[t[0]]||'').toLowerCase().includes(t.slice(2).join('.').replace(/%/g,'').toLowerCase())));return q;},
       gt(k,v){rows=rows.filter(x=>x[k]>v);return q;},
       gte(k,v){rows=rows.filter(x=>x[k]>=v);return q;},
       lt(k,v){rows=rows.filter(x=>x[k]<v);return q;},
@@ -130,7 +130,7 @@ async function main(){
           if(url.origin===origin && url.pathname==='/api/ea' && route.request().method()==='GET'){
             const names=['DemoCentre92','DemoLeft27','DemoRight16','DemoDefence4','DemoBlueLine8','DemoGoalie31'];
             const pos=['C','LW','RW','LD','RD','G'];
-            const make=(part)=>({matchId:'DEMO-'+part,timestamp:Math.floor(Date.now()/1000)-3600*part,clubs:{'11001':{score:part===1?2:1},'11002':{score:1}},players:{'11001':Object.fromEntries(names.map((name,i)=>[String(i+1),{playername:name,position:pos[i],skgoals:part===1&&i===0?2:part===2&&i===1?1:0,skassists:i===2?1:0,skplusmin:i===5?0:1,skshots:i===5?0:2,skhits:1,skpim:0,glshots:i===5?9:0,glga:i===5?1:0}])),'11002':{}}});
+            const make=(part)=>({matchId:'DEMO-'+part,timestamp:Math.floor(Date.now()/1000)-900*part,clubs:{'11001':{score:part===1?2:1},'11002':{score:1}},players:{'11001':Object.fromEntries(names.map((name,i)=>[String(i+1),{playername:name,position:pos[i],skgoals:part===1&&i===0?2:part===2&&i===1?1:0,skassists:i===2?1:0,skplusmin:i===5?0:1,skshots:i===5?0:2,skhits:1,skpim:0,glshots:i===5?9:0,glga:i===5?1:0}])),'11002':{}}});
             return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:200,body:JSON.stringify([make(1),make(2)])})});
           }
           if(url.origin===origin && url.pathname==='/api/ea/report' && route.request().method()==='POST'){
@@ -176,6 +176,7 @@ async function main(){
         await page.evaluate(async()=>{if(document.fonts)await document.fonts.ready;});
         for(let i=0;i<t.steps.length;i++){
           const step=t.steps[i];
+          if(step.capture===false)continue;
           if(t.slug==='game-reporting'&&i===2){
             await page.locator('#gi-load').click();
             await page.locator('[data-gi-match]').nth(1).waitFor({state:'visible'});
@@ -194,6 +195,9 @@ async function main(){
             }
             if(await page.locator('#gi-preview [data-gi-stat]').count())throw Error('EA preview unexpectedly editable');
           }
+          if(step.action==='scroll-advanced')await page.locator('#gi-preview .gm-scroll').first().evaluate(e=>{e.scrollLeft=440;});
+          if(step.action==='manual')await page.locator('[data-gi-mode=manual]').click();
+          if(step.action==='screenshot')await page.locator('[data-gi-mode=screenshot]').click();
           const el=page.locator(step.selector).first();
           await el.waitFor({state:'visible',timeout:15000});
           await el.evaluate(e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
@@ -215,7 +219,7 @@ async function main(){
         }
       }finally{await context.close();}
     }
-    // Only replace the existing assets after all seven real pages and controls pass.
+    // Write the new step assets only after all real pages and controls pass.
     for(const shot of out){
       for(const dir of ['site/tutorials','src/assets/tutorials']){
         fs.mkdirSync(path.join(root,dir),{recursive:true});
