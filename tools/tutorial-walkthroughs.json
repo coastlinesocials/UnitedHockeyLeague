@@ -206,12 +206,76 @@
         "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
       },
       {
-        "title": "Open the detailed management guides",
-        "body": "Use the related guides for roster, games, lineups, draft, bidding, waivers, trades, management and IR. The controls and deadlines differ by tool.",
-        "selector": ".mg-table",
-        "note": "",
-        "image_url": "tutorials/manager-hub-4.svg",
-        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+        "title": "Tab walkthrough: Roster",
+        "body": "Review roster status, cap space and player contracts. Use player requests to initiate roster moves and the Injured Reserve section for approved temporary replacements. See the dedicated Roster and Salary Cap guide in the Help Centre for the complete walkthrough.",
+        "capture": false,
+        "image_url": "tutorials/roster-compliance-1.svg",
+        "caption": "Actual UHL interface with fictional example data.",
+        "note": ""
+      },
+      {
+        "title": "Tab walkthrough: Games",
+        "body": "Open the scheduled game, retrieve EA records, review the read-only statistics and enter period scoring. Manual or screenshot reports require staff approval. See the dedicated Reporting a Game Result guide in the Help Centre for the complete walkthrough.",
+        "capture": false,
+        "image_url": "tutorials/game-reporting-1.svg",
+        "caption": "Actual UHL interface with fictional example data.",
+        "note": ""
+      },
+      {
+        "title": "Tab walkthrough: Lineups",
+        "body": "Review availability and the weekly player tally, select six eligible positions and save the lineup before puck drop. See the dedicated Scheduling Lineups guide in the Help Centre for the complete walkthrough.",
+        "capture": false,
+        "image_url": "tutorials/lineup-scheduling-3.svg",
+        "caption": "Actual UHL interface with fictional example data.",
+        "note": ""
+      },
+      {
+        "title": "Tab walkthrough: Draft",
+        "body": "Follow the draft clock, view your picks and choose eligible players while your team is on the clock. See the dedicated Managing the Draft guide in the Help Centre for the complete walkthrough.",
+        "capture": false,
+        "image_url": "tutorials/draft-management-1.svg",
+        "caption": "Actual UHL interface with fictional example data.",
+        "note": ""
+      },
+      {
+        "title": "Tab walkthrough: Bidding",
+        "body": "Review the active bidding window, enter eligible contract bids and track your outstanding commitments. See the dedicated Bidding and Contracts guide in the Help Centre for the complete walkthrough.",
+        "capture": false,
+        "image_url": "tutorials/bidding-4.svg",
+        "caption": "Actual UHL interface with fictional example data.",
+        "note": ""
+      },
+      {
+        "title": "Tab walkthrough: Waivers",
+        "body": "Review waiver priority, the available players and deadlines. Claim eligible players or withdraw a pending claim. See the dedicated Regular and Conditional Waivers guide in the Help Centre for the complete walkthrough.",
+        "capture": false,
+        "image_url": "tutorials/waivers-2.svg",
+        "caption": "Actual UHL interface with fictional example data.",
+        "note": ""
+      },
+      {
+        "title": "Tab walkthrough: Trades",
+        "body": "Select a trade partner and the assets on each side. Send the proposal, review incoming offers and track staff processing. See the dedicated Submitting and Processing Trades guide in the Help Centre for the complete walkthrough.",
+        "capture": false,
+        "image_url": "tutorials/trades-2.svg",
+        "caption": "Actual UHL interface with fictional example data.",
+        "note": ""
+      },
+      {
+        "title": "Tab walkthrough: Management",
+        "body": "Review your front office, send and track management offers and propose the EA club ID for lead verification. See the dedicated Management Roles and EA Club Settings guide in the Help Centre for the complete walkthrough.",
+        "capture": false,
+        "image_url": "tutorials/team-management-1.svg",
+        "caption": "Actual UHL interface with fictional example data.",
+        "note": ""
+      },
+      {
+        "title": "Tab walkthrough: Injured Reserve",
+        "body": "Choose an eligible player and week, request a replacement if required and provide supporting evidence. Staff must approve the request. See the dedicated Injured Reserve and Temporary Callups guide in the Help Centre for the complete walkthrough.",
+        "capture": false,
+        "image_url": "tutorials/injured-reserve-2.svg",
+        "caption": "Actual UHL interface with fictional example data.",
+        "note": ""
       }
     ]
   },
@@ -234,7 +298,7 @@
       {
         "title": "Review transaction deadlines",
         "body": "Read trade processing and cutoff, waiver deadlines, roster lock and remaining bidding capacity displayed in the compliance panel.",
-        "selector": ".rc-stats",
+        "selector": "section.ua-card:has(h2:text-is(\"Roster compliance\"))",
         "note": "",
         "image_url": "tutorials/roster-compliance-2.svg",
         "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
@@ -258,7 +322,7 @@
       {
         "title": "Track existing requests",
         "body": "Use Your requests to monitor pending and completed requests. If a pending request needs to be withdrawn, use Cancel beside that player.",
-        "selector": ".mg-table",
+        "selector": "section.ua-card:has(h2:text-is(\"Your requests\"))",
         "note": "",
         "image_url": "tutorials/roster-compliance-5.svg",
         "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
@@ -325,7 +389,7 @@
       },
       {
         "title": "Load EA game records",
-        "body": "EA API is the default. Select Load EA games to find records matching both clubs. Both teams need their EA club IDs configured.",
+        "body": "EA API is the default and searches automatically when you open the reporting form. If one matching record is found, the read-only preview loads automatically. Use Load EA games to retry. Both teams need club IDs verified by a league lead.",
         "selector": "#gi-load",
         "note": "",
         "image_url": "tutorials/game-reporting-2.svg",
@@ -348,20 +412,47 @@
         "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
       },
       {
+        "title": "Review additional EA statistics",
+        "body": "Scroll the read-only statistics table horizontally to review giveaways, takeaways, interceptions, passing, faceoffs, blocks and other available fields. Missing values are shown as a dash. Time on ice is raw EA time and may be distorted by lagouts.",
+        "selector": "#gi-preview .gm-scroll",
+        "action": "scroll-advanced",
+        "note": "",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step.",
+        "image_url": "tutorials/game-reporting-5.svg"
+      },
+      {
         "title": "Enter period scoring",
         "body": "Enter the number of goals scored by each team in every period, including zero. Do not enter cumulative scores. The totals must equal the combined EA score.",
         "selector": "[data-gi-score]",
         "note": "",
-        "image_url": "tutorials/game-reporting-5.svg",
+        "image_url": "tutorials/game-reporting-6.svg",
         "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
       },
       {
         "title": "Submit and verify the result",
-        "body": "Select Submit verified result. The server fetches the EA records again and validates the score before saving. If EA is unavailable, manual and screenshot imports are submitted for staff approval instead.",
+        "body": "Select Submit verified result. The server fetches the EA records again and validates the score before saving. If EA is unavailable or the identities do not match, use a staff-reviewed fallback instead.",
         "selector": "#gi-submit-verified",
         "note": "",
-        "image_url": "tutorials/game-reporting-6.svg",
+        "image_url": "tutorials/game-reporting-7.svg",
         "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Fallback: manual reporting",
+        "body": "If EA cannot retrieve the match, choose Manual entry, enter the score and player box score, and provide a link or reference to the original evidence. Submit for staff review; unapproved statistics do not count.",
+        "selector": "#gf-evidence",
+        "action": "manual",
+        "note": "",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step.",
+        "image_url": "tutorials/game-reporting-8.svg"
+      },
+      {
+        "title": "Fallback: screenshot import",
+        "body": "Choose Screenshot import, select the original box score images and use Read screenshots. Check the recognized player rows against the originals, apply the corrected rows, enter the team score and provide evidence for staff review.",
+        "selector": "#gi-ocr",
+        "action": "screenshot",
+        "note": "",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step.",
+        "image_url": "tutorials/game-reporting-9.svg"
       }
     ]
   },
@@ -410,7 +501,7 @@
       {
         "title": "Check the bidding window",
         "body": "Open Bidding and check the window status, minimum bid and closing time. Bidding only works while the window is open.",
-        "selector": ".mg-tabs",
+        "selector": "section.ua-card:has(h2:text-is(\"Season 9 Free Agent Bidding\"))",
         "note": "",
         "image_url": "tutorials/bidding-1.svg",
         "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
@@ -460,7 +551,7 @@
       {
         "title": "Review waivers and priority",
         "body": "Open Waivers and check your team priority and relevant deadlines. Training camp requests may pass through waivers first.",
-        "selector": ".mg-tabs",
+        "selector": "section.ua-card:has(h2:text-is(\"Waivers\"))",
         "note": "",
         "image_url": "tutorials/waivers-1.svg",
         "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
@@ -468,7 +559,7 @@
       {
         "title": "Review available players",
         "body": "Check the original team, contract, remaining claim time and whether the waiver is conditional. Verify cap and roster eligibility before claiming.",
-        "selector": "[data-wclaim]",
+        "selector": "section.ua-card:has(h2:text-is(\"On waivers now\"))",
         "note": "",
         "image_url": "tutorials/waivers-2.svg",
         "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
@@ -567,7 +658,7 @@
       },
       {
         "title": "Configure your EA club",
-        "body": "Enter the exact EA club name and club ID, then save. Staff must verify club identity for trustworthy automatic reporting.",
+        "body": "Enter the exact EA club name and numeric club ID. Save the proposal for a league lead to independently verify; automatic reporting requires approved IDs for both teams.",
         "selector": "#mg-ea",
         "note": "",
         "image_url": "tutorials/team-management-4.svg",
@@ -575,7 +666,7 @@
       },
       {
         "title": "Save and verify the club settings",
-        "body": "Select Save EA club after checking the club information. Incorrect or duplicate club IDs prevent reliable match import.",
+        "body": "Select Save EA club for verification. A league lead checks the club and saves the verified ID. Incorrect, changed or duplicate IDs block automatic reporting until verified.",
         "selector": "#mg-easave",
         "note": "",
         "image_url": "tutorials/team-management-5.svg",
