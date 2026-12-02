@@ -543,11 +543,17 @@
       applied();where.querySelector('[data-gi-message]').textContent='Applied. Review the official score, end type and player statistics below.';
     }catch(e){where.querySelector('[data-gi-message]').textContent=e.message;}};
   }
+  async function verifiedRequest(payload){
+    var session=await sb.auth.getSession(),token=session.data&&session.data.session&&session.data.session.access_token;
+    if(!token)throw Error('Sign in again.');
+    var res=await fetch('/api/ea/report',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+token},body:JSON.stringify(payload)}),data=await res.json();
+    if(!res.ok||data.error)throw Error(data.error||'EA verification unavailable.');return data;
+  }
   function giBind(host,M,ctx){
     var form=host.querySelector('[data-gform]');if(!form)return;var gid=Number(form.dataset.gform),g=MG.games.find(function(x){return x.id===gid;});if(!g)return;
     GI.method='manual';GI.segments=[];
     var manual=form.querySelector('[data-gi-box]'),ea=form.querySelector('#gi-ea'),ocr=form.querySelector('#gi-ocr'),src=form.querySelector('#gi-source'),out=form.querySelector('#gi-matches');
-    function choose(v){ea.hidden=v!=='ea';ocr.hidden=v!=='screenshot';manual.hidden=v!=='manual'&&GI.method==='manual';form.querySelectorAll('[data-gi-mode]').forEach(function(b){b.classList.toggle('ghost',b.dataset.giMode!==v);});if(v==='manual'){GI.method='manual';GI.segments=[];src.textContent='Manual entry selected.';manual.hidden=false;}}
+    function choose(v){ea.hidden=v!=='ea';ocr.hidden=v!=='screenshot';manual.hidden=v!=='manual';GI.method=v==='ea'?'ea':v;GI.segments=[];if(v==='ea')out.innerHTML='';form.querySelectorAll('[data-gi-mode]').forEach(function(b){b.classList.toggle('ghost',b.dataset.giMode!==v);});src.textContent=v==='ea'?'Choose EA records to verify.':v==='manual'?'Manual submission requires staff review.':'Screenshot submission requires staff review.';}
     form.querySelectorAll('[data-gi-mode]').forEach(function(b){b.onclick=function(){choose(b.dataset.giMode);};});choose('ea');
     form.querySelector('#gi-load').onclick=async function(){var button=this;button.disabled=true;out.textContent='Looking up EA club games…';try{
       var r=await sb.from('teams').select('id,ea_club_id').in('id',[g.home_id,g.away_id]);if(r.error)throw Error(r.error.message);
@@ -557,15 +563,33 @@
       var raw=JSON.parse(j.body),games=(Array.isArray(raw)?raw:Object.values(raw||{})).filter(function(x){return x&&x.matchId!=null&&x.clubs&&Object.keys(x.clubs).length===2&&x.clubs[hc]&&x.clubs[ac]&&x.players;});if(!games.length)throw Error('No recent matches between these exact EA clubs.');
       var ps=['P1','P2','P3','OT1','OT2','OT3','OT4'],score=function(m,c){var x=m.clubs[c];return giNum(x.score!=null?x.score:x.goals);};
       out.innerHTML='<div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>Select</th><th>EA match / time</th><th>Away – Home</th><th>Periods</th></tr></thead><tbody>'+games.map(function(m,i){return '<tr data-gi-match="'+i+'"><td><input type="checkbox" data-gi-select></td><td>'+esc(m.matchId)+'<small> '+esc(m.timestamp?new Date(Number(m.timestamp)*1000).toLocaleString():'Unknown time')+'</small></td><td>'+esc(score(m,ac))+' – '+esc(score(m,hc))+'</td><td>'+ps.map(function(p){return '<label style="display:inline-flex;gap:3px;margin-right:8px"><input type="checkbox" data-gi-period value="'+p+'"'+(p[0]==='P'?' checked':'')+'>'+p+'</label>';}).join('')+'</td></tr>';}).join('')+'</tbody></table></div><p class="ua-fine">Only choose records belonging to this official game. Overlapping periods are allowed for lagouts; stats from each selected record are added in full.</p><button type="button" class="ua-btn small" id="gi-merge">Review selected games</button><div id="gi-preview"></div>';
-      out.querySelector('#gi-merge').onclick=function(){var preview=out.querySelector('#gi-preview');try{
-        var selected=Array.from(out.querySelectorAll('[data-gi-match]')).filter(function(t){return t.querySelector('[data-gi-select]').checked;});if(!selected.length||selected.length>10)throw Error('Select 1–10 EA records.');
-        var segments=[],coverage=new Set(),rows=new Map(),hs=0,aws=0,club=M.team===g.home_id?hc:ac,map={g:'skgoals',a:'skassists',pm:'skplusmin',sog:'skshots',hits:'skhits',pim:'skpim',sa:'glshots',ga:'glga'};
-        selected.forEach(function(t){var m=games[Number(t.dataset.giMatch)],periods=Array.from(t.querySelectorAll('[data-gi-period]:checked')).map(function(i){return i.value;});if(!periods.length)throw Error('Select periods for each EA record.');periods.forEach(function(p){coverage.add(p);});segments.push({match_id:String(m.matchId),platform:'common-gen5',periods:periods});var sh=score(m,hc),sa=score(m,ac);if(sh===null||sa===null)throw Error('An EA match has no valid score.');hs+=sh;aws+=sa;
-          Object.entries(m.players[club]||{}).forEach(function(pair){var x=pair[1]||{},key=pair[0],row=rows.get(key)||{name:x.playername||x.name||key,pos:giPos(x.position),stats:{},parts:0};row.parts++;if(!row.pos)row.pos=giPos(x.position);giKeys.forEach(function(k){var n=giNum(x[map[k]]);row.stats[k]=row.parts===1?n:row.stats[k]===null||n===null?null:row.stats[k]+n;});rows.set(key,row);});});
-        if(!['P1','P2','P3'].every(function(p){return coverage.has(p);}))throw Error('Selected records must cover all three regulation periods.');if(new Set(segments.map(function(s){return s.match_id;})).size!==segments.length)throw Error('Duplicate match IDs.');
-        preview.innerHTML='<h3>Combined score: '+aws+' – '+hs+'</h3><p class="ua-fine">'+segments.length+' EA record(s), one official league game. Review the decision type and goalie statistics; overlapping lagout periods can distort time-based stats.</p><div id="gi-review-rows"></div>';
-        giReview(form,preview.querySelector('#gi-review-rows'),Array.from(rows.values()),function(){form.querySelector('#gf-hs').value=hs;form.querySelector('#gf-as').value=aws;form.querySelector('#gf-dec').value=Array.from(coverage).some(function(p){return p.startsWith('OT');})?'ot':'reg';GI.method='ea';GI.segments=segments;manual.hidden=false;src.textContent='EA import applied · '+segments.length+' record(s). Verify before submitting.';});
-      }catch(e){preview.textContent=e.message;}};
+      out.querySelector('#gi-merge').onclick=async function(){
+        var preview=out.querySelector('#gi-preview'),button=this;button.disabled=true;
+        try{
+          var selected=Array.from(out.querySelectorAll('[data-gi-match]')).filter(function(t){return t.querySelector('[data-gi-select]').checked;});
+          var segments=selected.map(function(t){return {match_id:String(games[Number(t.dataset.giMatch)].matchId),platform:'common-gen5',periods:Array.from(t.querySelectorAll('[data-gi-period]:checked')).map(function(i){return i.value;})};});
+          if(!segments.length)throw Error('Select EA records first.');
+          var result=await verifiedRequest({action:'preview',gid:g.id,tid:M.team,segments:segments});
+          GI.method='ea';GI.segments=segments;manual.hidden=true;
+          var names={g:'G',a:'A',pm:'+/-',sog:'SOG',hits:'HITS',pim:'PIM',sa:'SA',ga:'GA (goalie)',giveaways:'Giveaways',takeaways:'Takeaways',interceptions:'INT',blocked_shots:'Blocks',shot_attempts:'Shot attempts',passes_completed:'Passes',passes_attempted:'Pass attempts',faceoff_wins:'FOW',faceoff_losses:'FOL',toi_seconds:'TOI (s)',penalties_drawn:'Penalties drawn',power_play_goals:'PPG',short_handed_goals:'SHG',game_winning_goals:'GWG',saves:'Saves',breakaway_saves:'Breakaway saves'};
+          var keys=Object.keys(names);
+          preview.innerHTML='<h3>Combined EA score: '+esc(result.aws)+' – '+esc(result.hs)+'</h3><p class="ua-fine">One official UHL game · '+segments.length+' EA records. Player statistics below are read-only and will be retrieved again by the server when submitted. A dash means EA did not provide a value. Lagout totals may distort time-based metrics.</p><div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>Player</th><th>POS</th>'+keys.map(function(k){return '<th>'+esc(names[k])+'</th>';}).join('')+'</tr></thead><tbody>'+result.players.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.pos)+'</td>'+keys.map(function(k){var v=p.ea_stats[k];return '<td>'+esc(v==null?'—':v)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div><h3>Period scoring</h3><p class="ua-sub">Enter goals scored in each period, not cumulative totals. Include both teams. Totals must match EA.</p><div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>Period</th><th>Away</th><th>Home</th></tr></thead><tbody>'+result.periods.map(function(p){return '<tr data-gi-score="'+esc(p)+'"><td>'+esc(p)+'</td><td><input type="number" min="0" max="99" step="1" aria-label="'+esc(p)+' away goals" data-gi-away></td><td><input type="number" min="0" max="99" step="1" aria-label="'+esc(p)+' home goals" data-gi-home></td></tr>';}).join('')+'</tbody></table></div><div class="ua-actions"><button type="button" class="ua-btn" id="gi-submit-verified">Submit verified result</button></div><p id="gi-submit-status" aria-live="polite" class="ua-fine"></p>';
+          src.textContent='EA verified preview · player statistics cannot be edited.';
+          preview.querySelector('#gi-submit-verified').onclick=async function(){
+            var btn=this,msg=preview.querySelector('#gi-submit-status');btn.disabled=true;
+            try{
+              if(GI.method!=='ea')throw Error('Select EA reporting again.');
+              var scores=Array.from(preview.querySelectorAll('[data-gi-score]')).map(function(row){
+                var h=row.querySelector('[data-gi-home]').value,a=row.querySelector('[data-gi-away]').value;
+                if(h===''||a===''||!/^\d{1,2}$/.test(h)||!/^\d{1,2}$/.test(a))throw Error('Enter both teams’ goals for every period, including zero.');
+                return {period:row.dataset.giScore,home:Number(h),away:Number(a)};
+              });
+              var result=await verifiedRequest({action:'submit',gid:g.id,tid:M.team,segments:segments,period_scores:scores});
+              MG.open=null;M.msg=result.result==='disputed'?'Verified result differs from the other team; staff will review.':'Verified EA result saved.';await ctx.reload();
+            }catch(e){msg.textContent=e.message;btn.disabled=false;}
+          };
+        }catch(e){preview.textContent=e.message;GI.method='manual';GI.segments=[];}finally{button.disabled=false;}
+      };
     }catch(e){out.textContent=e.message;}finally{button.disabled=false;}};
     form.querySelector('#gi-read').onclick=async function(){var btn=this,files=Array.from(form.querySelector('#gi-files').files),status=form.querySelector('#gi-ocr-status'),worker=null;if(!files.length){status.textContent='Choose at least one screenshot.';return;}if(files.length>8||files.some(function(f){return f.size>12000000;})){status.textContent='Choose up to eight images, each under 12 MB.';return;}btn.disabled=true;try{
       if(!window.Tesseract){if(!GI.ocr)GI.ocr=new Promise(function(resolve,reject){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=resolve;s.onerror=function(){GI.ocr=null;s.remove();reject(Error('Recognition library could not load.'));};document.head.appendChild(s);});await GI.ocr;}
@@ -592,7 +616,7 @@
           '<td><select data-pos aria-label="Position">' + POS.map(function (o) { return '<option' + (o === pos ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></td>' +
           ['g', 'a', 'pm', 'sog', 'hits', 'pim'].map(function (k) { return '<td>' + num(x.user_id, k, false) + '</td>'; }).join('') + '<td>' + num(x.user_id, 'sa', !isG) + '</td><td>' + num(x.user_id, 'ga', !isG) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
-      '<div id="gf-msg" aria-live="polite"></div><div class="ua-actions"><button class="ua-btn" type="button" data-gsave="' + g.id + '">' + (fin ? 'Save' : 'Submit result') + '</button><button class="ua-btn ghost" type="button" data-gclose>Cancel</button></div></div></div>';
+      '<div id="gf-msg" aria-live="polite"></div><div class="ua-actions"><button class="ua-btn" type="button" data-gsave="' + g.id + '">' + (fin ? 'Save' : 'Submit for staff review') + '</button><button class="ua-btn ghost" type="button" data-gclose>Cancel</button></div></div></div>';
   }
   function mgView(M) {
     var now = Date.now(), soon = now + 10 * 60000;
@@ -630,12 +654,13 @@
         tr.querySelectorAll('[data-k]').forEach(function (i) { var v = n(i.value); if (!Number.isInteger(v)||(i.getAttribute('data-k')!=='pm'&&v<0)) bad = 'Use valid whole numbers in the box score.'; row[i.getAttribute('data-k')] = i.disabled ? 0 : v; });
         players.push(row);
       });
+      if(GI.method==='ea'){msg.textContent='Use Submit verified result in the EA preview.';return;}
       if (bad) { msg.innerHTML = '<div class="ua-note bad">' + bad + '</div>'; return; }
       b.disabled = true; b.textContent = 'Saving...';
       var r = await sb.rpc('uhl_submit_game_report', { gid: gid, tid: M.team, hs: Number(hs), aws: Number(as), how: $('gf-dec').value, players: players, method: GI.method, segments: GI.segments });
       if (r.error) { b.disabled = false; b.textContent = 'Try again'; msg.innerHTML = '<div class="ua-note bad">' + esc(r.error.message) + '</div>'; return; }
       MG.open = null;
-      M.msg = { reported: 'Result in. The other team got a notification to add their box score.', confirmed: 'Saved. Both teams agree on the score.', updated: 'Result updated.', saved: 'Saved.', disputed: 'Your score doesn\'t match what they reported, so it went to staff as a dispute. Your box score was saved.' }[r.data] || 'Saved.';
+      M.msg = { pending_review: 'Submitted for staff review. No official statistics have been recorded yet.', reported: 'Result in. The other team got a notification to add their box score.', confirmed: 'Saved. Both teams agree on the score.', updated: 'Result updated.', saved: 'Saved.', disputed: 'Your score doesn\'t match what they reported, so it went to staff as a dispute. Your box score was saved.' }[r.data] || 'Saved.';
       await ctx.reload();
     }; });
     host.querySelectorAll('[data-gdsend]').forEach(function (b) { b.onclick = async function () {
