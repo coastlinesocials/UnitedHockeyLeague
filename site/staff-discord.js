@@ -218,9 +218,21 @@
 
   // ---------- announcements ----------
   function blankDraft() { return { template: '', channel: '', title: 'UHL Announcement', body: '', color: '#5BB4F0', author: 'United Hockey League', footer: 'United Hockey League', thumbnail: 'uhl', image: '', timestamp: true, fields: [], timing: 'now', due: '', repeat: '' }; }
+  function editableAnnouncement(j) {
+    var p = j.presentation || {};
+    return j.status === 'pending' && !j.welcome_key && !j.reminder_key && !('type' in p) && !('preview' in p);
+  }
+  function draftFromJob(j) {
+    var p = (j.presentation || {}).custom || {}, t = new Date(j.due_at);
+    var local = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0,16);
+    return Object.assign(blankDraft(), { editing: j.id, channel: j.channel_id, title: j.title, body: j.body,
+      color: p.color || '#5BB4F0', author: p.author || '', footer: p.footer || '', thumbnail: p.thumbnail || '',
+      image: p.image || '', timestamp: !!p.timestamp, fields: (p.fields || []).map(function(f){return {name:f.name,value:f.value,inline:!!f.inline};}),
+      timing: 'later', due: local, repeat: j.repeat_hours == null ? '' : String(j.repeat_hours) });
+  }
   function announce() {
     var d = V.draft || (V.draft = blankDraft()), testOnly = D.state && D.state.dry_run;
-    var tpl = D.templates.length ? '<div class="dbm-tpl"><select id="dbm-tplsel" aria-label="Saved templates"><option value="">Start from a saved template…</option>' + D.templates.map(function (t) { return '<option value="' + esc(t.template_key) + '"' + (d.template === t.template_key ? ' selected' : '') + '>' + esc(t.template_key) + '</option>'; }).join('') + '</select>' + (d.template ? '<button type="button" class="ua-btn ghost small" id="dbm-tpldel">Delete template</button>' : '') + '</div>' : '';
+    var tpl = !d.editing && D.templates.length ? '<div class="dbm-tpl"><select id="dbm-tplsel" aria-label="Saved templates"><option value="">Start from a saved template…</option>' + D.templates.map(function (t) { return '<option value="' + esc(t.template_key) + '"' + (d.template === t.template_key ? ' selected' : '') + '>' + esc(t.template_key) + '</option>'; }).join('') + '</select>' + (d.template ? '<button type="button" class="ua-btn ghost small" id="dbm-tpldel">Delete template</button>' : '') + '</div>' : '';
     var fields = d.fields.map(function (f, i) { return '<div class="dbm-fld"><input type="text" data-f="name" data-i="' + i + '" maxlength="256" placeholder="Heading" value="' + esc(f.name) + '"><textarea data-f="value" data-i="' + i + '" maxlength="1024" rows="2" placeholder="Text">' + esc(f.value) + '</textarea><div class="dbm-fldr"><label class="dbm-mini"><input type="checkbox" data-f="inline" data-i="' + i + '"' + (f.inline ? ' checked' : '') + '> Side by side</label><button type="button" class="dbm-lnk" data-rmf="' + i + '">Remove</button></div></div>'; }).join('');
     var thumbs = '<option value="">No thumbnail</option><option value="uhl"' + (d.thumbnail === 'uhl' ? ' selected' : '') + '>UHL logo</option>' + LOGOS.map(function (n) { return '<option value="' + n + '"' + (d.thumbnail === n ? ' selected' : '') + '>' + esc(title(n)) + '</option>'; }).join('');
     var form = '<form id="dbm-compose" class="dbm-compose" novalidate>' + tpl +
@@ -235,13 +247,13 @@
       field('Bottom line', '<input type="text" name="footer" maxlength="1024" value="' + esc(d.footer) + '">') +
       field('Big image link', '<input type="text" name="image" maxlength="1000" placeholder="https://…" value="' + esc(d.image) + '">', 'Must start with https://') +
       '<label class="dbm-mini" style="align-self:end"><input type="checkbox" name="timestamp"' + (d.timestamp ? ' checked' : '') + '> Show the time it was sent</label></div></details>' +
-      '<div class="ua-field"><span class="ua-lbl">When</span><div class="dbm-seg" role="radiogroup"><label><input type="radio" name="timing" value="now"' + (d.timing === 'now' ? ' checked' : '') + '><span>Send now</span></label><label><input type="radio" name="timing" value="later"' + (d.timing === 'later' ? ' checked' : '') + '><span>Schedule</span></label></div></div>' +
+      '<div class="ua-field"><span class="ua-lbl">When</span><div class="dbm-seg" role="radiogroup"><label><input type="radio" name="timing" value="now"' + (d.editing ? ' disabled' : '') + (d.timing === 'now' ? ' checked' : '') + '><span>Send now</span></label><label><input type="radio" name="timing" value="later"' + (d.timing === 'later' ? ' checked' : '') + '><span>Schedule</span></label></div></div>' +
       (d.timing === 'later' ? '<div class="dbm-g2">' + field('Date and time (your time)', '<input type="datetime-local" name="due" value="' + esc(d.due) + '">') + field('Repeat', '<select name="repeat"><option value="">Just once</option><option value="24"' + (d.repeat === '24' ? ' selected' : '') + '>Every day</option><option value="168"' + (d.repeat === '168' ? ' selected' : '') + '>Every week</option><optgroup label="Custom hourly interval">' + Array.from({length:167},function(_,i){return i+1;}).filter(function(n){return n!==24;}).map(function(n){return '<option value="'+n+'"'+(String(n)===d.repeat?' selected':'')+'>Every '+n+(n===1?' hour':' hours')+'</option>';}).join('') + '</optgroup></select>') + '</div>' : '') +
-      '<div class="ua-actions"><button type="submit" class="ua-btn"' + needs() + '>' + (d.timing === 'later' ? 'Schedule it' : 'Send it') + '</button><button type="button" class="ua-btn ghost" id="dbm-test"' + needs() + '>Test in #' + esc(chanName(TEST_CHANNEL).slice(1)) + '</button><button type="button" class="ua-btn ghost" id="dbm-savetpl">Save as template</button><button type="button" class="dbm-lnk" id="dbm-clear">Start over</button></div>' + (why() ? '<p class="ua-hint">' + esc(why()) + '</p>' : '') + '</form>';
+      '<div class="ua-actions"><button type="submit" class="ua-btn"' + needs() + '>' + (d.editing ? 'Save changes' : d.timing === 'later' ? 'Schedule it' : 'Send it') + '</button><button type="button" class="ua-btn ghost" id="dbm-test"' + needs() + '>Test in #' + esc(chanName(TEST_CHANNEL).slice(1)) + '</button><button type="button" class="ua-btn ghost" id="dbm-savetpl">Save as template</button><button type="button" class="dbm-lnk" id="dbm-clear">' + (d.editing ? 'Discard edits' : 'Start over') + '</button></div>' + (why() ? '<p class="ua-hint">' + esc(why()) + '</p>' : '') + '</form>';
     var mine = D.jobs.filter(function (j) { return !j.welcome_key && !j.reminder_key; });
     var pend = mine.filter(function (j) { return j.status === 'pending'; }), done = mine.filter(function (j) { return j.status !== 'pending'; }).slice(0, 10);
-    var row = function (j) { return '<div class="dbm-row"><span class="dbm-when">' + esc(when(j.status === 'pending' ? j.due_at : j.finished_at || j.due_at)) + '</span><span><strong>' + esc(j.title) + '</strong><small>' + esc(chanName(j.channel_id) + (j.repeat_hours ? ' · repeats every ' + (j.repeat_hours === 168 ? 'week' : j.repeat_hours === 24 ? 'day' : j.repeat_hours + ' hours') : '') + (j.result && j.status === 'failed' ? ' · ' + j.result : '')) + '</small></span>' + status(j.status) + (j.status === 'pending' ? '<button type="button" class="ua-btn ghost small" data-cancel="' + j.id + '">Cancel</button>' : '') + '</div>'; };
-    return '<div class="dbm-split"><section class="ua-card dbm-card"><div class="dbm-ch"><h2>New announcement</h2></div>' + form + '</section><aside class="dbm-prev"><span class="dbm-k">PREVIEW</span><div id="dbm-preview">' + embed(d) + '</div><p class="ua-hint">Close to what Discord shows. Discord has the final say on spacing.</p></aside></div>' +
+    var row = function (j) { return '<div class="dbm-row"><span class="dbm-when">' + esc(when(j.status === 'pending' ? j.due_at : j.finished_at || j.due_at)) + '</span><span><strong>' + esc(j.title) + '</strong><small>' + esc(chanName(j.channel_id) + (j.repeat_hours ? ' · repeats every ' + (j.repeat_hours === 168 ? 'week' : j.repeat_hours === 24 ? 'day' : j.repeat_hours + ' hours') : '') + (j.result && j.status === 'failed' ? ' · ' + j.result : '')) + '</small></span>' + status(j.status) + (editableAnnouncement(j) ? '<button type="button" class="ua-btn ghost small" data-edit-announcement="' + esc(String(j.id)) + '">Edit</button>' : '') + (j.status === 'pending' ? '<button type="button" class="ua-btn ghost small" data-cancel="' + j.id + '">Cancel</button>' : '') + '</div>'; };
+    return '<div class="dbm-split"><section class="ua-card dbm-card"><div class="dbm-ch"><h2>' + (d.editing ? 'Edit scheduled announcement' : 'New announcement') + '</h2></div>' + (d.editing ? '<p class="ua-hint">Saving updates the existing scheduled message and future repeats. Previously sent messages are unchanged.</p>' : '') + form + '</section><aside class="dbm-prev"><span class="dbm-k">PREVIEW</span><div id="dbm-preview">' + embed(d) + '</div><p class="ua-hint">Close to what Discord shows. Discord has the final say on spacing.</p></aside></div>' +
       card('Scheduled', pend.length ? '<div class="dbm-list">' + pend.map(row).join('') + '</div>' : '<p class="ua-sub">Nothing scheduled.</p>') +
       card('Recently sent', done.length ? '<div class="dbm-list">' + done.map(row).join('') + '</div>' : '<p class="ua-sub">Nothing sent yet.</p>', '', '<button type="button" class="ua-btn ghost small" data-tab="activity" data-filter="messages">Full history</button>');
   }
@@ -270,6 +282,17 @@
     var form = host.querySelector('#dbm-compose');
     if (!form) return;
     var prev = host.querySelector('#dbm-preview');
+    host.querySelectorAll('[data-edit-announcement]').forEach(function(b){
+      b.onclick = async function(){
+        var j = D.jobs.find(function(x){return String(x.id)===b.getAttribute('data-edit-announcement');});
+        if(!j || !editableAnnouncement(j))return;
+        readDraft(form);
+        if(V.draft.editing === j.id)return;
+        if((V.draft.editing || V.draft.body.trim()) && !await ask('Discard the current draft and edit this scheduled message?', 'Edit message'))return;
+        V.draft = draftFromJob(j); V.notice = null; paint();
+        var composer = host.querySelector('#dbm-compose'); if(composer)composer.scrollIntoView({block:'start',behavior:'smooth'});
+      };
+    });
     form.addEventListener('input', function (e) {
       if (e.target.name === 'colorPicker') form.elements.color.value = e.target.value.toUpperCase();
       if (e.target.name === 'color' && /^#[0-9a-f]{6}$/i.test(e.target.value)) form.elements.colorPicker.value = e.target.value.toLowerCase();
@@ -278,7 +301,7 @@
     form.addEventListener('change', function (e) { if (e.target.name === 'timing') { readDraft(form); paint(); } });
     var add = host.querySelector('#dbm-addf'); if (add) add.onclick = function () { readDraft(form); V.draft.fields.push({ name: '', value: '', inline: false }); paint(); };
     host.querySelectorAll('[data-rmf]').forEach(function (b) { b.onclick = function () { readDraft(form); V.draft.fields.splice(+b.getAttribute('data-rmf'), 1); paint(); }; });
-    host.querySelector('#dbm-clear').onclick = async function () { if (await ask('Clear this announcement and start over?', 'Clear it')) { V.draft = blankDraft(); paint(); } };
+    host.querySelector('#dbm-clear').onclick = async function () { if (await ask(V.draft.editing ? 'Discard unsaved edits? The scheduled message will stay unchanged.' : 'Clear this announcement and start over?', V.draft.editing ? 'Discard edits' : 'Clear it')) { V.draft = blankDraft(); paint(); } };
     var sel = host.querySelector('#dbm-tplsel');
     if (sel) sel.onchange = function () {
       var t = D.templates.filter(function (x) { return x.template_key === sel.value; })[0]; if (!t) return;
@@ -303,6 +326,13 @@
       if (!err && !due) err = 'Pick a date and time, or choose Send now.';
       if (!err && !test && d.timing === 'later' && due < new Date()) err = 'That time has already passed.';
       if (err) { V.notice = { ok: false, text: err }; paint(); return; }
+      if (d.editing && !test) {
+        if(d.timing !== 'later' || !due || !Number.isFinite(due.getTime())){V.notice={ok:false,text:'Choose a valid future schedule.'};paint();return;}
+        if(!await ask('Save changes to "' + d.title + '" for ' + when(due) + ' in ' + chanName(ch) + '?', 'Save changes'))return;
+        var updated = await act(form.querySelector('[type=submit]'), 'discord_edit_scheduled_message', {p_id:d.editing,p_channel:ch,p_title:d.title,p_body:d.body,p_due:due.toISOString(),p_repeat:d.repeat ? Number(d.repeat) : null,p_style:styleOf(d)}, 'Scheduled message updated.');
+        if(updated){V.draft=blankDraft();paint();}
+        return;
+      }
       if (!test && !await ask(d.timing === 'later' ? 'Schedule "' + d.title + '" for ' + when(due) + ' in ' + chanName(ch) + '?' : 'Post "' + d.title + '" in ' + chanName(ch) + ' now?', d.timing === 'later' ? 'Schedule' : 'Post it')) return;
       var r = await act(null, 'discord_queue_rich_message', { p_channel: ch, p_title: test ? '[TEST] ' + d.title.slice(0, 249) : d.title, p_body: d.body, p_due: due.toISOString(), p_repeat: test || d.timing !== 'later' || !d.repeat ? null : Number(d.repeat), p_style: styleOf(d) }, test ? 'Test sent to ' + chanName(TEST_CHANNEL) + '. It shows up within a minute.' : d.timing === 'later' ? 'Scheduled for ' + when(due) + '.' : 'Sent to the bot. It posts within a minute.');
       if (r && !test) { V.draft = blankDraft(); paint(); }
