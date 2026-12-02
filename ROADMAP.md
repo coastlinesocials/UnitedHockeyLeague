@@ -62,3 +62,7 @@ The initial website implementation includes draft event creation, independent re
 ## Future main UHL statistics pass: forfeits
 
 **Status:** Requested, deferred until statistics/game reporting pass. Winning management can submit a dedicated "Win via Forfeit" result. Record a 1–0 team result and standings outcome, explicitly mark as forfeit. Do not create player box scores, credit individual GP, goalie wins/shutouts, or any individual statistics or weekly game-limit appearances; no EA source record required. Existing result confirmation/review flow is proposed; verify final staff workflow. Include forfeit-specific checks in season and career aggregation to prevent any accidental player credits.
+
+### IR expiration automation
+
+Approved IR periods expire at noon Eastern on the calendar day following the last scheduled game of the final approved week. A scheduled database worker checks every minute, returns the original player to active status and any linked replacement to TC without waivers, and records an audit entry. The staff-only manual processor remains a fallback. The ending week's schedule must exist when submitting an IR request; the worker recalculates the expiration if scheduled games change, retaining the approved cutoff if the entire ending week is cancelled. A banned original player is not automatically activated. Supabase pg_cron deployment and functional tests pending.

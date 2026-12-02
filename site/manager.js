@@ -114,7 +114,7 @@
     var d=M.compliance||{};if(!d.enabled)return '';
     var active=M.roster.filter(function(r){return r.status==='active';}),camp=M.roster.filter(function(r){return r.status==='camp';});
     var weeks=(d.phase==='playoffs'?d.playoff_weeks:d.weeks)||[];weeks=weeks.filter(function(w){return Date.parse(w.starts_at)>Date.now();});
-    var h='<section class="ua-card"><h2>Injured reserve</h2><p class="ua-sub">Staff approval required before the first game of the requested week. An optional replacement is temporary and will return to TC without waivers. IR remains available after roster lock.</p>';
+    var h='<section class="ua-card"><h2>Injured reserve</h2><p class="ua-sub">Staff approval required before the first game of the requested week. An optional replacement is temporary and automatically returns to TC without waivers at noon ET the day after the last scheduled game of the approved period. IR remains available after roster lock.</p>';
     if(active.length&&weeks.length&&d.phase!=='complete'){
       h+='<form id="mg-ir" class="ua-appform"><label>Active player<select name="player" required>'+active.map(function(r){return '<option value="'+esc(r.user_id)+'">'+esc(window.UHLLive.displayName(r.profiles,r.user_id,false))+'</option>';}).join('')+'</select></label>';
       h+='<div class="ua-grid"><label>Week<select name="week">'+weeks.map(function(w){return '<option value="'+w.week+'">Week '+w.week+' · '+esc(when(w.starts_at))+'</option>';}).join('')+'</select></label><label>Duration<select name="duration"><option value="1">1 week</option><option value="2">2 weeks</option></select></label></div>';
