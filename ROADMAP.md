@@ -66,3 +66,12 @@ The initial website implementation includes draft event creation, independent re
 ### IR expiration automation
 
 Approved IR periods expire at noon Eastern on the calendar day following the last scheduled game of the final approved week. A scheduled database worker checks every minute, returns the original player to active status and any linked replacement to TC without waivers, and records an audit entry. The staff-only manual processor remains a fallback. The ending week's schedule must exist when submitting an IR request; the worker recalculates the expiration if scheduled games change, retaining the approved cutoff if the entire ending week is cancelled. A banned original player is not automatically activated. Supabase pg_cron deployment and functional tests pending.
+
+## Future phase: NHL and AHL affiliation
+
+**Status:** Requested; deferred. Do not implement or alter existing NHL, AHL or Pro League rules until the affiliation and movement rules have been agreed.
+
+- Link a specific NHL season to its corresponding AHL season; define affiliated team pairs and independently managed season settings, schedules, standings and playoffs.
+- Agree shared player identity, contracts and roster ownership, eligibility for NHL/AHL assignments, callups and send-downs, waivers, ECU appearances, IR replacements, cap accounting, transaction deadlines, and weekly game limits across both leagues. Define when movement is permanent or temporary and what happens when the leagues have different schedules or roster locks.
+- Design management permissions, approvals, notifications, transaction logs, historical stats attribution and season rollover for linked and unlinked seasons. Verify that existing main UHL and separate Pro League workflows continue to work.
+- No numerical limits or player movement policy are assumed; finalize these with league leadership before coding.
