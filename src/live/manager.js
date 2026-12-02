@@ -25,10 +25,10 @@
   async function loadBase() {
     var r = await sb.rpc('my_teams');
     M.mine = r.data || [];
-    var sid = null;
+    var sid = null, query=new URLSearchParams(location.search), requestedTeam=Number(query.get('team')), requestedSeason=query.get('season');
     if (M.mine.length) {
       var want = null; try { want = sessionStorage.getItem('uhl-mgr-team'); } catch (e) {}
-      var pick = M.mine.filter(function (t) { return String(t.team_id) === want; })[0] || M.mine[0];
+      var pick = M.mine.find(function(t){return t.team_id===requestedTeam&&(!requestedSeason||t.season_id===requestedSeason);})||M.mine.filter(function (t) { return String(t.team_id) === want; })[0] || M.mine[0];
       sid = pick.season_id; M.team = pick.team_id;
     }
     if (isStaff()) {
@@ -37,8 +37,8 @@
       var ws = null; try { ws = sessionStorage.getItem('uhl-mgr-season'); } catch (e) {}
       if (!sid || ws) sid = (M.seasons.filter(function (s) { return s.id === ws; })[0] || M.seasons.filter(function (s) { return s.id === sid; })[0] || M.seasons[0] || {}).id;
       var requested=new URLSearchParams(location.search).get('season');
-      if(requested&&M.seasons.some(function(s){return s.id===requested&&s.is_test;})){
-        sid=requested;try{sessionStorage.setItem('uhl-mgr-season',sid);history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+      if(requested&&M.seasons.some(function(s){return s.id===requested;})){
+        sid=requested;try{sessionStorage.setItem('uhl-mgr-season',sid);if(!query.get('game')&&!requestedTeam)history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
       }
     }
     if (!sid) return;
@@ -46,6 +46,7 @@
     M.season = s.data;
     var t = await sb.from('teams').select('id, name, abbr').eq('season_id', sid).order('name');
     M.teams = t.data || []; M.by = {}; M.teams.forEach(function (x) { M.by[x.id] = x; });
+    if(requestedTeam&&M.by[requestedTeam]&&(isStaff()||M.mine.some(function(t){return t.team_id===requestedTeam&&t.season_id===sid;}))){M.team=requestedTeam;try{sessionStorage.setItem('uhl-mgr-team',String(requestedTeam));}catch(e){}}
     if (!M.team || !M.by[M.team]) { var wt = null; try { wt = sessionStorage.getItem('uhl-mgr-team'); } catch (e) {} M.team = (M.by[wt] ? Number(wt) : (M.teams[0] || {}).id) || null; }
   }
   async function loadTab() {

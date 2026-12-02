@@ -373,7 +373,7 @@
     var pc = pairColors(a, h), ca = pc[0], ch = pc[1];
     var lg = LG(); if (lg) await lg.loadCareers(box.map(function (x) { return x.user_id; }).concat(lus.map(function (x) { return x.user_id; }), ps.map(function (x) { return x.user_id; })));
     var href = function (uid) { return lg ? lg.playerHref(uid) : 'profile.html#' + uid; };
-    var mine = false; if (U.user) { var ms = await sb.from('team_staff').select('team_id').eq('user_id', U.user.id).in('team_id', [H, A]); mine = (ms.data || []).length > 0; }
+    var mine = false, managingTeams=[]; if (U.user) { var ms = await sb.from('team_staff').select('team_id').eq('user_id', U.user.id).in('team_id', [H, A]); managingTeams=(ms.data||[]).map(function(x){return x.team_id;});mine=managingTeams.length>0; }
     var staff = isStaff();
     // records and standings
     var rows = table(all, tl), rank = {}, rec = {}; rows.forEach(function (x, i) { rank[x.t.id] = i + 1; rec[x.t.id] = x.w + '-' + x.l + '-' + x.otl; });
@@ -411,9 +411,14 @@
     var hero = '<section class="gc-hero2"><div class="gc-in"><div class="gc-top"><span>UHL · NHL · ' + esc((s.name || '').toUpperCase()) + (g.week ? ' · ' + (g.kind === 'playoff' ? 'ROUND ' : 'WEEK ') + g.week : '') + (gameNo ? ' · GAME ' + gameNo : '') + '</span><span>' + esc(dateLine) + '</span></div>' +
       '<div class="gc-row2">' + side(a, A, false) + '<div class="gc-mid2">' + mid + '</div>' + side(h, H, true) + '</div>' +
       '<div class="gc-acts">' + (!fin && !started && g.status === 'scheduled' ? '<a class="gc-b" href="' + ics(g, a, h) + '" download="uhl-game-' + g.id + '.ics">Add to calendar</a>' : '') + '<span class="gc-b ghost">' + seriesChip + '</span>' + (g.note && g.note !== 'Not needed' ? '<span class="gc-b ghost">' + esc(g.note) + '</span>' : '') + '</div></div></section>';
-    var mgmt = mine || staff ? '<div class="gc-mgmt"><span><b>MANAGEMENT</b>Only ' + esc(a.abbr || '') + ' and ' + esc(h.abbr || '') + ' management and league staff see this bar.</span><span>' +
-      (mine ? (!started ? '<a class="ua-btn ghost small" href="manager.html#lineups">Edit lineup</a>' : '') + (!fin ? (started ? '<a class="ua-btn small" href="manager.html#games">Report the result</a>' : '') : '<a class="ua-btn ghost small" href="manager.html#games">' + (g.disputed ? 'Dispute open' : 'Flag a dispute') + '</a><a class="ua-btn small" href="manager.html#games">Box score entry</a>') : '') +
-      (staff ? '<a class="ua-btn ghost small" href="admin.html">Staff: Game results</a>' : '') + '</span></div>' : '';
+    var reportAllowed=g.status!=='cancelled'&&g.status!=='postponed'&&!g.forfeit&&Date.now()>=Date.parse(g.starts_at)-600000&&windowOpen(g);
+    var mgHref=function(tid,tab){return 'manager.html?season='+encodeURIComponent(sid)+'&team='+encodeURIComponent(tid)+'&game='+encodeURIComponent(g.id)+'#'+tab;};
+    var reportTeams=staff?[A,H]:managingTeams;
+    var mgmt = mine || staff ? '<div class="gc-mgmt"><span><b>MANAGEMENT</b>'+(g.forfeit?'Forfeit recorded. No player statistics.':reportAllowed?'Submit the score and player box score for your team.':g.status==='cancelled'?'Cancelled game.':g.status==='postponed'?'Reporting opens after the game is rescheduled.':!windowOpen(g)?'Reporting is locked. Contact staff to make corrections.':'Reporting opens 10 minutes before the scheduled start.')+'</span><span>'+
+      (mine&&!started&&g.status==='scheduled'?'<a class="ua-btn ghost small" href="'+esc(mgHref(managingTeams[0],'lineups'))+'">Edit lineup</a>':'')+
+      (reportAllowed?reportTeams.map(function(tid){return '<a class="ua-btn small" href="'+esc(mgHref(tid,'games'))+'">'+(fin?'Enter / edit stats':'Report score & stats')+(staff?' · '+esc((tm[tid]||{}).abbr||''):'')+'</a>';}).join(''):'')+
+      (mine&&fin&&!g.disputed?'<a class="ua-btn ghost small" href="'+esc(mgHref(managingTeams[0],'games').replace('#games','&dispute=1#games'))+'">Flag a dispute</a>':'')+
+      (staff?'<a class="ua-btn ghost small" href="admin.html?tool=games">Staff: Game results</a>':'')+'</span></div>':'';
     // ----- pregame
     var body = '';
     {
@@ -493,6 +498,7 @@
     var tid = M.team;
     var r = await sb.from('games').select('*').eq('season_id', M.season.id).or('home_id.eq.' + tid + ',away_id.eq.' + tid).order('starts_at');
     MG.games = r.data || [];
+    var query=new URLSearchParams(location.search),target=Number(query.get('game'));if(target&&MG.games.some(function(g){return g.id===target;})){var chosen=MG.games.find(function(g){return g.id===target;});if(query.get('dispute')==='1'){MG.dis=target;MG.open=null;}else if(!chosen.forfeit&&chosen.status!=='cancelled'&&chosen.status!=='postponed'&&Date.now()>=Date.parse(chosen.starts_at)-600000&&windowOpen(chosen)){MG.open=target;MG.dis=null;}try{history.replaceState(null,'',location.pathname+'#games');}catch(e){}}
     var ids = MG.games.filter(function (g) { return g.status === 'final'; }).map(function (g) { return g.id; });
     MG.box = {};
     for (var i = 0; i < ids.length; i += 100) {
@@ -541,8 +547,9 @@
   function mgView(M) {
     var now = Date.now(), soon = now + 10 * 60000;
     var started = MG.games.filter(function (g) { return g.status !== 'cancelled' && new Date(g.starts_at).getTime() <= soon; });
-    var due = started.filter(function (g) { return g.status !== 'final' || (windowOpen(g) && !MG.box[g.id]); });
+    var due = started.filter(function (g) { return !g.forfeit&&g.status!=='postponed'&&(g.status !== 'final' || (windowOpen(g) && !MG.box[g.id])); });
     var recent = started.filter(function (g) { return g.status === 'final' && due.indexOf(g) < 0; }).slice(-12).reverse();
+    var selected=started.find(function(g){return g.id===MG.open||g.id===MG.dis;});if(selected&&due.indexOf(selected)<0&&recent.indexOf(selected)<0)recent.unshift(selected);
     var up = MG.games.filter(function (g) { return (g.status === 'scheduled' || g.status === 'postponed') && new Date(g.starts_at).getTime() > soon; }).slice(0, 9);
     if (!MG.games.length) return '<section class="ua-card"><h2>No games yet</h2><p class="ua-sub" style="margin:0">Your games show here once staff publish the schedule. You\'ll report scores and your box score here after each game.</p></section>';
     var row = function (g, btn) {
@@ -551,7 +558,7 @@
         (MG.dis === g.id ? '<div class="mg-gform"><div class="ua-field"><label for="gd-note">What\'s wrong? Staff get this as a ticket.</label><textarea id="gd-note" maxlength="1000" placeholder="e.g. Their goalie disconnected in the 2nd, or the box score is missing a goal"></textarea></div><div class="ua-actions"><button class="ua-btn" type="button" data-gdsend="' + g.id + '">Send to staff</button><button class="ua-btn ghost" type="button" data-gclose>Cancel</button></div></div>' : '');
     };
     return (due.length ? '<section class="ua-card"><h2>Report a result</h2><p class="ua-sub" style="margin-top:-8px">Scores and box scores can be fixed for 12 hours after the first report. After that they lock.</p>' + due.map(function (g) { return row(g, '<button class="ua-btn small" type="button" data-gopen="' + g.id + '">' + (g.status === 'final' ? 'Add box score' : 'Report') + '</button>'); }).join('') + '</section>' : '') +
-      '<section class="ua-card"><h2>Recent results</h2>' + (recent.length ? recent.map(function (g) { var open = windowOpen(g) && !g.disputed; return row(g, (open ? '<button class="ua-btn ghost small" type="button" data-gopen="' + g.id + '">Edit</button>' : '') + (!g.disputed ? '<button class="ua-btn ghost small" type="button" data-gdis="' + g.id + '">Dispute</button>' : '')); }).join('') : '<p class="ua-sub" style="margin:0">Nothing played yet.</p>') + '</section>' +
+      '<section class="ua-card"><h2>Recent results</h2>' + (recent.length ? recent.map(function (g) { var open = windowOpen(g) && !g.disputed && !g.forfeit; return row(g, (open ? '<button class="ua-btn ghost small" type="button" data-gopen="' + g.id + '">Edit</button>' : '') + (!g.disputed ? '<button class="ua-btn ghost small" type="button" data-gdis="' + g.id + '">Dispute</button>' : '')); }).join('') : '<p class="ua-sub" style="margin:0">Nothing played yet.</p>') + '</section>' +
       '<section class="ua-card"><div class="ua-status"><h2>Coming up</h2><a class="ua-link" style="margin-left:auto" href="schedule.html?team=' + M.team + '">Full schedule</a></div>' + (up.length ? up.map(function (g) { return row(g, ''); }).join('') : '<p class="ua-sub" style="margin:0">No more games scheduled.</p>') + '</section>';
   }
   function mgWire(host, M, ctx) {
