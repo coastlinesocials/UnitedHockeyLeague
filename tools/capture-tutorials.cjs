@@ -53,7 +53,7 @@ function mockSupabase(config) {
   ];
   const lineups=games.slice(0,2).flatMap(g=>profiles.slice(0,6).map((p,i)=>({game_id:g.id,team_id:11,user_id:p.id,pos:positions[i],profiles:p}))).filter(x=>x.game_id===501||x.user_id!==uid);
   const tables={
-    profiles,seasons:[season],teams,roster_spots:roster,games,game_lineups:lineups,
+    profiles,seasons:[season],teams,roster_spots:roster,games:config.slug==='weekly-availability'||config.slug==='lineup-scheduling'?games.slice(1):games,game_lineups:lineups,
     team_staff:config.manager?[{id:1,user_id:uid,team_id:11,role:'owner',profiles:profiles[0]}]:[],
     game_availability:[{game_id:502,user_id:uid,positions:['C','LW']},{game_id:503,user_id:uid,positions:['C']}],
     tickets:[{id:101,user_id:uid,subject:'Example account question',category:'account',status:'waiting',created_at:date(-24),updated_at:date(-2)}],
@@ -113,7 +113,7 @@ async function main(){
     for(const t of targets){
       const context=await browser.newContext({viewport:{width:1440,height:1050},deviceScaleFactor:1,colorScheme:'dark',locale:'en-US',timezoneId:'America/New_York',reducedMotion:'reduce',serviceWorkers:'block'});
       try{
-        await context.addInitScript(mockSupabase,{manager:!!t.manager,tab:t.tab||null});
+        await context.addInitScript(mockSupabase,{manager:!!t.manager,tab:t.tab||null,slug:t.slug});
         await context.route('**/*',async route=>{
           const url=new URL(route.request().url());
           if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('/@supabase/supabase-js@')){
