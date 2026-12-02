@@ -195,7 +195,7 @@
       var sp = rs.data && rs.data[0];
       if (sp && sp.teams) now = Object.assign({ status: 'signed' }, now || {}, { season_name: (now && now.season_name) || sp.seasons.name, team_name: sp.teams.name, roster_status: sp.status });
     }
-    var pc=pro?await proCareer(id):null;
+    var pc=null;if(pro){try{pc=await proCareer(id);}catch(e){host.innerHTML='<div class="acc-pad">'+leagueSelector(id,legacyId,true)+'<section class="ua-card"><h2>Pro League career unavailable</h2><p class="ua-sub">The league statistics could not be loaded. Please refresh later.</p></section></div>';return;}}
     var C=pro?pc.career:await liveCareer(id),CH=careerHtml(C);
     if(pro){now=null;rows=[];}
     var mine = U.user && U.user.id === id;
