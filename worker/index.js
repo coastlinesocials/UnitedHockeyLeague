@@ -55,6 +55,7 @@ async function ea(url) {
 
 
 const SB_URL='https://omgqsfevnsiuumpzkzty.supabase.co';
+const SB_PUBLISHABLE_KEY="sb_publishable_yLn_1A3aLrIQp5-6EUPCeQ_xJtWteKI";
 const EA_FIELDS={g:'skgoals',a:'skassists',pm:'skplusmin',sog:'skshots',hits:'skhits',pim:'skpim',sa:'glshots',ga:'glga',giveaways:'skgiveaways',takeaways:'sktakeaways',interceptions:'skinterceptions',blocked_shots:'skbs',shot_attempts:'skshotattempts',passes_completed:'skpasses',passes_attempted:'skpassattempts',faceoff_wins:'skfow',faceoff_losses:'skfol',toi_seconds:'toiseconds',penalties_drawn:'skpenaltiesdrawn',power_play_goals:'skppg',short_handed_goals:'skshg',game_winning_goals:'skgwg',saves:'glsaves',breakaway_saves:'glbrksaves',saucer_passes:'sksaucerpasses',deflections:'skdeflections',penalty_kill_clears:'skpkclearzone',breakaway_shots_against:'glbrkshots',penalty_shot_saves:'glpensaves',penalty_shots_against:'glpenshots',goalie_poke_checks:'glpokechecks',goalie_pk_clears:'glpkclearzone'};
 const BASIC=['g','a','pm','sog','hits','pim','sa','ga'];
 const PERIODS=['P1','P2','P3','OT1','OT2','OT3','OT4'];
@@ -64,7 +65,10 @@ function position(v){const p=String(v||'').toUpperCase().replace(/[\s_-]/g,'');r
 function required(ok,msg){if(!ok)throw Error(msg);}
 async function rpc(env,name,body){
  const key=env.SUPABASE_SERVICE_ROLE_KEY;
- const res=await fetch(SB_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(body)});
+ const headers={apikey:key,'content-type':'application/json'};
+ // Opaque Supabase secret keys go in apikey, not the JWT Authorization header.
+ if(!key.startsWith('sb_secret_'))headers.authorization='Bearer '+key;
+ const res=await fetch(SB_URL+'/rest/v1/rpc/'+name,{method:'POST',headers,body:JSON.stringify(body)});
  const x=await res.json();if(!res.ok)throw Error(x.message||'Database rejected request');return x;
 }
 async function verifiedEA(request,env){
@@ -72,7 +76,7 @@ async function verifiedEA(request,env){
  try{
   const auth=request.headers.get('authorization')||'';
   if(!/^Bearer \S+$/.test(auth))return json({error:'Sign in first'},401);
-  const who=await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,authorization:auth}});
+  const who=await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_PUBLISHABLE_KEY,authorization:auth}});
   if(!who.ok)return json({error:'Sign in again'},401);
   const actor=(await who.json()).id;
   const body=await request.json(),gid=int(body.gid),tid=int(body.tid);
