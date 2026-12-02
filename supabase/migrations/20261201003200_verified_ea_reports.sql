@@ -37,6 +37,131 @@ begin
 end $$;
 
 alter table public.game_players add column ea_stats jsonb;
+-- Managers can propose club details; a lead must independently verify the club ID.
+alter table public.teams add column ea_verified_club_id text;
+create unique index uhl_one_verified_club_per_season on public.teams(season_id,ea_verified_club_id) where ea_verified_club_id is not null;
+create or replace function public.set_team_ea(tid bigint,cname text,cid text) returns void language plpgsql security definer set search_path='' as $
+begin
+ if not (public.is_lead() or exists(select 1 from public.team_staff where team_id=tid and user_id=auth.uid() and role in ('owner','gm'))) then raise exception 'Only the owner or GM can change this';end if;
+ cid:=nullif(trim(cid),'');
+ if cid is not null and cid !~ '^[0-9]{1,30}
+alter table public.uhl_game_report_sources add column period_scores jsonb, add column verified_at timestamptz;
+create table public.uhl_ea_report_audit(
+ id bigint generated always as identity primary key,
+ game_id bigint not null references public.games(id) on delete cascade,
+ team_id bigint not null references public.teams(id),
+ submitted_by uuid not null, fetched_at timestamptz not null default now(),
+ segments jsonb not null, raw_records jsonb not null, period_scores jsonb not null
+);
+create table public.uhl_report_review(
+ id bigint generated always as identity primary key,
+ game_id bigint not null references public.games(id) on delete cascade,
+ team_id bigint not null references public.teams(id),
+ submitted_by uuid not null, submitted_at timestamptz not null default now(),
+ method text not null check(method in ('manual','screenshot')),
+ hs int not null, aws int not null, how text not null, players jsonb not null,
+ status text not null default 'pending' check(status in ('pending','approved','rejected','superseded')),
+ reviewed_by uuid, reviewed_at timestamptz
+);
+alter table public.uhl_ea_report_audit enable row level security;
+alter table public.uhl_report_review enable row level security;
+revoke all on public.uhl_ea_report_audit,public.uhl_report_review from public,anon,authenticated;
+grant select on public.uhl_report_review to authenticated;
+create policy "Staff and own management can view report review" on public.uhl_report_review for select to authenticated using(public.is_support() or public.is_team_mgmt(team_id));
+-- Set caller identity only from a verified Worker service-role call, never browser input.
+create function public.uhl_ea_report_context(gid bigint,tid bigint,actor uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare g public.games; out jsonb;
+begin
+ perform set_config('request.jwt.claim.sub',actor::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+ select * into g from public.games where id=gid;
+ if actor is null or g.id is null or tid is null or tid not in(g.home_id,g.away_id) or not (public.is_support() or public.is_team_mgmt(tid)) then raise exception 'Not authorized';end if;
+ if g.forfeit or g.status in ('cancelled','postponed') or now()<g.starts_at-interval '10 minutes' or not public.game_window_open(g) then raise exception 'Game reporting unavailable';end if;
+ select jsonb_build_object('game',to_jsonb(g),'home_club',case when h.ea_verified_club_id=h.ea_club_id then h.ea_verified_club_id end,'away_club',case when a.ea_verified_club_id=a.ea_club_id then a.ea_verified_club_id end,'roster',coalesce((select jsonb_agg(jsonb_build_object('user_id',p.id,'gamertag',p.gamertag,'ea_id',p.ea_id,'xbox_gt',p.xbox_gt,'psn_id',p.psn_id)) from public.roster_spots s join public.profiles p on p.id=s.user_id where s.team_id=tid and s.status in ('active','camp')),'[]'::jsonb)) into out from public.teams h,public.teams a where h.id=g.home_id and a.id=g.away_id;
+ return out;
+end $$;
+create function public.uhl_commit_verified_ea(gid bigint,tid bigint,actor uuid,hs int,aws int,how text,players jsonb,segments jsonb,period_scores jsonb,raw_records jsonb) returns text
+language plpgsql security definer set search_path='' as $$
+declare result text;p jsonb;ctx jsonb;g public.games;other_report public.uhl_game_report_sources;
+begin
+ ctx:=public.uhl_ea_report_context(gid,tid,actor);
+ select * into g from public.games where id=gid for update;
+ if ctx->>'home_club' is null or ctx->>'away_club' is null then raise exception 'Staff must verify both EA club IDs';end if;
+ if exists(select 1 from jsonb_array_elements(raw_records) x where not (x->'clubs' ? (ctx->>'home_club')) or not (x->'clubs' ? (ctx->>'away_club'))) then raise exception 'EA club verification changed; reload records';end if;
+ select * into other_report from public.uhl_game_report_sources where game_id=gid and team_id<>tid and verified_at is not null;
+ if other_report.game_id is not null and (other_report.period_scores is distinct from uhl_commit_verified_ea.period_scores or (select array_agg(x->>'match_id' order by x->>'match_id') from jsonb_array_elements(other_report.segments)x) is distinct from (select array_agg(x->>'match_id' order by x->>'match_id') from jsonb_array_elements(segments)x)) then raise exception 'Other team submitted different EA records or period scores. Open a dispute ticket for staff review.';end if;
+ -- Re-establish identity within this transaction for the existing game writer.
+ perform set_config('request.jwt.claim.sub',actor::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+ if jsonb_typeof(raw_records) is distinct from 'array' or jsonb_array_length(raw_records)<>jsonb_array_length(segments) or octet_length(raw_records::text)>2000000 then raise exception 'Invalid source records';end if;
+ result:=public.uhl_submit_report_internal(gid,tid,hs,aws,how,players,'ea',segments);
+ for p in select value from jsonb_array_elements(players) loop
+ update public.game_players set ea_stats=p->'ea_stats' where game_id=gid and team_id=tid and user_id=(p->>'user_id')::uuid;
+ end loop;
+ update public.uhl_game_report_sources set verified_at=now(),period_scores=uhl_commit_verified_ea.period_scores where game_id=gid and team_id=tid;
+ insert into public.uhl_ea_report_audit(game_id,team_id,submitted_by,segments,raw_records,period_scores) values(gid,tid,actor,segments,raw_records,period_scores);
+ update public.uhl_report_review set status='superseded',reviewed_at=now() where game_id=gid and team_id=tid and status='pending';
+ return result;
+end $$;
+revoke execute on function public.uhl_ea_report_context(bigint,bigint,uuid),public.uhl_commit_verified_ea(bigint,bigint,uuid,int,int,text,jsonb,jsonb,jsonb,jsonb) from public,anon,authenticated;
+grant execute on function public.uhl_ea_report_context(bigint,bigint,uuid),public.uhl_commit_verified_ea(bigint,bigint,uuid,int,int,text,jsonb,jsonb,jsonb,jsonb) to service_role;
+-- Existing staff score entry remains available. Direct manager bypass is denied.
+create function public.report_game(gid bigint,tid bigint,hs int,aws int,how text,players jsonb default null,finalize boolean default false) returns text
+language plpgsql security definer set search_path='' as $$
+begin
+ if not public.is_support() then raise exception 'Use verified EA reporting or submit a fallback for staff review';end if;
+ return public.uhl_report_game_internal(gid,tid,hs,aws,how,players,finalize);
+end $$;
+revoke execute on function public.report_game(bigint,bigint,int,int,text,jsonb,boolean) from public,anon,authenticated;
+grant execute on function public.report_game(bigint,bigint,int,int,text,jsonb,boolean) to authenticated;
+-- Browser may only queue manual/OCR fallback. Nothing enters official statistics until reviewed.
+create function public.uhl_submit_game_report(gid bigint,tid bigint,hs int,aws int,how text,players jsonb,method text,segments jsonb default '[]') returns text
+language plpgsql security definer set search_path='' as $$
+declare g public.games;
+begin
+ if method is null or method not in ('manual','screenshot') then raise exception 'EA reports must be verified by the server';end if;
+ select * into g from public.games where id=gid for update;
+ if g.id is null or tid is null or tid not in(g.home_id,g.away_id) or not (public.is_support() or public.is_team_mgmt(tid)) then raise exception 'Not authorized';end if;
+ if g.forfeit or g.status in ('cancelled','postponed') or now()<g.starts_at-interval '10 minutes' or not public.game_window_open(g) then raise exception 'Game reporting unavailable';end if;
+ if hs is null or aws is null or hs not between 0 and 99 or aws not between 0 and 99 or hs=aws or how is null or how not in ('reg','ot','so') or (how<>'reg' and abs(hs-aws)<>1) then raise exception 'Invalid score';end if;
+ if jsonb_typeof(players) is distinct from 'array' or jsonb_array_length(players) not between 1 and 30 or octet_length(players::text)>30000 then raise exception 'Invalid player rows';end if;
+ if exists(select 1 from public.uhl_game_report_sources s where s.game_id=gid and s.team_id=tid and s.verified_at is not null) then raise exception 'Verified EA statistics cannot be replaced by fallback. Open a dispute ticket.';end if;
+ update public.uhl_report_review set status='superseded',reviewed_at=now() where game_id=gid and team_id=tid and status='pending';
+ insert into public.uhl_report_review(game_id,team_id,submitted_by,method,hs,aws,how,players) values(gid,tid,auth.uid(),method,hs,aws,how,players);
+ return 'pending_review';
+end $$;
+revoke execute on function public.uhl_submit_game_report(bigint,bigint,int,int,text,jsonb,text,jsonb) from public,anon,authenticated;
+grant execute on function public.uhl_submit_game_report(bigint,bigint,int,int,text,jsonb,text,jsonb) to authenticated;
+create function public.uhl_review_fallback_report(rid bigint,approve boolean) returns text
+language plpgsql security definer set search_path='' as $$
+declare r public.uhl_report_review;g public.games;result text;
+begin
+ if not public.is_support() then raise exception 'Only staff may review';end if;
+ select * into r from public.uhl_report_review where id=rid;
+ if r.id is null then raise exception 'Report not found';end if;
+ select * into g from public.games where id=r.game_id for update;
+ select * into r from public.uhl_report_review where id=rid for update;
+ if r.status<>'pending' then raise exception 'Report already reviewed';end if;
+ if approve is null then raise exception 'Choose approval or rejection';end if;
+ if approve then
+ if g.forfeit or g.status in ('cancelled','postponed') or g.locked then raise exception 'Game is locked or unavailable; staff must resolve it first';end if;
+ if exists(select 1 from public.uhl_game_report_sources s where s.game_id=r.game_id and s.team_id=r.team_id and s.verified_at is not null) then raise exception 'Verified EA statistics cannot be replaced';end if;
+ result:=public.uhl_report_game_internal(r.game_id,r.team_id,r.hs,r.aws,r.how,r.players,false);
+ insert into public.uhl_game_report_sources(game_id,team_id,method,segments,submitted_by) values(r.game_id,r.team_id,r.method,'[]'::jsonb,r.submitted_by) on conflict(game_id,team_id) do update set method=excluded.method,segments=excluded.segments,submitted_by=excluded.submitted_by,submitted_at=now(),verified_at=null,period_scores=null;
+ end if;
+ update public.uhl_report_review set status=case when approve then 'approved' else 'rejected' end,reviewed_by=auth.uid(),reviewed_at=now() where id=rid;
+ return case when approve then result else 'rejected' end;
+end $$;
+revoke execute on function public.uhl_review_fallback_report(bigint,boolean) from public,anon,authenticated;
+grant execute on function public.uhl_review_fallback_report(bigint,boolean) to authenticated;
+ then raise exception 'Enter a numeric EA club ID';end if;
+ if public.is_lead() then
+ update public.teams set ea_club_name=nullif(trim(cname),''),ea_club_id=cid,ea_verified_club_id=cid where id=tid;
+ else
+ update public.teams set ea_club_name=nullif(trim(cname),''),ea_club_id=cid where id=tid;
+ end if;
+end $;
 alter table public.uhl_game_report_sources add column period_scores jsonb, add column verified_at timestamptz;
 create table public.uhl_ea_report_audit(
  id bigint generated always as identity primary key,
@@ -142,3 +267,12 @@ begin
 end $$;
 revoke execute on function public.uhl_review_fallback_report(bigint,boolean) from public,anon,authenticated;
 grant execute on function public.uhl_review_fallback_report(bigint,boolean) to authenticated;
+
+-- Public results expose only derived period scores and source, not raw EA records or submitter IDs.
+create function public.uhl_public_report_summary(gid bigint) returns jsonb language sql stable security definer set search_path='' as $$
+ select coalesce(jsonb_agg(jsonb_build_object('team_id',r.team_id,'method',r.method,'verified',r.verified_at is not null,'period_scores',r.period_scores)),'[]'::jsonb)
+ from public.uhl_game_report_sources r join public.games g on g.id=r.game_id
+ where r.game_id=gid and public.schedule_visible(g.season_id)
+$$;
+revoke execute on function public.uhl_public_report_summary(bigint) from public,anon,authenticated;
+grant execute on function public.uhl_public_report_summary(bigint) to anon,authenticated;
