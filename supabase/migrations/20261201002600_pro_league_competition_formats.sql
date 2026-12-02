@@ -58,11 +58,50 @@ create function public.plg_match_records(p_event bigint) returns table(team_id b
  select s.team_id,s.matchup_no,s.opponent,count(*) filter(where not s.voided and s.finalized_at is not null and f>a)::int gw,count(*) filter(where not s.voided and s.finalized_at is not null and f<a)::int gl,coalesce(sum(f) filter(where not s.voided and s.finalized_at is not null),0) gf,coalesce(sum(a) filter(where not s.voided and s.finalized_at is not null),0) ga,count(*) filter(where not s.voided and s.finalized_at is not null and f<a and overtime)::int otl,bool_and(s.voided or s.finalized_at is not null) finished from sides s group by 1,2,3)
  select a.team_id,a.matchup_no,a.opponent,(a.finished and a.gw>a.gl)::int,(a.finished and a.gw<a.gl)::int,(a.finished and a.gw=a.gl)::int,a.gw,a.gl,a.gf,a.ga,a.otl,a.finished from agg a
 $$;
-create function public.plg_rank(p_event bigint) returns table(team_id bigint,sw bigint,sl bigint,sd bigint,gw bigint,gl bigint,otl bigint,gf bigint,ga bigint,pts bigint,strength bigint,pair_score bigint) language sql stable security definer set search_path='' as $$
- with cfg as(select competition c from public.plg_events where id=p_event), r as(select * from public.plg_match_records(p_event) where finished), byes as(select b.team_id,count(*) n from public.plg_byes b where event_id=p_event and exists(select 1 from public.plg_games g where g.event_id=b.event_id and g.batch_no=b.batch_no and g.visible) and not exists(select 1 from public.plg_games g where g.event_id=b.event_id and g.batch_no=b.batch_no and (not g.visible or (not g.voided and g.finalized_at is null))) group by 1), sums as (
- select t.id,coalesce(sum(r.won),0)+coalesce(b.n,0) sw,coalesce(sum(r.lost),0) sl,coalesce(sum(r.drawn),0) sd,coalesce(sum(r.gw),0) gw,coalesce(sum(r.gl),0) gl,coalesce(sum(r.otl),0) otl,coalesce(sum(r.gf),0) gf,coalesce(sum(r.ga),0) ga,coalesce(b.n,0) bye from public.plg_teams t left join r on r.team_id=t.id left join byes b on b.team_id=t.id where t.event_id=p_event and t.status='confirmed' group by t.id,b.n), points as (
- select s.*,case when c->>'points_basis'='series' then sw*(c->>'win_points')::int+sl*(c->>'loss_points')::int+sd*(c->>'draw_points')::int else gw*(c->>'win_points')::int+otl*(c->>'ot_loss_points')::int+(gl-otl)*(c->>'loss_points')::int+bye*(c->>'win_points')::int end pts,c from sums cross join cfg)
- select p.id,p.sw,p.sl,p.sd,p.gw,p.gl,p.otl,p.gf::bigint,p.ga::bigint,p.pts,coalesce((select sum(q.pts) from r join points q on q.id=r.opponent where r.team_id=p.id),0)::bigint,case p.c->>'pair_basis' when 'series' then p.sw*2+p.sd when 'game' then p.gw else p.pts end from points p
+create function public.plg_rank(p_event bigint)
+returns table(team_id bigint,sw bigint,sl bigint,sd bigint,gw bigint,gl bigint,otl bigint,gf bigint,ga bigint,pts bigint,strength bigint,pair_score bigint)
+language sql stable security definer set search_path='' as $$
+ with cfg as (
+   select e.competition as c from public.plg_events e where e.id=p_event
+ ), records as (
+   select mr.* from public.plg_match_records(p_event) mr where mr.finished
+ ), byes as (
+   select b.team_id,count(*) as n
+   from public.plg_byes b
+   where b.event_id=p_event
+     and exists(select 1 from public.plg_games g where g.event_id=b.event_id and g.batch_no=b.batch_no and g.visible)
+     and not exists(select 1 from public.plg_games g where g.event_id=b.event_id and g.batch_no=b.batch_no and (not g.visible or (not g.voided and g.finalized_at is null)))
+   group by b.team_id
+ ), sums as (
+   select t.id,
+     coalesce(sum(r.won),0)+coalesce(b.n,0) as sw,
+     coalesce(sum(r.lost),0) as sl,
+     coalesce(sum(r.drawn),0) as sd,
+     coalesce(sum(r.gw),0) as gw,
+     coalesce(sum(r.gl),0) as gl,
+     coalesce(sum(r.otl),0) as otl,
+     coalesce(sum(r.gf),0)::bigint as gf,
+     coalesce(sum(r.ga),0)::bigint as ga,
+     coalesce(b.n,0) as bye
+   from public.plg_teams t
+   left join records r on r.team_id=t.id
+   left join byes b on b.team_id=t.id
+   where t.event_id=p_event and t.status='confirmed'
+   group by t.id,b.n
+ ), points as (
+   select s.*,cfg.c,
+     case when cfg.c->>'points_basis'='series' then
+       s.sw*(cfg.c->>'win_points')::int+s.sl*(cfg.c->>'loss_points')::int+s.sd*(cfg.c->>'draw_points')::int
+     else
+       s.gw*(cfg.c->>'win_points')::int+s.otl*(cfg.c->>'ot_loss_points')::int
+       +(s.gl-s.otl)*(cfg.c->>'loss_points')::int+s.bye*(cfg.c->>'win_points')::int
+     end::bigint as pts
+   from sums s cross join cfg
+ )
+ select p.id,p.sw,p.sl,p.sd,p.gw,p.gl,p.otl,p.gf,p.ga,p.pts,
+   coalesce((select sum(q.pts) from records r join points q on q.id=r.opponent where r.team_id=p.id),0)::bigint,
+   (case p.c->>'pair_basis' when 'series' then p.sw*2+p.sd when 'game' then p.gw else p.pts end)::bigint
+ from points p
 $$;
 create function public.plg_set_seed(p_event bigint,p_team bigint,p_group int,p_seed int) returns void language plpgsql security definer set search_path='' as $$
 declare e public.plg_events;
