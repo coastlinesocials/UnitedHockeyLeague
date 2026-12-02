@@ -1,0 +1,636 @@
+[
+  {
+    "slug": "profile-overview",
+    "title": "Profile Overview",
+    "category": "players",
+    "url": "/account.html",
+    "tab": "profile",
+    "expect": "#ua-dform",
+    "steps": [
+      {
+        "title": "Open My Account and Profile",
+        "body": "Log in with Discord and choose My account from the account menu. Select Profile to manage your player details.",
+        "selector": ".acc-hero",
+        "note": "",
+        "image_url": "tutorials/profile-overview-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Review your player details",
+        "body": "Use your exact EA gamertag, platform, shooting hand, preferred number, time zone and country. Your gamertag locks once saved; contact staff to change it.",
+        "selector": "#ua-dform",
+        "note": "",
+        "image_url": "tutorials/profile-overview-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Save your player information",
+        "body": "Review the information and select Save changes. Changes to your player details are separate from linked account changes.",
+        "selector": "#ua-dform button[type=submit]",
+        "note": "",
+        "image_url": "tutorials/profile-overview-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Connect your gaming and social accounts",
+        "body": "Under Linked accounts, enter your EA ID and relevant Xbox, PlayStation or social handles. Select Save linked accounts.",
+        "selector": "#ua-lform",
+        "note": "",
+        "image_url": "tutorials/profile-overview-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Find your career and historical records",
+        "body": "Use View my UHL career if your history is linked. Otherwise, choose Played before? Link your history and follow the claim process.",
+        "selector": ".acc-career",
+        "note": "",
+        "image_url": "tutorials/profile-overview-5.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "getting-started",
+    "title": "Season Registration",
+    "category": "players",
+    "url": "/account.html",
+    "tab": "signup",
+    "expect": "#ua-form",
+    "steps": [
+      {
+        "title": "Open the season signup tab",
+        "body": "Log in with Discord and open My account. Select the current season signup tab.",
+        "selector": "[data-atab=signup]",
+        "note": "",
+        "image_url": "tutorials/getting-started-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Choose your positions",
+        "body": "Select one main position and any other positions you can play. Check your platform and exact EA gamertag before continuing.",
+        "selector": "#ua-form .ua-chips",
+        "note": "",
+        "image_url": "tutorials/getting-started-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Choose your regular game nights",
+        "body": "Mark the Wednesday, Thursday and Friday nights you can normally make. Individual game availability is submitted later in Lineups.",
+        "selector": "#ua-nl",
+        "note": "",
+        "image_url": "tutorials/getting-started-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Add notes and submit",
+        "body": "Indicate management interest if applicable, add any useful notes, and select Sign up. Return here to review your status or edit permitted fields until registration closes.",
+        "selector": "#ua-save",
+        "note": "",
+        "image_url": "tutorials/getting-started-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "support-tickets",
+    "title": "Submitting a Ticket",
+    "category": "support",
+    "url": "/support.html",
+    "expect": "#ua-tform",
+    "steps": [
+      {
+        "title": "Choose a ticket category",
+        "body": "Open Help and tickets. Select the category that best matches your issue so staff can route it correctly.",
+        "selector": ".tk-cats",
+        "note": "",
+        "image_url": "tutorials/support-tickets-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Enter the subject and details",
+        "body": "Give a clear subject. Explain what happened, when, and what you need staff to do. Paste links to any relevant evidence; do not include passwords or unnecessary personal details.",
+        "selector": "#ua-tbody",
+        "note": "",
+        "image_url": "tutorials/support-tickets-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Send the ticket",
+        "body": "Review any available reference fields and select Send ticket. This opens a private conversation with staff.",
+        "selector": ".tk-send",
+        "note": "",
+        "image_url": "tutorials/support-tickets-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Check responses",
+        "body": "Return to My tickets and open the ticket to read replies and follow up. Do not create duplicate tickets for the same issue.",
+        "selector": ".tk-head",
+        "note": "",
+        "image_url": "tutorials/support-tickets-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "weekly-availability",
+    "title": "Submitting Availability",
+    "category": "players",
+    "url": "/lineups.html",
+    "expect": "[data-lav]",
+    "steps": [
+      {
+        "title": "Open Lineups",
+        "body": "Select Lineups in the website navigation. Your upcoming games appear once you are rostered and a schedule is published.",
+        "selector": "#uhl-app .lu-head",
+        "note": "",
+        "image_url": "tutorials/weekly-availability-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Choose the positions you can play",
+        "body": "For each game, click the position buttons for every position you are available to play. MAIN and ALSO reflect your registered positions; your GM selects the final lineup.",
+        "selector": ".lu-chips",
+        "note": "",
+        "image_url": "tutorials/weekly-availability-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Mark yourself unavailable if needed",
+        "body": "Click Can't make it? if you cannot play that game. If your plans change, select your available positions again.",
+        "selector": "[data-lout]",
+        "note": "",
+        "image_url": "tutorials/weekly-availability-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Review your status",
+        "body": "Check the message under the position buttons and the lineup shown for your team. A confirmed lineup indicates the position assigned to you.",
+        "selector": ".lu-state",
+        "note": "",
+        "image_url": "tutorials/weekly-availability-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "manager-hub",
+    "title": "Management Hub Overview & Transactions",
+    "category": "management",
+    "url": "/manager.html#roster",
+    "manager": true,
+    "expect": ".mg-table",
+    "steps": [
+      {
+        "title": "Open Manager Hub",
+        "body": "Log in with Discord using your assigned Owner, GM or AGM account and choose Manager hub. The header identifies your team, season and role.",
+        "selector": ".mg-head",
+        "note": "",
+        "image_url": "tutorials/manager-hub-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Understand the tabs",
+        "body": "Use Roster to manage players, Games for results, Lineups for scheduling, Draft for selections, Bidding for free agents, Waivers for claims, Trades for offers and Management for roles and EA club settings.",
+        "selector": ".mg-tabs",
+        "note": "",
+        "image_url": "tutorials/manager-hub-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Check compliance before transactions",
+        "body": "Review active roster counts, cap hit, cap space, bidding commitments and deadline information before making a roster change.",
+        "selector": ".rc-stats",
+        "note": "",
+        "image_url": "tutorials/manager-hub-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Open the detailed management guides",
+        "body": "Use the related guides for roster, games, lineups, draft, bidding, waivers, trades, management and IR. The controls and deadlines differ by tool.",
+        "selector": ".mg-table",
+        "note": "",
+        "image_url": "tutorials/manager-hub-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "roster-compliance",
+    "title": "Roster and Salary Cap",
+    "category": "management",
+    "url": "/manager.html#roster",
+    "manager": true,
+    "expect": ".mg-table",
+    "steps": [
+      {
+        "title": "Review roster compliance",
+        "body": "Check active players against the minimum and maximum, cap hit and cap space. Resolve any action required warning before game time.",
+        "selector": ".rc-stats",
+        "note": "",
+        "image_url": "tutorials/roster-compliance-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Review transaction deadlines",
+        "body": "Read trade processing and cutoff, waiver deadlines, roster lock and remaining bidding capacity displayed in the compliance panel.",
+        "selector": ".rc-stats",
+        "note": "",
+        "image_url": "tutorials/roster-compliance-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Review players and contracts",
+        "body": "The Roster table identifies each player, position, roster status and contract. Active, camp, IR and waiver statuses have different restrictions.",
+        "selector": ".mg-table",
+        "note": "",
+        "image_url": "tutorials/roster-compliance-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Request a roster change",
+        "body": "Select Request next to the relevant player. Depending on their status, request activation, training camp, release or another change. A request is not completed until staff process it.",
+        "selector": "[data-rkind]",
+        "note": "",
+        "image_url": "tutorials/roster-compliance-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Track existing requests",
+        "body": "Use Your requests to monitor pending and completed requests. If a pending request needs to be withdrawn, use Cancel beside that player.",
+        "selector": ".mg-table",
+        "note": "",
+        "image_url": "tutorials/roster-compliance-5.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "lineup-scheduling",
+    "title": "Scheduling Lineups",
+    "category": "management",
+    "url": "/manager.html#lineups",
+    "manager": true,
+    "expect": "[data-lset='502']",
+    "steps": [
+      {
+        "title": "Review weekly player tally",
+        "body": "Select the week and review played, scheduled, total and maximum appearances. Resolve below minimum and over maximum warnings as applicable.",
+        "selector": "#ml-week",
+        "note": "",
+        "image_url": "tutorials/lineup-scheduling-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Review the game and availability",
+        "body": "The game card shows IN, OUT and NO ANSWER. Review players' responses before setting the lineup.",
+        "selector": "[data-lset='502']",
+        "note": "",
+        "image_url": "tutorials/lineup-scheduling-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Select the six positions",
+        "body": "Choose eligible players for C, LW, RW, LD, RD and G. The dropdown explains availability; an unavailable selection requires confirmation.",
+        "selector": "[data-lset='502']",
+        "note": "",
+        "image_url": "tutorials/lineup-scheduling-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Save the lineup",
+        "body": "Select Save lineup. Your team can see the saved lineup immediately; other teams see it 24 hours before puck drop. Lineups lock at puck drop.",
+        "selector": "[data-lsave='502']",
+        "note": "",
+        "image_url": "tutorials/lineup-scheduling-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "game-reporting",
+    "title": "Reporting a Game Result",
+    "category": "game-night",
+    "url": "/manager.html?game=501&team=11#games",
+    "manager": true,
+    "expect": "#gi-load",
+    "steps": [
+      {
+        "title": "Open a scheduled game",
+        "body": "Use Games in Manager Hub, or open the Game center and follow the authorized reporting link. Select Report for the applicable game.",
+        "selector": "[data-gopen='501']",
+        "note": "",
+        "image_url": "tutorials/game-reporting-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Load EA game records",
+        "body": "EA API is the default. Select Load EA games to find records matching both clubs. Both teams need their EA club IDs configured.",
+        "selector": "#gi-load",
+        "note": "",
+        "image_url": "tutorials/game-reporting-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Combine lagout records",
+        "body": "Select only the EA records belonging to the official game and mark the periods played in each. Periods can overlap if a disconnect happened mid-period. Select Review selected games.",
+        "selector": "#gi-merge",
+        "note": "",
+        "image_url": "tutorials/game-reporting-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Review the read-only player box score",
+        "body": "The server resolves roster identities and combines EA statistics. Dashes indicate unavailable values. The imported player statistics cannot be edited by managers; contact staff if a match or identity is incorrect.",
+        "selector": "#gi-preview .gm-scroll",
+        "note": "",
+        "image_url": "tutorials/game-reporting-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Enter period scoring",
+        "body": "Enter the number of goals scored by each team in every period, including zero. Do not enter cumulative scores. The totals must equal the combined EA score.",
+        "selector": "[data-gi-score]",
+        "note": "",
+        "image_url": "tutorials/game-reporting-5.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Submit and verify the result",
+        "body": "Select Submit verified result. The server fetches the EA records again and validates the score before saving. If EA is unavailable, manual and screenshot imports are submitted for staff approval instead.",
+        "selector": "#gi-submit-verified",
+        "note": "",
+        "image_url": "tutorials/game-reporting-6.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "draft-management",
+    "title": "Managing the Draft",
+    "category": "management",
+    "url": "/manager.html#draft",
+    "manager": true,
+    "expect": ".dc-live",
+    "steps": [
+      {
+        "title": "Check the draft status and picks",
+        "body": "Open Draft. Review the live status, your upcoming picks and the team on the clock. Use Full draft board for the league-wide order.",
+        "selector": ".dc-live",
+        "note": "",
+        "image_url": "tutorials/draft-management-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Find an eligible player",
+        "body": "When on the clock, use search and position filters to find players in the available pool.",
+        "selector": "#mg-q",
+        "note": "",
+        "image_url": "tutorials/draft-management-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Make a selection",
+        "body": "Review the player's gamertag and eligible positions, then select Draft and confirm when prompted. Do not select until you are ready to finalize the pick.",
+        "selector": "[data-mpick]",
+        "note": "",
+        "image_url": "tutorials/draft-management-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "bidding",
+    "title": "Bidding and Contracts",
+    "category": "management",
+    "url": "/manager.html#bids",
+    "manager": true,
+    "expect": ".mg-bidrow",
+    "steps": [
+      {
+        "title": "Check the bidding window",
+        "body": "Open Bidding and check the window status, minimum bid and closing time. Bidding only works while the window is open.",
+        "selector": ".mg-tabs",
+        "note": "",
+        "image_url": "tutorials/bidding-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Review commitments and cap space",
+        "body": "Check the compliance panel and your existing bids before making a new commitment. Outstanding bids must fit the applicable cap and bidding allowance.",
+        "selector": ".rc-stats",
+        "note": "",
+        "image_url": "tutorials/bidding-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Search eligible free agents",
+        "body": "Filter the available player pool by gamertag or position.",
+        "selector": "#mg-q",
+        "note": "",
+        "image_url": "tutorials/bidding-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Set the bid and contract length",
+        "body": "Enter the contract amount and available number of seasons, then select Bid or Update bid. Review the amount before confirming.",
+        "selector": ".mg-bidrow",
+        "note": "",
+        "image_url": "tutorials/bidding-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Monitor and withdraw bids",
+        "body": "Review Your bids and withdraw or update an active bid before the closing deadline. Staff process the results after bidding closes.",
+        "selector": "[data-bwd]",
+        "note": "",
+        "image_url": "tutorials/bidding-5.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "waivers",
+    "title": "Regular and Conditional Waivers",
+    "category": "management",
+    "url": "/manager.html#waivers",
+    "manager": true,
+    "expect": "[data-wclaim]",
+    "steps": [
+      {
+        "title": "Review waivers and priority",
+        "body": "Open Waivers and check your team priority and relevant deadlines. Training camp requests may pass through waivers first.",
+        "selector": ".mg-tabs",
+        "note": "",
+        "image_url": "tutorials/waivers-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Review available players",
+        "body": "Check the original team, contract, remaining claim time and whether the waiver is conditional. Verify cap and roster eligibility before claiming.",
+        "selector": "[data-wclaim]",
+        "note": "",
+        "image_url": "tutorials/waivers-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Place or withdraw a claim",
+        "body": "Select Claim for an eligible player and confirm if prompted. A claim is not an acquisition until staff process waivers. You may withdraw a pending claim before the deadline.",
+        "selector": "[data-wclaim]",
+        "note": "",
+        "image_url": "tutorials/waivers-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "trades",
+    "title": "Submitting and Processing Trades",
+    "category": "management",
+    "url": "/manager.html#trades",
+    "manager": true,
+    "expect": "#mg-other",
+    "steps": [
+      {
+        "title": "Choose the other team",
+        "body": "Open Trades and select the trade partner from the Trade with menu.",
+        "selector": "#mg-other",
+        "note": "",
+        "image_url": "tutorials/trades-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Select the assets your team sends",
+        "body": "In YOU SEND, select the players or available draft picks your team is offering. Verify roster and contract implications.",
+        "selector": ".mg-build > div:first-child",
+        "note": "",
+        "image_url": "tutorials/trades-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Select the assets your team receives",
+        "body": "In YOU GET, select the players or picks requested from the other team. Review both sides before proceeding.",
+        "selector": ".mg-build > div:last-child",
+        "note": "",
+        "image_url": "tutorials/trades-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Send the proposal",
+        "body": "Add an optional message and select Send trade offer. The other team must accept; staff review and processing windows apply.",
+        "selector": "#mg-propose",
+        "note": "",
+        "image_url": "tutorials/trades-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Track and respond to proposals",
+        "body": "Review incoming and outgoing trades. Use Accept or Decline for incoming offers and Withdraw offer for eligible outgoing offers. Approved transactions wait for processing.",
+        "selector": ".tr-card",
+        "note": "",
+        "image_url": "tutorials/trades-5.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "team-management",
+    "title": "Management Roles and EA Club Settings",
+    "category": "management",
+    "url": "/manager.html#mgmt",
+    "manager": true,
+    "expect": "#mg-ea",
+    "steps": [
+      {
+        "title": "Review the front office",
+        "body": "Open Management to see the Owner, GM and AGM positions. Available controls depend on your role.",
+        "selector": ".mg-staffrow",
+        "note": "",
+        "image_url": "tutorials/team-management-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Send a management offer",
+        "body": "Owners can search for an eligible player, choose GM or AGM and add an optional note. The recipient accepts or declines from My account.",
+        "selector": "#mg-oq",
+        "note": "",
+        "image_url": "tutorials/team-management-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Track pending offers",
+        "body": "Review outstanding offers and withdraw a pending offer if needed. Players join the roster when they accept an eligible offer.",
+        "selector": "[data-owd]",
+        "note": "",
+        "image_url": "tutorials/team-management-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Configure your EA club",
+        "body": "Enter the exact EA club name and club ID, then save. Staff must verify club identity for trustworthy automatic reporting.",
+        "selector": "#mg-ea",
+        "note": "",
+        "image_url": "tutorials/team-management-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Save and verify the club settings",
+        "body": "Select Save EA club after checking the club information. Incorrect or duplicate club IDs prevent reliable match import.",
+        "selector": "#mg-easave",
+        "note": "",
+        "image_url": "tutorials/team-management-5.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  },
+  {
+    "slug": "injured-reserve",
+    "title": "Injured Reserve and Temporary Callups",
+    "category": "management",
+    "url": "/manager.html#roster",
+    "manager": true,
+    "expect": "#mg-ir",
+    "steps": [
+      {
+        "title": "Open Injured reserve",
+        "body": "Scroll down in Roster to the Injured reserve section. Staff approval is required before the first game of the requested week.",
+        "selector": "#mg-ir",
+        "note": "",
+        "image_url": "tutorials/injured-reserve-1.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Select the player and duration",
+        "body": "Choose the active player, eligible week and one or two week duration. Review the applicable dates.",
+        "selector": "#mg-ir select[name=week]",
+        "note": "",
+        "image_url": "tutorials/injured-reserve-2.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Choose a temporary replacement",
+        "body": "Optionally select a training camp player as a replacement. The replacement returns automatically under the league's IR expiry rules.",
+        "selector": "#mg-ir select[name=replacement]",
+        "note": "",
+        "image_url": "tutorials/injured-reserve-3.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Provide evidence and submit",
+        "body": "Enter the reason and supporting player message or evidence reference. Avoid unnecessary sensitive information. Submit the request and monitor staff approval.",
+        "selector": "#mg-ir textarea[name=evidence]",
+        "note": "",
+        "image_url": "tutorials/injured-reserve-4.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      },
+      {
+        "title": "Track your request",
+        "body": "Check the IR section for the status, approved period and temporary replacement. A request does not take effect until approved.",
+        "selector": "#mg-ir button[type=submit]",
+        "note": "",
+        "image_url": "tutorials/injured-reserve-5.svg",
+        "caption": "Actual UHL interface with fictional example data. Highlighted area corresponds to this step."
+      }
+    ]
+  }
+]
