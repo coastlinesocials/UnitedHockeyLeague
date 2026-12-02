@@ -17,6 +17,7 @@
       ['settings', 'League settings', LEAD, 'settings', 'Turn league rules on and off without touching code.']]],
     ['TEAMS AND PLAYERS', [
       ['teams', 'Teams and management', LEAD, 'teamsc', 'Assign owners, GMs and AGMs, and set each team\'s EA club name.'],
+      ['compliance', 'Roster compliance', SUPPORT, 'compliancec', 'Roster, cap, weekly usage, IR approvals and deadlines.'],
       ['rosters', 'Rosters', SUPPORT, 'rostersc', 'Add players to any team, adjust contracts and fix mistakes, all logged.'],
       ['players', 'Player manager', SUPPORT, 'playersc', 'Edit any player: details, positions, contracts, history and discipline. Stats are read only.'],
       ['positions', 'Position changes', ALL, 'positions', 'Positions lock at signup. Approve or decline change requests.'],

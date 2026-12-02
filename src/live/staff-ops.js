@@ -120,6 +120,7 @@
   // ---------------- Trade review ----------------
   var T = { trades: [], items: [], teams: { by: {} }, show: 'open' };
   async function loadTrades() {
+    var dd=await sb.rpc('uhl_compliance_view',{sid:U.staff.season});T.compliance=dd.data||{};
     T.teams = await teamsMap(U.staff.season);
     var t = await sb.from('trades').select('*').eq('season_id', U.staff.season).order('created_at', { ascending: false }).limit(100);
     T.trades = t.data || []; T.items = [];
@@ -136,15 +137,17 @@
     var by = T.teams.by, lead = isLead();
     var list = T.trades.filter(function (t) { return T.show === 'all' || (T.show === 'open' ? (t.status === 'accepted' || t.status === 'proposed') : t.status === T.show); });
     el.innerHTML = flash(T) + '<section class="ua-card"><div class="ua-status"><h2>' + T.trades.filter(function (t) { return t.status === 'accepted'; }).length + ' waiting on staff</h2><select id="tr-show" style="margin-left:auto;width:auto" aria-label="Show">' + [['open', 'Open'], ['completed', 'Completed'], ['all', 'Everything']].map(function (o) { return '<option value="' + o[0] + '"' + (T.show === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
-      '<p class="ua-sub" style="margin:0">Trades come from the Manager hub. When staff approval is on (League settings), accepted trades wait here; nothing moves until you approve.</p></section>' +
+      '<p class="ua-sub" style="margin:0">Trades come from the Manager hub. When staff approval is on (League settings), accepted trades wait here; approval and processing are separate for main UHL.</p></section>' +
       (list.length ? list.map(function (tr) {
-        return '<section class="ua-card tr-card"><div class="ua-status"><strong>' + esc((by[tr.from_team] || {}).abbr || '') + ' ⇄ ' + esc((by[tr.to_team] || {}).abbr || '') + '</strong><span class="ua-badge' + (tr.status === 'completed' ? '' : ' off') + '">' + esc(TSTAT[tr.status] || tr.status).toUpperCase() + '</span><span class="ua-fine" style="margin-left:auto">' + when(tr.created_at) + '</span></div>' + tradeSides(tr, T.items, by) +
+        return '<section class="ua-card tr-card"><div class="ua-status"><strong>' + esc((by[tr.from_team] || {}).abbr || '') + ' ⇄ ' + esc((by[tr.to_team] || {}).abbr || '') + '</strong><span class="ua-badge' + (tr.status === 'completed' ? '' : ' off') + '">' + esc(tr.approved_for_processing&&tr.status==='accepted'?'Pending processing':TSTAT[tr.status] || tr.status).toUpperCase() + '</span><span class="ua-fine" style="margin-left:auto">' + when(tr.created_at) + '</span></div>' + tradeSides(tr, T.items, by) +
           (tr.note ? '<p class="ua-fine" style="margin:0">Note: ' + esc(tr.note) + '</p>' : '') + (tr.review_note ? '<p class="ua-fine" style="margin:0">Staff: ' + esc(tr.review_note) + '</p>' : '') +
-          (lead && tr.status === 'accepted' ? '<div class="ua-actions"><input type="text" data-tnote="' + tr.id + '" placeholder="Note to both teams (optional)" style="flex:1;min-width:200px"><button class="ua-btn" type="button" data-tok="' + tr.id + '">Approve</button><button class="ua-btn ghost" type="button" data-tno="' + tr.id + '">Veto</button></div>' : '') +
+          (lead && tr.status === 'accepted' && !tr.approved_for_processing ? '<div class="ua-actions"><input type="text" data-tnote="' + tr.id + '" placeholder="Note to both teams (optional)" style="flex:1;min-width:200px"><button class="ua-btn" type="button" data-tok="' + tr.id + '">Approve</button><button class="ua-btn ghost" type="button" data-tno="' + tr.id + '">Veto</button></div>' : '') +
+          (lead&&tr.status==='accepted'&&tr.approved_for_processing?'<div class="ua-actions"><button class="ua-btn" type="button" data-tprocess="'+tr.id+'"'+((T.compliance.deadlines||{}).trade_open?'':' disabled')+'>Process approved trade</button><span class="ua-fine">'+((T.compliance.deadlines||{}).trade_open?'Processing window open':'Processing window closed')+'</span></div>':'')+
           ((tr.status === 'proposed' || tr.status === 'accepted') ? '<div class="ua-actions"><button class="ua-btn ghost small" type="button" data-tcan="' + tr.id + '">Cancel this trade</button></div>' : '') + '</section>';
       }).join('') : '<section class="ua-card"><p class="ua-sub" style="margin:0">Nothing here.</p></section>');
     $('tr-show').onchange = function () { T.show = this.value; rerender(); };
-    el.querySelectorAll('[data-tok],[data-tno]').forEach(function (b) { b.onclick = async function () { var ok = b.hasAttribute('data-tok'), id = Number(b.getAttribute(ok ? 'data-tok' : 'data-tno')); if (!sure(b, ok ? 'Tap again to approve' : 'Tap again to veto')) return; await run(T, 'review_trade', { trid: id, approve: ok, why: (el.querySelector('[data-tnote="' + id + '"]') || {}).value || null }, ok ? 'Approved. Players and picks have moved, and it\'s in Transactions.' : 'Vetoed. Both teams were told.'); await loadTrades(); rerender(); }; });
+    el.querySelectorAll('[data-tok],[data-tno]').forEach(function (b) { b.onclick = async function () { var ok = b.hasAttribute('data-tok'), id = Number(b.getAttribute(ok ? 'data-tok' : 'data-tno')); if (!sure(b, ok ? 'Tap again to approve' : 'Tap again to veto')) return; await run(T, 'review_trade', { trid: id, approve: ok, why: (el.querySelector('[data-tnote="' + id + '"]') || {}).value || null }, ok ? 'Approved. Main UHL trades wait for the processing window.' : 'Vetoed. Both teams were told.'); await loadTrades(); rerender(); }; });
+    el.querySelectorAll('[data-tprocess]').forEach(function(b){b.onclick=async function(){if(!sure(b,'Tap to process trade'))return;await run(T,'uhl_process_trade',{trid:Number(b.dataset.tprocess)},'Trade processed.');await loadTrades();rerender();};});
     el.querySelectorAll('[data-tcan]').forEach(function (b) { b.onclick = async function () { if (!sure(b)) return; await run(T, 'cancel_trade', { trid: Number(b.getAttribute('data-tcan')) }, 'Cancelled.'); await loadTrades(); rerender(); }; });
   }
 
@@ -219,7 +222,65 @@
   window.UHLStaffCountsOps = function () { return { trades: C.trades, rosterreq: C.rreq }; };
   if (U.ready) U.ready.then(function () { if (U.page() === 'admin.html' && U.role) loadCounts(); });
 
+
+  var CO={data:null,usage:null,team:null,week:null,roster:[],err:'',msg:''};
+  var CF=[['roster_min','Minimum active roster'],['ir_max','Maximum IR players'],['ir_weeks','Regular season IR weeks per player'],['weekly_min','Weekly roster minimum games'],['weekly_max','Weekly roster maximum games'],['ecu_max','Weekly ECU maximum games'],['bid_buffer','Bidding overage allowance ($)'],['owner_salary','Owner salary ($)'],['gm_salary','GM salary ($)'],['agm_salary','AGM salary ($)'],['trade_weeks_remaining','Trade deadline: weeks remaining'],['waiver_weeks_remaining','Waiver deadline: weeks remaining']];
+  function cm(v){return v==null?'Not set':'$'+Number(v).toLocaleString('en-CA');}
+  function ct(head,rows){return '<div class="lg-tw"><table class="lg-table"><thead><tr>'+head.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(x){return '<td>'+esc(x==null?'—':String(x))+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
+  async function loadCompliance(){
+    var r=await sb.rpc('uhl_compliance_view',{sid:U.staff.season});CO.data=r.data||null;if(r.error)CO.err=r.error.message;var d=CO.data||{};
+    if(!d.enabled)return;
+    var ts=d.teams||[],ws=d.weeks||[];
+    if(!ts.some(function(t){return t.id===CO.team;}))CO.team=ts.length?ts[0].id:null;
+    if(!ws.some(function(w){return w.week===CO.week;})){var w=ws.find(function(w){return Date.parse(w.ends_at)>=Date.now();})||ws[ws.length-1];CO.week=w?w.week:null;}
+    CO.usage=null;CO.roster=[];
+    if(CO.team!=null){var rr=await sb.from('roster_spots').select('user_id,status,profiles(id,gamertag,discord_name)').eq('team_id',CO.team);CO.roster=rr.data||[];}
+    if(CO.team!=null&&CO.week!=null){var u=await sb.rpc('uhl_usage',{sid:U.staff.season,tid:CO.team,wk:CO.week});CO.usage=u.data;if(u.error)CO.err=u.error.message;}
+  }
+  function renderCompliance(el,rerender){
+    var d=CO.data||{},c=d.config||{},ds=d.deadlines||{};
+    if(!d.enabled){el.innerHTML=flash(CO)+'<section class="ua-card"><h2>Roster compliance</h2><p>This tool is for the main NHL league.</p></section>';return;}
+    var teams=d.teams||[],lead=isLead(),weekRows=(CO.usage||{}).rows||[];
+    function dt(x){return x?when(x):'Schedule not generated';}
+    function state(t){var v=[];if(t.active<c.roster_min)v.push('Below minimum');if(t.active>d.roster_max)v.push('Over roster');if(d.salary_cap!=null&&t.cap>d.salary_cap)v.push('Over cap');if(t.ir>c.ir_max)v.push('Over IR limit');return v.length?v.join(' · '):'Compliant';}
+    var h=flash(CO)+'<section class="ua-card"><h2>Regular season roster compliance</h2><p class="ua-sub">Active contracts only. Temporary overages permitted; teams must comply at game time.</p>';
+    h+=ct(['Team','Active','IR','TC','Waived','Cap hit','Cap space','Bids committed','Status'],teams.map(function(t){return [t.name,t.active+' / '+d.roster_max,t.ir+' / '+c.ir_max,t.camp,t.waived,cm(t.cap),d.salary_cap==null?'Unlimited':cm(d.salary_cap-t.cap),cm(t.commitments),state(t)];}))+'</section>';
+    h+='<section class="ua-card"><h2>Transaction windows · Eastern time</h2>'+ct(['Deadline','Time'],[['Trade processing',ds.trade_open?'OPEN':'CLOSED'],['Final trade cutoff',dt(ds.trade_deadline)],['Regular waiver submissions',dt(ds.regular_waiver_submit)],['Final regular claims',dt(ds.regular_waiver_resolve)],['Conditional submissions',dt(ds.conditional_submit)],['Final roster lock',dt(ds.roster_lock)]])+'</section>';
+    if(lead){
+      h+='<section class="ua-card"><h2>Compliance settings</h2><form id="co-config" class="ua-appform"><div class="ua-grid">';
+      h+=CF.map(function(f){return '<label>'+esc(f[1])+'<input type="number" name="'+f[0]+'" min="0" required value="'+esc(c[f[0]])+'"></label>';}).join('');
+      h+='<label>Maximum active roster<input type="number" name="roster_max" min="6" max="30" required value="'+esc(d.roster_max)+'"></label><label>Salary cap ($, blank = no cap)<input type="number" name="cap" min="0" value="'+esc(d.salary_cap==null?'':d.salary_cap)+'"></label>';
+      h+='<label>Trade and lock cutoff (ET)<input type="time" name="trade_cutoff" required value="'+esc(String(c.trade_cutoff).slice(0,5))+'"></label><label>Conditional submission cutoff (ET)<input type="time" name="conditional_submit" required value="'+esc(String(c.conditional_submit).slice(0,5))+'"></label></div><button class="ua-btn" type="submit">Save compliance rules</button></form></section>';
+    }
+    h+='<section class="ua-card"><h2>IR approval queue</h2><p class="ua-sub">Private evidence. Approve before the first game of the week. Process expired periods to return temporary replacements to TC.</p><button type="button" class="ua-btn" id="co-expire">Process expired IR periods</button>';
+    (d.ir||[]).forEach(function(q){
+      h+='<div class="ss-log"><span><strong>'+esc(q.player_name)+'</strong> · '+esc(q.status)+' · '+q.weeks+' week(s) · '+esc(dt(q.starts_at))+' to '+esc(dt(q.ends_at))+(q.replacement_name?' · Replacement: '+esc(q.replacement_name):'')+'</span></div>';
+      h+='<p class="ua-fine" style="white-space:pre-wrap">Reason: '+esc(q.reason||'')+' · Evidence: '+esc(q.evidence||'')+'</p>';
+      if(q.status==='pending')h+='<div class="ua-actions"><input type="text" data-co-note="'+q.id+'" placeholder="Decision note"><button class="ua-btn" type="button" data-co-approve="'+q.id+'">Approve</button><button class="ua-btn ghost" type="button" data-co-decline="'+q.id+'">Decline</button></div>';
+    });
+    h+='</section><section class="ua-card"><h2>Weekly player usage</h2><div class="ua-grid"><label>Team<select id="co-team">'+teams.map(function(t){return '<option value="'+t.id+'"'+(t.id===CO.team?' selected':'')+'>'+esc(t.name)+'</option>';}).join('')+'</select></label><label>Week<select id="co-week">'+(d.weeks||[]).map(function(w){return '<option value="'+w.week+'"'+(w.week===CO.week?' selected':'')+'>Week '+w.week+'</option>';}).join('')+'</select></label></div>';
+    h+=ct(['Player','Status','Played','Upcoming','Projected','Season GP','Review'],weekRows.map(function(r){var n=r.played+r.upcoming;return [r.name,r.status,r.played,r.upcoming,n+' / '+r.max,r.season_gp,n>r.max?'Over maximum':r.exempt?'Minimum exempt':n<r.min?((CO.usage||{}).complete?'Below minimum':'Projected below minimum'):'OK'];}))+'</section>';
+    if(lead&&CO.roster.length){
+      h+='<section class="ua-card"><h2>Audited roster override</h2><p class="ua-sub">Manual exceptions only.</p><form id="co-override" class="ua-appform"><label>Player<select name="player">';
+      h+=CO.roster.map(function(r){return '<option value="'+esc(r.user_id)+'">'+esc(window.UHLLive.displayName(r.profiles,r.user_id,true))+' · '+esc(r.status)+'</option>';}).join('');
+      h+='</select></label><label>New status<select name="status"><option value="active">Active</option><option value="camp">Training camp</option></select></label><label>Reason<input name="reason" required minlength="3"></label><button class="ua-btn" type="submit">Apply audited override</button></form></section>';
+    }
+    h+='<section class="ua-card"><h2>Game compliance snapshots</h2><p class="ua-sub">Capture finalized regular season games using roster history at puck drop. Pre-installation history is unavailable.</p><button class="ua-btn" type="button" id="co-capture">Capture finalized games</button>';
+    h+=ct(['Game','Team','At','Active','Cap','Violations'],(d.snapshots||[]).map(function(x){var v=x.data||{};return [x.game_id,x.name,dt(x.as_of),v.known?v.active:'Unknown',v.known?cm(v.cap):'Unknown',(v.violations||[]).concat((v.player_violations||[]).map(function(p){return p.name+': '+p.reason;})).join('; ')||'None'];}))+'</section>';
+    h+='<section class="ua-card"><h2>Audit history</h2>'+ct(['When','Action','Reason'],(d.audit||[]).map(function(a){return [dt(a.created_at),a.action,a.reason];}))+'</section>';
+    el.innerHTML=h;
+    async function action(fn,args,msg){await run(CO,fn,args,msg);await loadCompliance();rerender();}
+    var form=el.querySelector('#co-config');if(form)form.onsubmit=function(e){e.preventDefault();var a=form.elements,p={};CF.forEach(function(f){p[f[0]]=Number(a[f[0]].value);});p.trade_cutoff=a.trade_cutoff.value;p.conditional_submit=a.conditional_submit.value;action('uhl_save_compliance',{sid:U.staff.season,p:p,p_roster_max:Number(a.roster_max.value),p_cap:a.cap.value===''?null:Number(a.cap.value)},'Compliance settings saved.');};
+    var ov=el.querySelector('#co-override');if(ov)ov.onsubmit=function(e){e.preventDefault();if(!confirm('Apply this documented override?'))return;action('uhl_override_roster',{tid:CO.team,uid:ov.elements.player.value,p_status:ov.elements.status.value,p_reason:ov.elements.reason.value},'Override recorded.');};
+    el.querySelector('#co-expire').onclick=function(){action('uhl_ir_expire',{sid:U.staff.season},function(n){return n+' IR periods processed.';});};
+    el.querySelector('#co-capture').onclick=function(){action('uhl_capture_games',{sid:U.staff.season},function(n){return n+' finalized games reviewed.';});};
+    el.querySelectorAll('[data-co-approve],[data-co-decline]').forEach(function(b){b.onclick=function(){var ok=b.hasAttribute('data-co-approve'),id=Number(ok?b.dataset.coApprove:b.dataset.coDecline);if(!confirm(ok?'Approve IR and apply replacement?':'Decline this request?'))return;action('uhl_ir_review',{rid:id,approve:ok,p_note:el.querySelector('[data-co-note="'+id+'"]').value},ok?'IR approved.':'IR declined.');};});
+    el.querySelector('#co-team').onchange=async function(){CO.team=Number(this.value);await loadCompliance();rerender();};
+    el.querySelector('#co-week').onchange=async function(){CO.week=Number(this.value);await loadCompliance();rerender();};
+  }
+
   window.UHLStaffTabs = (window.UHLStaffTabs || []).concat([
+    {id:'compliancec',label:'Roster compliance',roles:SUPPORT,load:loadCompliance,render:renderCompliance},
     { id: 'draftcc', label: 'Draft control', roles: SUPPORT, load: loadDraft, render: renderDraft },
     { id: 'bidc', label: 'Bidding control', roles: SUPPORT, load: loadBidding, render: renderBidding },
     { id: 'tradesc', label: 'Trade review', roles: SUPPORT, load: async function () { await loadTrades(); C.trades = T.trades.filter(function (t) { return t.status === 'accepted'; }).length; }, render: renderTrades },
