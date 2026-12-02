@@ -229,6 +229,7 @@
     return html;
   }
 
+  function tutorialHelp(){var topics={roster:['roster-compliance','Roster and cap guide'],bids:['bidding','Bidding guide'],trades:['trades','Trade guide'],waivers:['waivers','Waiver guide'],lineups:['lineup-scheduling','Lineup guide'],games:['game-reporting','Game reporting guide']};var t=topics[M.tab];return t?'<div class="ua-actions"><a class="ua-link" href="help.html#'+t[0]+'">'+t[1]+' ↗</a>'+(M.tab==='roster'?'<a class="ua-link" href="help.html#injured-reserve">IR guide ↗</a>':'')+'<a class="ua-link" href="help.html?category=management">All management tutorials</a></div>':'';}
   function render() {
     var host = U.appHost(); host.classList.add('lg-wide');
     if (!U.user) { host.innerHTML = U.loginCard('Manager hub', 'For owners, GMs and AGMs. Log in with Discord to run your team.'); $('ua-login').onclick = U.login; return; }
@@ -241,7 +242,7 @@
     host.innerHTML = (M.season.is_test ? '<div class="lg-test"><b>TEST</b><span>Test season. Only staff and test teams see this.</span></div>' : '') +
       '<div class="mg-head">' + logo(t.name, 56) + '<span class="rc-tl"><span class="rc-k">MANAGER HUB · ' + esc(M.season.name.toUpperCase()) + '</span><h1>' + esc(t.name || '') + '</h1><span class="rc-sub">' + (role ? 'You\'re the ' + (role === 'owner' ? 'Owner' : role.toUpperCase()) : isStaff() ? 'Viewing as staff' : '') + ' · <a class="ua-link" href="team.html?id=' + t.id + '">Team page</a></span></span><span class="mg-pickers">' + seasonPick + teamPick + '</span></div>' +
       '<nav class="mg-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-mtab="' + x[0] + '" aria-selected="' + (M.tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</nav>' +
-      (M.msg ? '<div class="ua-note">' + esc(M.msg) + '</div>' : '') + (M.err ? '<div class="ua-note bad">' + esc(M.err) + '</div>' : '') + (['roster','bids','waivers','trades','lineups'].includes(M.tab)?complianceSummary():'') + body + (M.tab==='roster'?irForm():'');
+      (M.msg ? '<div class="ua-note">' + esc(M.msg) + '</div>' : '') + (M.err ? '<div class="ua-note bad">' + esc(M.err) + '</div>' : '') + (['roster','bids','waivers','trades','lineups'].includes(M.tab)?complianceSummary():'') + tutorialHelp() + body + (M.tab==='roster'?irForm():'');
     M.msg = M.err = '';
     wire(host);
   }
