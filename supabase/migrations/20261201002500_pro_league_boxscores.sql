@@ -35,10 +35,48 @@ begin
  if public.plg_staff_access() is null then raise exception 'Pro League staff only';end if;
  return coalesce((select jsonb_agg(to_jsonb(p)) from public.plg_game_players p join public.plg_games g on g.id=p.game_id where g.id=p_game and g.event_id=p_event),'[]');
 end $$;
-create function public.plg_player_career(p_user uuid) returns jsonb language sql stable security definer set search_path='' as $$
+create function public.plg_player_career(p_user uuid)
+returns jsonb language sql stable security definer set search_path='' as $$
+ with career_rows as (
+   select g.starts_at as played_at,
+     to_jsonb(p) || jsonb_build_object(
+       'games', jsonb_build_object(
+         'season_id', e.id::text, 'kind', g.kind,
+         'starts_at', g.starts_at, 'home_id', g.home_id::text,
+         'away_id', g.away_id::text, 'home_score', g.home_score,
+         'away_score', g.away_score,
+         'decided', case when g.overtime then 'ot' else 'reg' end,
+         'status', 'final'
+       ),
+       'team_id', p.team_id::text,
+       'season_name', e.name, 'season_created_at', e.created_at,
+       'team_name', t.name, 'team_abbr', t.abbr,
+       'opponent_name', o.name, 'opponent_abbr', o.abbr
+     ) as payload
+   from public.plg_game_players p
+   join public.plg_games g on g.id = p.game_id
+   join public.plg_events e on e.id = g.event_id
+   join public.plg_teams t on t.id = p.team_id
+   join public.plg_teams o on o.id = case
+     when p.team_id = g.home_id then g.away_id else g.home_id end
+   where p.user_id = p_user and g.finalized_at is not null
+     and e.status in ('published','complete')
+ ), career_history as (
+   select e.created_at as season_created_at,
+     jsonb_build_object(
+       'season', e.name, 'status', e.status, 'position', en.primary_pos,
+       'team', t.name, 'role', r.role, 'joined_at', en.joined_at
+     ) as payload
+   from public.plg_entries en
+   join public.plg_events e on e.id = en.event_id
+   left join public.plg_rosters r on r.event_id = en.event_id and r.user_id = en.user_id
+   left join public.plg_teams t on t.id = r.team_id
+   where en.user_id = p_user and e.status <> 'draft'
+ )
  select jsonb_build_object(
- 'rows',coalesce((select jsonb_agg(to_jsonb(p)||jsonb_build_object('games',jsonb_build_object('season_id',e.id::text,'kind',g.kind,'starts_at',g.starts_at,'home_id',g.home_id::text,'away_id',g.away_id::text,'home_score',g.home_score,'away_score',g.away_score,'decided',case when g.overtime then 'ot' else 'reg' end,'status','final'),'team_id',p.team_id::text,'season_name',e.name,'season_created_at',e.created_at,'team_name',t.name,'team_abbr',t.abbr,'opponent_name',o.name,'opponent_abbr',o.abbr)) order by g.starts_at desc) from public.plg_game_players p join public.plg_games g on g.id=p.game_id join public.plg_events e on e.id=g.event_id join public.plg_teams t on t.id=p.team_id join public.plg_teams o on o.id=case when p.team_id=g.home_id then g.away_id else g.home_id end where p.user_id=p_user and g.finalized_at is not null and e.status in ('published','complete')),'[]'),
- 'history',coalesce((select jsonb_agg(jsonb_build_object('season',e.name,'status',e.status,'position',en.primary_pos,'team',t.name,'role',r.role,'joined_at',en.joined_at) order by e.created_at desc) from public.plg_entries en join public.plg_events e on e.id=en.event_id left join public.plg_rosters r on r.event_id=en.event_id and r.user_id=en.user_id left join public.plg_teams t on t.id=r.team_id where en.user_id=p_user and e.status<>'draft'),'[]'))
+   'rows', coalesce((select jsonb_agg(c.payload order by c.played_at desc) from career_rows c), '[]'::jsonb),
+   'history', coalesce((select jsonb_agg(h.payload order by h.season_created_at desc) from career_history h), '[]'::jsonb)
+ );
 $$;
 revoke execute on function public.plg_save_boxscore(bigint,bigint,jsonb),public.plg_boxscore(bigint,bigint),public.plg_player_career(uuid) from public,anon,authenticated;
 grant execute on function public.plg_save_boxscore(bigint,bigint,jsonb),public.plg_boxscore(bigint,bigint) to authenticated;
