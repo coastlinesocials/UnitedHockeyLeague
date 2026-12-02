@@ -369,6 +369,7 @@
     ]);
     var tl = res[0].data || [], tm = {}; tl.forEach(function (t) { tm[t.id] = t; });
     var s = res[1].data || {}, box = res[2].data || [], lus = res[3].data || [], all = res[4], ps = res[5].data || [], tbox = res[6];
+    var reportSummary=[];try{var rs=await sb.rpc('uhl_public_report_summary',{gid:id});if(!rs.error&&Array.isArray(rs.data))reportSummary=rs.data;}catch(e){}
     var h = tm[H] || {}, a = tm[A] || {}, fin = g.status === 'final', started = Date.now() >= new Date(g.starts_at).getTime();
     var pc = pairColors(a, h), ca = pc[0], ch = pc[1];
     var lg = LG(); if (lg) await lg.loadCareers(box.map(function (x) { return x.user_id; }).concat(lus.map(function (x) { return x.user_id; }), ps.map(function (x) { return x.user_id; })));
@@ -416,7 +417,7 @@
     var reportTeams=staff?[A,H]:managingTeams;
     var mgmt = mine || staff ? '<div class="gc-mgmt"><span><b>MANAGEMENT</b>'+(g.forfeit?'Forfeit recorded. No player statistics.':reportAllowed?'Submit the score and player box score for your team.':g.status==='cancelled'?'Cancelled game.':g.status==='postponed'?'Reporting opens after the game is rescheduled.':!windowOpen(g)?'Reporting is locked. Contact staff to make corrections.':'Reporting opens 10 minutes before the scheduled start.')+'</span><span>'+
       (mine&&!started&&g.status==='scheduled'?'<a class="ua-btn ghost small" href="'+esc(mgHref(managingTeams[0],'lineups'))+'">Edit lineup</a>':'')+
-      (reportAllowed?reportTeams.map(function(tid){return '<a class="ua-btn small" href="'+esc(mgHref(tid,'games'))+'">'+(fin?'Enter / edit stats':'Report score & stats')+(staff?' · '+esc((tm[tid]||{}).abbr||''):'')+'</a>';}).join(''):'')+
+      (reportAllowed?reportTeams.map(function(tid){return '<a class="ua-btn small" href="'+esc(mgHref(tid,'games'))+'">'+(fin?'Review / submit result':'Report score & stats')+(staff?' · '+esc((tm[tid]||{}).abbr||''):'')+'</a>';}).join(''):'')+
       (mine&&fin&&!g.disputed?'<a class="ua-btn ghost small" href="'+esc(mgHref(managingTeams[0],'games').replace('#games','&dispute=1#games'))+'">Flag a dispute</a>':'')+
       (staff?'<a class="ua-btn ghost small" href="admin.html?tool=games">Staff: Game results</a>':'')+'</span></div>':'';
     // ----- pregame
@@ -483,7 +484,11 @@
           (gl.length ? '<div class="gm-scroll"><table class="gm-tbl"><thead><tr><th class="l">Goalie</th><th>SA</th><th>SV</th><th>GA</th><th>SV%</th><th>RESULT</th></tr></thead><tbody>' + gl.map(function (x) { return '<tr><td class="l">' + who(x.user_id, x.profiles) + '</td><td>' + x.sa + '</td><td>' + (x.sa - x.ga) + '</td><td>' + x.ga + '</td><td class="hi">' + (x.sa ? ((x.sa - x.ga) / x.sa).toFixed(3).replace(/^0/, '') : '–') + '</td><td>' + (won(tid) ? 'W' : g.decided !== 'reg' ? 'OTL' : 'L') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '')
           : '<p class="ua-sub" style="margin:0">' + (g.forfeit ? 'Forfeit, so there are no player stats.' : 'Box score not reported yet.') + '</p>') + '</div>';
       };
-      body = starsCard + '<div class="gc-cols"><div class="gc-main">' + (lus.length ? lineups : '') + '<section class="ua-card"><h2>Box score</h2>' + teamBox(a, A) + teamBox(h, H) + '</section></div><aside class="gc-side2">' + tstats + seriesCard + recCard + '</aside></div>';
+      var verified=reportSummary.find(function(x){return x.verified&&Array.isArray(x.period_scores);});
+      var scoring=verified?'<section class="ua-card"><h2>Scoring by period</h2><p class="ua-fine">Management entered the period breakdown; the final score was checked against EA records.</p><div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>Team</th>'+verified.period_scores.map(function(p){return '<th>'+esc(p.period)+'</th>';}).join('')+'<th>Final</th></tr></thead><tbody>'+[[a,g.away_score,'away'],[h,g.home_score,'home']].map(function(t){return '<tr><td>'+esc(t[0].abbr||'')+'</td>'+verified.period_scores.map(function(p){return '<td>'+esc(p[t[2]])+'</td>';}).join('')+'<td>'+esc(t[1])+'</td></tr>';}).join('')+'</tbody></table></div></section>':'';
+      var extendedLabels={giveaways:'GIVE',takeaways:'TAKE',interceptions:'INT',pm:'+/-',blocked_shots:'BLK',shot_attempts:'ATT',passes_completed:'PASS',passes_attempted:'PASS ATT',faceoff_wins:'FOW',faceoff_losses:'FOL',toi_seconds:'TOI (s)',penalties_drawn:'PEN DRAWN',power_play_goals:'PPG',short_handed_goals:'SHG',game_winning_goals:'GWG',saves:'SV',breakaway_saves:'BRK SV'};
+      var extended=box.some(function(x){return x.ea_stats;})?'<section class="ua-card"><h2>Extended EA statistics</h2><p class="ua-fine">Verified EA totals. A dash indicates an unavailable value. Time-based statistics can be distorted by lagouts; TOI is raw EA time, not an official adjusted game duration.</p><div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>Player</th><th>Team</th><th>POS</th>'+Object.keys(extendedLabels).map(function(k){return '<th>'+esc(extendedLabels[k])+'</th>';}).join('')+'</tr></thead><tbody>'+box.map(function(x){return '<tr><td>'+who(x.user_id,x.profiles)+'</td><td>'+esc((tm[x.team_id]||{}).abbr||'')+'</td><td>'+esc(x.pos)+'</td>'+Object.keys(extendedLabels).map(function(k){var v=(x.ea_stats||{})[k];return '<td>'+esc(v==null?'—':v)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></section>':'';
+      body = starsCard + '<div class="gc-cols"><div class="gc-main">' + scoring + (lus.length ? lineups : '') + '<section class="ua-card"><h2>Box score</h2>' + teamBox(a, A) + teamBox(h, H) + '</section>' + extended + '</div><aside class="gc-side2">' + tstats + seriesCard + recCard + '</aside></div>';
     }
     host.innerHTML = (s.is_test ? '<div class="lg-test"><b>TEST</b><span>Staff preview of a test season.</span></div>' : '') + hero + mgmt + body;
     if (U.user) {
