@@ -55,7 +55,7 @@ async function ea(url) {
 
 
 const SB_URL='https://omgqsfevnsiuumpzkzty.supabase.co';
-const EA_FIELDS={g:'skgoals',a:'skassists',pm:'skplusmin',sog:'skshots',hits:'skhits',pim:'skpim',sa:'glshots',ga:'glga',giveaways:'skgiveaways',takeaways:'sktakeaways',interceptions:'skinterceptions',blocked_shots:'skbs',shot_attempts:'skshotattempts',passes_completed:'skpasses',passes_attempted:'skpassattempts',faceoff_wins:'skfow',faceoff_losses:'skfol',toi_seconds:'toiseconds',penalties_drawn:'skpenaltiesdrawn',power_play_goals:'skppg',short_handed_goals:'skshg',game_winning_goals:'skgwg',saves:'glsaves',breakaway_saves:'glbrksaves'};
+const EA_FIELDS={g:'skgoals',a:'skassists',pm:'skplusmin',sog:'skshots',hits:'skhits',pim:'skpim',sa:'glshots',ga:'glga',giveaways:'skgiveaways',takeaways:'sktakeaways',interceptions:'skinterceptions',blocked_shots:'skbs',shot_attempts:'skshotattempts',passes_completed:'skpasses',passes_attempted:'skpassattempts',faceoff_wins:'skfow',faceoff_losses:'skfol',toi_seconds:'toiseconds',penalties_drawn:'skpenaltiesdrawn',power_play_goals:'skppg',short_handed_goals:'skshg',game_winning_goals:'skgwg',saves:'glsaves',breakaway_saves:'glbrksaves',saucer_passes:'sksaucerpasses',deflections:'skdeflections',penalty_kill_clears:'skpkclearzone',breakaway_shots_against:'glbrkshots',penalty_shot_saves:'glpensaves',penalty_shots_against:'glpenshots',goalie_poke_checks:'glpokechecks',goalie_pk_clears:'glpkclearzone'};
 const BASIC=['g','a','pm','sog','hits','pim','sa','ga'];
 const PERIODS=['P1','P2','P3','OT1','OT2','OT3','OT4'];
 const int=v=>v===null||v===undefined||String(v).trim()===''?null:Number.isSafeInteger(Number(v))?Number(v):null;
@@ -117,7 +117,7 @@ async function verifiedEA(request,env){
     if(!row)row={user_id:uid,name:eligible[0].gamertag||name,pos:p,ea_stats:{},parts:0};
     required(row.pos===p,'Player changed position across records: '+name+'. Staff review required.');
     for(const [k,f] of Object.entries(EA_FIELDS)){
-     const n=int(x[f]),v=n===null||(k!=='pm'&&n<0)?null:n;
+     let n=int(x[f]);if(n===null&&k==='blocked_shots')n=int(x.skblockedshots);if(n===null&&k==='faceoff_wins')n=int(x.skfaceoffwins);if(n===null&&k==='faceoff_losses'){const att=int(x.skfaceoffattempts),wins=int(x.skfow??x.skfaceoffwins);if(att!==null&&wins!==null&&att>=wins)n=att-wins;}const v=n===null||(k!=='pm'&&n<0)?null:n;
      row.ea_stats[k]=row.parts===0?v:row.ea_stats[k]===null||v===null?null:row.ea_stats[k]+v;
     }
     row.parts++;players.set(uid,row);
