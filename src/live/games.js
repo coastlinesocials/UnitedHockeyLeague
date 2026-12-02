@@ -666,7 +666,7 @@
   }
 
   // Manager hub: Lineups tab
-  var ML = { games: [], av: {}, lines: {}, sel: {} };
+  var ML = { games: [], av: {}, lines: {}, sel: {}, usage:null,week:null };
   async function mlLoad(M) {
     var tid = M.team;
     var r = await sb.from('games').select('*').eq('season_id', M.season.id).or('home_id.eq.' + tid + ',away_id.eq.' + tid).gte('starts_at', new Date(Date.now() - 3 * 3600000).toISOString()).in('status', ['scheduled', 'postponed']).order('starts_at').limit(9);
@@ -674,10 +674,12 @@
     var ids = ML.games.map(function (g) { return g.id; });
     if (ids.length) { var l = await sb.from('game_lineups').select('*').eq('team_id', tid).in('game_id', ids); (l.data || []).forEach(function (x) { (ML.lines[x.game_id] = ML.lines[x.game_id] || {})[x.pos] = x.user_id; }); }
     for (var i = 0; i < ML.games.length; i++) { var a = await sb.rpc('team_availability', { gid: ML.games[i].id, tid: tid }); ML.av[ML.games[i].id] = a.data || []; }
+    var ws=(M.compliance||{}).weeks||[];if(!ws.some(function(w){return w.week===ML.week;})){var w=ws.find(function(w){return Date.parse(w.ends_at)>=Date.now();})||ws[ws.length-1];ML.week=w?w.week:null;}ML.usage=null;if(ML.week!=null){var ur=await sb.rpc('uhl_usage',{sid:M.season.id,tid:tid,wk:ML.week});ML.usage=ur.data||null;}
   }
   function mlView(M) {
-    if (!ML.games.length) return '<section class="ua-card"><h2>No upcoming games</h2><p class="ua-sub" style="margin:0">Lineups open here for each game once the schedule is out. Players mark where they can play on the <a class="ua-link" href="lineups.html">Lineups</a> page.</p></section>';
-    return '<p class="ua-fine" style="margin:0">Select any eligible roster player, including players who have not answered. Players marked unavailable can be selected after confirmation. Your team sees the lines as soon as you save; other teams see them 24 hours before puck drop. Lineups lock at puck drop.</p>' + ML.games.map(function (g) {
+    var ws=(M.compliance||{}).weeks||[],u=ML.usage||{},rows=u.rows||[];var tally=ws.length?'<section class="ua-card"><div class="ua-status"><h2>Weekly player tally</h2><select id="ml-week" style="margin-left:auto">'+ws.map(function(w){return '<option value="'+w.week+'"'+(w.week===ML.week?' selected':'')+'>Week '+w.week+'</option>';}).join('')+'</select></div><p class="ua-fine">Planning may exceed the weekly limit. Resolve warnings before games; actual appearances are counted from reported box scores.</p><div class="lg-tw"><table class="lg-table"><thead><tr><th>Player</th><th>Status</th><th>Played</th><th>Scheduled</th><th>Total / Max</th><th>Season GP</th><th>Review</th></tr></thead><tbody>'+rows.map(function(r){var n=r.played+r.upcoming,bad=n>r.max;return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.status==='camp'?'ECU':r.status)+'</td><td>'+r.played+'</td><td>'+r.upcoming+'</td><td><strong'+(bad?' style="color:#db4c4c"':'')+'>'+n+' / '+r.max+'</strong></td><td>'+r.season_gp+'</td><td>'+esc(bad?'Over maximum':r.exempt?'Minimum exempt':n<r.min?'Below minimum':'OK')+'</td></tr>';}).join('')+'</tbody></table></div></section>':'';
+    if (!ML.games.length) return tally+'<section class="ua-card"><h2>No upcoming games</h2><p class="ua-sub" style="margin:0">Lineups open here for each game once the schedule is out. Players mark where they can play on the <a class="ua-link" href="lineups.html">Lineups</a> page.</p></section>';
+    return tally+'<p class="ua-fine" style="margin:0">Select any eligible roster player, including players who have not answered. Players marked unavailable can be selected after confirmation. Your team sees the lines as soon as you save; other teams see them 24 hours before puck drop. Lineups lock at puck drop.</p>' + ML.games.map(function (g) {
       var home = g.home_id === M.team, opp = M.by[home ? g.away_id : g.home_id] || {}, av = ML.av[g.id] || [], cur = ML.lines[g.id] || {}, started = Date.now() >= new Date(g.starts_at).getTime();
       var nIn = av.filter(function (x) { return x.positions.length; }).length, nOut = av.filter(function (x) { return x.answered && !x.positions.length; }).length, nQ = av.filter(function (x) { return !x.answered; }).length;
       var opts = function (pp) {
@@ -692,6 +694,7 @@
     }).join('');
   }
   function mlWire(host, M, ctx) {
+    var wk=host.querySelector('#ml-week');if(wk)wk.onchange=async function(){ML.week=Number(this.value);await ctx.reload();};
     host.querySelectorAll('[data-lsave]').forEach(function (b) { b.onclick = async function () {
       var gid = Number(b.getAttribute('data-lsave')), box = host.querySelector('[data-lset="' + gid + '"]'), slots = {}, seen = {}, dup = '';
       box.querySelectorAll('[data-lslot]').forEach(function (s) { if (!s.value) return; if (seen[s.value]) dup = 'Each player can only fill one spot.'; seen[s.value] = 1; slots[s.getAttribute('data-lslot')] = s.value; });

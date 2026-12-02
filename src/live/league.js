@@ -92,7 +92,7 @@
     body += table('Position not set', active.filter(function (x) { return POS_ORDER.indexOf((x.profiles || {}).primary_pos) < 0; }), false);
     body += table('Training camp', camp, false);
     var nActive = mine.filter(function (x) { return x.status === 'active'; }).length;
-    var cap = mine.filter(function (x) { return x.status !== 'camp'; }).reduce(function (n, x) { return n + (x.contract_amount || 0); }, 0);
+    var cap = mine.filter(function (x) { return x.status === 'active'; }).reduce(function (n, x) { return n + (x.contract_amount || 0); }, 0);
     return '<div class="lg-meta"><span><b>' + nActive + '</b> of ' + (s.roster_max || '?') + ' active</span>' + (camp.length ? '<span><b>' + camp.length + '</b> in camp</span>' : '') + '<span><b>' + money(cap) + '</b> in contracts' + (s.salary_cap ? ' of ' + money(s.salary_cap) + ' cap' : '') + '</span></div>' +
       (mine.length ? body : '<p class="ua-sub" style="margin:0">No players yet. Rosters fill through the draft and bidding.</p>');
   }
@@ -120,7 +120,7 @@
     if (campShown.length) body += '<div class="rc-gh camp"><span>TRAINING CAMP</span><span>' + camp.length + '</span></div>' + campShown.map(function (x) { return row(x, true); }).join('');
     if (q && !teamHit && !body) return '';
     var nAct = mine.filter(function (x) { return x.status === 'active'; }).length, max = s.roster_max || 0, open = Math.max(0, max - nAct);
-    var cap = mine.filter(function (x) { return x.status !== 'camp'; }).reduce(function (n, x) { return n + (x.contract_amount || 0); }, 0);
+    var cap = mine.filter(function (x) { return x.status === 'active'; }).reduce(function (n, x) { return n + (x.contract_amount || 0); }, 0);
     var col = window.UHLTeam ? window.UHLTeam(t.name)[2] : 'var(--uhl-accent)';
     return '<section class="rc" style="border-top-color:' + col + '"><a class="rc-h" href="team.html?id=' + t.id + '">' + logo(t.name, 30) + '<span class="rc-t"><strong>' + esc(t.name) + '</strong><small>Cap $' + (cap / 1e6).toFixed(1) + 'M' + (s.salary_cap ? ' / $' + (s.salary_cap / 1e6).toFixed(1) + 'M' : '') + '</small></span><span class="rc-n"><span><b>' + nAct + '</b>/' + max + '</span><small>' + (max && !open ? 'Full' : open + ' open') + '</small></span></a>' +
       (body || '<p class="rc-empty">No players yet</p>') + '</section>';

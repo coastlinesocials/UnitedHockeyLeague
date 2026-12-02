@@ -48,7 +48,7 @@
     var team = R.teams.filter(function (x) { return x.id === R.team; })[0];
     var mine = R.spots.filter(function (x) { return x.team_id === R.team; }).sort(function (a, b) { return POS.indexOf((a.profiles || {}).primary_pos) - POS.indexOf((b.profiles || {}).primary_pos); });
     var active = mine.filter(function (x) { return x.status === 'active'; });
-    var cap = mine.filter(function (x) { return x.status !== 'camp'; }).reduce(function (n, x) { return n + (x.contract_amount || 0); }, 0);
+    var cap = mine.filter(function (x) { return x.status === 'active'; }).reduce(function (n, x) { return n + (x.contract_amount || 0); }, 0);
     var onRoster = {}; R.spots.forEach(function (x) { onRoster[x.user_id] = x; });
     var picker = '<div class="rs-teams">' + R.teams.map(function (x) { var n = R.spots.filter(function (y) { return y.team_id === x.id && y.status === 'active'; }).length;
       return '<button type="button" class="rs-tm" data-team="' + x.id + '" aria-pressed="' + (x.id === R.team) + '">' + logo(x.name, 22) + '<span>' + esc(x.abbr) + '</span><i>' + n + '</i></button>'; }).join('') + '</div>';
