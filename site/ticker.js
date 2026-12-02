@@ -4,6 +4,8 @@
 (function () {
   var U = window.UHLLive;
   if (!U || !U.sb) return;
+  // the Pro League pages have their own starting soon bar
+  if (/^proleague/.test(U.page())) return;
   var sb = U.sb, esc = U.esc;
   var REFRESH = 120000;
   var ET = 'America/Toronto';
