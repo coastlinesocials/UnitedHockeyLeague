@@ -1,0 +1,185 @@
+/* Capture actual UHL pages using isolated, read-only demo data.
+ * Run from repo: npm install --no-save --no-package-lock playwright
+ *                npx playwright install chromium
+ *                node tools/capture-tutorials.cjs
+ * No production Supabase session, database calls or writes.
+ */
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const { chromium } = require('playwright');
+const root = path.resolve(__dirname, '..');
+const site = path.join(root, 'site');
+const targets = [
+  { slug:'profile-overview', url:'/account.html', tab:'profile', expect:'#ua-dform', marks:['.acc-tabs [data-atab="profile"]','#ua-dform','#ua-dform button[type="submit"]'] },
+  { slug:'manager-hub', url:'/manager.html#roster', manager:true, expect:'.mg-table', marks:['.mg-tabs','.rc-stats','.mg-table'] },
+  { slug:'support-tickets', url:'/support.html', expect:'#ua-tform', marks:['.tk-cats','#ua-tbody','.tk-send'] },
+  { slug:'weekly-availability', url:'/lineups.html', expect:'[data-lav]', marks:['.lu-opp','.lu-chips','[data-lout]'] },
+  { slug:'lineup-scheduling', url:'/manager.html#lineups', manager:true, expect:'[data-lset="502"]', marks:['#ml-week','[data-lset="502"]','[data-lsave="502"]'] },
+  { slug:'getting-started', url:'/account.html', tab:'signup', expect:'#ua-form', marks:['[data-atab="signup"]','#ua-form .ua-field','#ua-save'] },
+  { slug:'game-reporting', url:'/manager.html?game=501&team=11#games', manager:true, expect:'#gi-load', marks:['[data-gopen="501"]','[data-gi-mode="ea"]','[data-gsave="501"]'] }
+];
+const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
+const server = http.createServer((req,res)=>{
+  const url = new URL(req.url,'http://127.0.0.1');
+  const file=path.resolve(site,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
+  if (!file.startsWith(site+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    res.writeHead(404);res.end('Not found');return;
+  }
+  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
+  fs.createReadStream(file).pipe(res);
+});
+function mockSupabase(config) {
+  const uid='00000000-0000-4000-8000-000000000001';
+  const sid='00000000-0000-4000-8000-000000000009';
+  const now=Date.now(), date=(hours)=>new Date(now+hours*3600000).toISOString();
+  const names=['DemoCentre92','DemoLeft27','DemoRight16','DemoDefence4','DemoBlueLine8','DemoGoalie31','DemoUtility19','DemoSkater17','DemoWing88','DemoDefender44'];
+  const positions=['C','LW','RW','LD','RD','G','C','RW','LW','RD'];
+  const profiles=names.map((gamertag,i)=>({
+    id:i===0?uid:'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),
+    gamertag,discord_name:gamertag,platform:'xbox',primary_pos:positions[i],
+    secondary_pos:i===0?['LW','RW']:[],shoots:'L',jersey:[92,27,16,4,8,31,19,17,88,44][i],
+    country:'Canada',timezone:'ET',ea_id:gamertag,xbox_gt:gamertag,bio:'Example UHL player'
+  }));
+  if(config.tab==='signup'){profiles[0].primary_pos=null;profiles[0].secondary_pos=[];}
+  const season={id:sid,name:'Season 9',published:true,is_test:false,signups_open:true,created_at:date(-240),roster_max:17,salary_cap:85000000,settings:{waivers:true}};
+  const teams=[{id:11,season_id:sid,name:'Vancouver Canucks',abbr:'VAN',active:true},{id:12,season_id:sid,name:'Edmonton Oilers',abbr:'EDM',active:true},{id:13,season_id:sid,name:'Calgary Flames',abbr:'CGY',active:true}];
+  const roster=profiles.map((p,i)=>({id:i+1,team_id:11,season_id:sid,user_id:p.id,status:i>=8?'camp':'active',contract_amount:i>=8?0:2500000+i*500000,contract_seasons:1,profiles:p,teams:teams[0]}));
+  const games=[
+    {id:501,season_id:sid,week:1,kind:'regular',home_id:11,away_id:12,starts_at:date(-1),status:'scheduled',decided:'reg'},
+    {id:502,season_id:sid,week:1,kind:'regular',home_id:11,away_id:12,starts_at:date(24),status:'scheduled',decided:'reg'},
+    {id:503,season_id:sid,week:1,kind:'regular',home_id:13,away_id:11,starts_at:date(25),status:'scheduled',decided:'reg'}
+  ];
+  const lineups=games.slice(0,2).flatMap(g=>profiles.slice(0,6).map((p,i)=>({game_id:g.id,team_id:11,user_id:p.id,pos:positions[i],profiles:p}))).filter(x=>x.game_id===501||x.user_id!==uid);
+  const tables={
+    profiles,seasons:[season],teams,roster_spots:roster,games,game_lineups:lineups,
+    team_staff:config.manager?[{id:1,user_id:uid,team_id:11,role:'owner',profiles:profiles[0]}]:[],
+    game_availability:[{game_id:502,user_id:uid,positions:['C','LW']},{game_id:503,user_id:uid,positions:['C']}],
+    tickets:[{id:101,user_id:uid,subject:'Example account question',category:'account',status:'waiting',created_at:date(-24),updated_at:date(-2)}],
+    legacy_players:config.tab==='profile'?[{id:'demo-career',name:names[0],aka:[],seasons:[7,8],last_team:teams[0].name,claimed_by:uid}]:[]
+  };
+  const avail=profiles.map((p,i)=>({...p,user_id:p.id,positions:i===7?[]:i===6?[]:[positions[i]],answered:i!==6,status:roster[i].status}));
+  const ok=data=>({data,error:null});
+  const rpc=(name,args={})=>{
+    if(name==='my_teams')return ok(config.manager?[{team_id:11,team_name:teams[0].name,season_id:sid,season_name:season.name,role:'owner'}]:[]);
+    if(name==='discord_my_recruitment_preference')return ok(false);
+    if(name==='team_availability')return ok(avail);
+    if(name==='uhl_compliance_view')return ok({enabled:true,roster_max:17,salary_cap:85000000,config:{roster_min:8,ir_max:2,bid_buffer:5000000},deadlines:{trade_open:true,trade_deadline:date(168),regular_waiver_submit:date(36),conditional_submit:date(48),roster_lock:date(168)},teams:[{active:8,ir:0,cap:34000000,commitments:0,waiver_mode:'regular'}],weeks:[{week:1,ends_at:date(72)}]});
+    if(name==='uhl_usage')return ok({rows:profiles.slice(0,8).map((p,i)=>({name:p.gamertag,status:'active',played:i%2,upcoming:i%3,max:5,min:2,season_gp:2+i,exempt:false}))});
+    return ok([]);
+  };
+  function query(table){
+    let rows=(tables[table]||[]).slice(), one=false, head=false;
+    const same=(a,b)=>String(a)===String(b);
+    const q={
+      select(_columns,opts){head=!!opts?.head;return q;},
+      eq(k,v){rows=rows.filter(x=>same(x[k],v));return q;},
+      neq(k,v){rows=rows.filter(x=>!same(x[k],v));return q;},
+      in(k,v){rows=rows.filter(x=>v.some(y=>same(x[k],y)));return q;},
+      is(k,v){rows=rows.filter(x=>x[k]===v);return q;},
+      not(k,op,v){if(op==='is')rows=rows.filter(x=>x[k]!=v);return q;},
+      or(expr){const terms=expr.split(',').map(s=>s.split('.'));if(terms.every(t=>t[1]==='eq'))rows=rows.filter(x=>terms.some(t=>same(x[t[0]],t.slice(2).join('.'))));return q;},
+      gt(k,v){rows=rows.filter(x=>x[k]>v);return q;},
+      gte(k,v){rows=rows.filter(x=>x[k]>=v);return q;},
+      lt(k,v){rows=rows.filter(x=>x[k]<v);return q;},
+      lte(k,v){rows=rows.filter(x=>x[k]<=v);return q;},
+      ilike(k,v){rows=rows.filter(x=>String(x[k]||'').toLowerCase().includes(String(v).replace(/%/g,'').toLowerCase()));return q;},
+      order(k,o={}){rows.sort((a,b)=>(a[k]>b[k]?1:a[k]<b[k]?-1:0)*(o.ascending===false?-1:1));return q;},
+      limit(n){rows=rows.slice(0,n);return q;},
+      range(a,b){rows=rows.slice(a,b+1);return q;},
+      single(){one=true;return q;},maybeSingle(){one=true;return q;},
+      then(resolve,reject){return Promise.resolve({data:head?null:one?rows[0]||null:rows,error:null,count:rows.length}).then(resolve,reject);}
+    };
+    for(const method of ['insert','update','delete','upsert'])q[method]=()=>{throw Error('Demo is read only: '+table);};
+    return q;
+  }
+  const user={id:uid,email:'demo@example.invalid',user_metadata:{full_name:names[0],name:names[0]}};
+  const client={from:query,rpc:async(name,args)=>rpc(name,args),
+    auth:{getSession:async()=>ok({session:{user,access_token:'fixture-only'}}),getUser:async()=>ok({user}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+    channel(){const c={on(){return c;},subscribe(){return c;},unsubscribe(){}};return c;},removeChannel:async()=>{}};
+  window.supabase={createClient:()=>client};
+  if(config.tab)sessionStorage.setItem('uhl-acct-tab',config.tab);
+  sessionStorage.setItem('uhl-seen','1');
+  sessionStorage.setItem('uhl-gd-region-'+uid,'1');
+  document.documentElement?.setAttribute('data-theme','dark');
+}
+async function main(){
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const origin='http://127.0.0.1:'+server.address().port;
+  const browser=await chromium.launch({headless:true});
+  const out=[];
+  try{
+    for(const t of targets){
+      const context=await browser.newContext({viewport:{width:1440,height:1050},deviceScaleFactor:1,colorScheme:'dark',locale:'en-US',timezoneId:'America/New_York',reducedMotion:'reduce',serviceWorkers:'block'});
+      try{
+        await context.addInitScript(mockSupabase,{manager:!!t.manager,tab:t.tab||null});
+        await context.route('**/*',async route=>{
+          const url=new URL(route.request().url());
+          if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('/@supabase/supabase-js@')){
+            return route.fulfill({status:200,contentType:'text/javascript',body:'/* Local read-only Supabase fixture installed by Playwright. */'});
+          }
+          if(url.origin===origin && route.request().method()==='GET')return route.continue();
+          if(['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname)&&route.request().method()==='GET')return route.continue();
+          return route.abort();
+        });
+        const page=await context.newPage();
+        page.on('pageerror',e=>console.warn(t.slug+': '+e.message));
+        await page.goto(origin+t.url,{waitUntil:'domcontentloaded'});
+        await page.waitForFunction(()=>!!window.UHLLive?.ready,{timeout:20000});
+        await page.evaluate(()=>window.UHLLive.ready);
+        await page.locator(t.expect).first().waitFor({state:'visible',timeout:20000});
+        if(t.slug==='support-tickets'){
+          await page.locator('input[name="tkcat"][value="account"]').check();
+          await page.locator('#ua-tsub').fill('Example: Update my gamertag');
+          await page.locator('#ua-tbody').fill('My EA gamertag changed. Please review my account and advise on the next steps.');
+        }
+        if(t.slug==='getting-started'){
+          await page.locator('input[name="prim"][value="C"]').check();
+          await page.locator('input[name="sec"][value="LW"]').check();
+          await page.locator('#ua-notes').fill('Example: available Wednesday and Thursday evenings.');
+        }
+        if(t.slug==='game-reporting'){
+          await page.locator('#gf-as').fill('2');
+          await page.locator('#gf-hs').fill('3');
+          const players=page.locator('[data-pl]');
+          await players.nth(0).locator('[data-k="g"]').fill('2');
+          await players.nth(1).locator('[data-k="g"]').fill('1');
+          await players.nth(0).locator('[data-k="a"]').fill('1');
+          await players.nth(5).locator('[data-k="sa"]').fill('18');
+          await players.nth(5).locator('[data-k="ga"]').fill('2');
+        }
+        await page.evaluate(async()=>{if(document.fonts)await document.fonts.ready;window.scrollTo(0,0);});
+        const boxes=[];
+        for(let i=0;i<t.marks.length;i++){
+          const el=page.locator(t.marks[i]).first();
+          if(!await el.isVisible())throw Error('Missing actual UI target: '+t.marks[i]);
+          const b=await el.boundingBox();
+          if(!b)throw Error('No bounding box: '+t.marks[i]);
+          boxes.push({...b,n:i+1});
+        }
+        const size=await page.evaluate(()=>({w:Math.max(document.documentElement.scrollWidth,innerWidth),h:Math.max(document.documentElement.scrollHeight,innerHeight)}));
+        const png=await page.screenshot({fullPage:true,animations:'disabled'});
+        const w=size.w,h=size.h,band=34;
+        const markers=boxes.map(b=>{
+          const x=Math.max(4,b.x-4),y=Math.max(4,b.y-4)+band;
+          const bw=Math.min(w-x-4,b.width+8),bh=b.height+8;
+          const cx=Math.min(w-18,x+bw-6),cy=Math.max(band+18,y+9);
+          return '<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="8" fill="none" stroke="#ffc451" stroke-width="3"/><circle cx="'+cx+'" cy="'+cy+'" r="14" fill="#ffc451"/><text x="'+cx+'" y="'+(cy+5)+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="bold" fill="#101923">'+b.n+'</text>';
+        }).join('');
+        const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+(h+band)+'" viewBox="0 0 '+w+' '+(h+band)+'"><rect width="'+w+'" height="'+band+'" fill="#0b1f3a"/><text x="18" y="23" font-family="Arial,sans-serif" font-size="15" font-weight="bold" fill="#ffc451">UHL TUTORIAL · ACTUAL WEBSITE LAYOUT · EXAMPLE DATA ONLY</text><image x="0" y="'+band+'" width="'+w+'" height="'+h+'" xlink:href="data:image/png;base64,'+png.toString('base64')+'"/>'+markers+'</svg>';
+        out.push({slug:t.slug,svg,png});
+        console.log('Captured '+t.slug+' ('+w+' × '+h+')');
+      }finally{await context.close();}
+    }
+    // Only replace the existing assets after all seven real pages and controls pass.
+    for(const shot of out){
+      for(const dir of ['site/tutorials','src/assets/tutorials']){
+        fs.mkdirSync(path.join(root,dir),{recursive:true});
+        fs.writeFileSync(path.join(root,dir,shot.slug+'.svg'),shot.svg);
+      }
+    }
+    console.log('All seven captures generated. Review the SVG files before committing.');
+  }finally{await browser.close();server.close();}
+}
+main().catch(e=>{console.error(e);server.close();process.exitCode=1;});
