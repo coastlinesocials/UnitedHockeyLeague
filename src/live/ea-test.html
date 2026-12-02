@@ -139,20 +139,68 @@ a { color:var(--accent) }
     b.disabled = false; b.textContent = 'Test from my browser';
   };
 
+
+  // Lagout preview: periods are descriptive, not filters on EA aggregate stats.
+  function lagoutPreview(games) {
+    var selected = Array.from($('gamesOut').querySelectorAll('[data-lag-match]:checked'));
+    var out = $('lagoutPreview'); if (!out) return;
+    if (!selected.length) { out.textContent = 'Select one or more records.'; return; }
+    try {
+      var ids = new Set(), periods = new Set(), teams = null, scores = {}, players = new Map(), sources = [];
+      selected.forEach(function (input) {
+        var m = games[Number(input.dataset.lagMatch)], id = String(m.matchId || '');
+        if (!id || ids.has(id)) throw Error('Missing or duplicate EA match ID.');
+        ids.add(id);
+        var side = Object.keys(m.clubs).sort();
+        if (side.length !== 2 || (teams && side.join('|') !== teams.join('|'))) throw Error('Select games involving the same two clubs.');
+        teams = side;
+        var p = Array.from(input.closest('tr').querySelectorAll('[data-lag-period]:checked')).map(function (x) { return x.value; });
+        if (!p.length) throw Error('Choose periods for each selected record.');
+        p.forEach(function (x) { periods.add(x); });
+        sources.push({ matchId: id, periods: p });
+        side.forEach(function (cid) {
+          var c = m.clubs[cid], n = Number(c.score != null ? c.score : c.goals);
+          if (!Number.isInteger(n) || n < 0) throw Error('Invalid EA score.');
+          scores[cid] = (scores[cid] || 0) + n;
+          Object.entries((m.players || {})[cid] || {}).forEach(function (entry) {
+            var key = cid + ':' + entry[0], raw = entry[1], row = players.get(key) || { clubId: cid, playerId: entry[0], name: raw.playername || raw.name || entry[0], GP: 1, stats: {} };
+            // Only explicitly additive EA fields; never sum percentages, ratings or averages.
+            ['skgoals','skassists','skplusmin','skshots','skhits','skpim','glshots','glsaves','glga','gltoi','sktoi','skpassattempts','skpasses','skfaceoffattempts','skfaceoffwins','sktakeaways','skgiveaways','skblockedshots'].forEach(function (k) {
+              if (raw[k] == null || raw[k] === '') return;
+              var v = Number(raw[k]); if (!Number.isFinite(v)) throw Error('Invalid player statistic: ' + k);
+              row.stats[k] = (row.stats[k] || 0) + v;
+            });
+            players.set(key,row);
+          });
+        });
+      });
+      var complete = ['P1','P2','P3'].every(function (p) { return periods.has(p); });
+      var rows = Array.from(players.values()).map(function (p) {
+        var a = p.stats;
+        if (a.glsaves != null && a.glshots > 0) p.savePercentage = a.glsaves / a.glshots;
+        else if (a.glga != null && a.glsaves != null && a.glga + a.glsaves > 0) p.savePercentage = a.glsaves / (a.glga + a.glsaves);
+        return p;
+      });
+      out.innerHTML = '<div class="verdict ' + (complete && scores[teams[0]] !== scores[teams[1]] ? 'ok' : '') + '">' + teams.map(function (cid) { var c = games[Number(selected[0].dataset.lagMatch)].clubs[cid]; return esc((c.details || {}).name || cid) + ' ' + scores[cid]; }).join(' · ') + '</div><p class="muted">' + selected.length + ' EA records → 1 proposed league game. ' + (complete ? '' : 'Regulation periods incomplete. ') + (scores[teams[0]] === scores[teams[1]] ? 'Combined result is tied. ' : '') + 'Overlapping periods are allowed. TOI and GAA require review. Preview only; nothing is submitted.</p>';
+      var pre = document.createElement('pre'); pre.textContent = JSON.stringify({ sources: sources, scores: scores, periods: Array.from(periods), players: rows }, null, 2); out.appendChild(pre);
+    } catch (e) { out.textContent = e.message; }
+  }
+
   $('games').onclick = async function () {
     if (!club) return; var b = this; b.disabled = true; b.textContent = 'Asking EA...';
     try {
       var r = await call({ kind: 'matches', club: club.id, platform: $('plat').value, matchType: $('mtype').value });
       var games = list(r.data).filter(function (m) { return m && m.clubs; });
       var html = verdict(r.j, games.length + ' recent ' + (games.length === 1 ? 'game' : 'games') + ' found.');
-      if (games.length) html += '<div class="tablewrap"><table><thead><tr><th>When</th><th>Score</th><th>Players with stats</th><th>Match ID</th></tr></thead><tbody>' + games.map(function (m) {
+      if (games.length) html += '<div class="tablewrap"><table><thead><tr><th>Select</th><th>When</th><th>Score</th><th>Players with stats</th><th>Match ID</th><th>Periods</th></tr></thead><tbody>' + games.map(function (m, index) {
         var ids = Object.keys(m.clubs), sides = ids.map(function (id) { var c = m.clubs[id] || {}; var nm = (c.details && c.details.name) || (id === club.id ? club.name : 'Club ' + id); return esc(nm) + ' <strong>' + esc(c.score != null ? c.score : c.goals) + '</strong>'; });
         var np = 0; if (m.players) Object.keys(m.players).forEach(function (k) { np += Object.keys(m.players[k] || {}).length; });
         var when = m.timestamp ? new Date(Number(m.timestamp) * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-        return '<tr><td>' + esc(when) + '</td><td>' + sides.join(' · ') + '</td><td>' + np + '</td><td>' + esc(m.matchId) + '</td></tr>';
+        return '<tr><td><input type="checkbox" data-lag-match="' + index + '" aria-label="Select EA game"></td><td>' + esc(when) + '</td><td>' + sides.join(' · ') + '</td><td>' + np + '</td><td>' + esc(m.matchId) + '</td><td>' + ['P1','P2','P3','OT1','OT2','OT3','OT4'].map(function (p) { return '<label style="display:inline-flex;flex-direction:row;align-items:center;margin-right:8px"><input style="height:auto" type="checkbox" data-lag-period value="' + p + '"' + (p[0] === 'P' ? ' checked' : '') + '>' + p + '</label>'; }).join('') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="muted">If the players column has numbers, EA is giving us full box scores: goals, assists, hits, saves and so on. That\'s everything the stats import needs.</p>';
       else if (r.j.status === 200) html += '<p class="muted">EA answered, but there are no recent games of this type. Try another game type above.</p>';
-      $('gamesOut').innerHTML = html;
+      $('gamesOut').innerHTML = html + (games.length ? '<section class="card"><h2>Combined game preview</h2><div id="lagoutPreview">Select one or more records.</div></section>' : '');
+      $('gamesOut').onchange = function () { lagoutPreview(games); };
     } catch (e) { $('gamesOut').innerHTML = '<div class="verdict bad">The site\'s test bridge did not answer: ' + esc(e.message) + '</div>'; }
     b.disabled = false; b.textContent = 'Load games';
   };
