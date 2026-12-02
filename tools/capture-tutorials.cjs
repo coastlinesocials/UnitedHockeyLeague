@@ -18,7 +18,7 @@ const targets = [
   { slug:'weekly-availability', url:'/lineups.html', expect:'[data-lav]', marks:['.lu-opp','.lu-chips','[data-lout]'] },
   { slug:'lineup-scheduling', url:'/manager.html#lineups', manager:true, expect:'[data-lset="502"]', marks:['#ml-week','[data-lset="502"]','[data-lsave="502"]'] },
   { slug:'getting-started', url:'/account.html', tab:'signup', expect:'#ua-form', marks:['[data-atab="signup"]','#ua-form .ua-field','#ua-save'] },
-  { slug:'game-reporting', url:'/manager.html?game=501&team=11#games', manager:true, expect:'#gi-load', marks:['[data-gopen="501"]','[data-gi-mode="ea"]','[data-gsave="501"]'] }
+  { slug:'game-reporting', url:'/manager.html?game=501&team=11#games', manager:true, expect:'#gi-load', marks:['[data-gopen="501"]','#gi-merge','[data-gsave="501"]'] }
 ];
 const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 const server = http.createServer((req,res)=>{
@@ -44,7 +44,7 @@ function mockSupabase(config) {
   }));
   if(config.tab==='signup'){profiles[0].primary_pos=null;profiles[0].secondary_pos=[];}
   const season={id:sid,name:'Season 9',published:true,is_test:false,signups_open:true,created_at:date(-240),roster_max:17,salary_cap:85000000,settings:{waivers:true}};
-  const teams=[{id:11,season_id:sid,name:'Vancouver Canucks',abbr:'VAN',active:true},{id:12,season_id:sid,name:'Edmonton Oilers',abbr:'EDM',active:true},{id:13,season_id:sid,name:'Calgary Flames',abbr:'CGY',active:true}];
+  const teams=[{id:11,season_id:sid,name:'Vancouver Canucks',abbr:'VAN',active:true,ea_club_id:'11001'},{id:12,season_id:sid,name:'Edmonton Oilers',abbr:'EDM',active:true,ea_club_id:'11002'},{id:13,season_id:sid,name:'Calgary Flames',abbr:'CGY',active:true,ea_club_id:'11003'}];
   const roster=profiles.map((p,i)=>({id:i+1,team_id:11,season_id:sid,user_id:p.id,status:i>=8?'camp':'active',contract_amount:i>=8?0:2500000+i*500000,contract_seasons:1,profiles:p,teams:teams[0]}));
   const games=[
     {id:501,season_id:sid,week:1,kind:'regular',home_id:11,away_id:12,starts_at:date(-1),status:'scheduled',decided:'reg'},
@@ -119,6 +119,12 @@ async function main(){
           if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('/@supabase/supabase-js@')){
             return route.fulfill({status:200,contentType:'text/javascript',body:'/* Local read-only Supabase fixture installed by Playwright. */'});
           }
+          if(url.origin===origin && url.pathname==='/api/ea' && route.request().method()==='GET'){
+            const names=['DemoCentre92','DemoLeft27','DemoRight16','DemoDefence4','DemoBlueLine8','DemoGoalie31'];
+            const pos=['C','LW','RW','LD','RD','G'];
+            const make=(part)=>({matchId:'DEMO-'+part,timestamp:Math.floor(Date.now()/1000)-3600*part,clubs:{'11001':{score:part===1?2:1},'11002':{score:1}},players:{'11001':Object.fromEntries(names.map((name,i)=>[String(i+1),{playername:name,position:pos[i],skgoals:part===1&&i===0?2:part===2&&i===1?1:0,skassists:i===2?1:0,skplusmin:i===5?0:1,skshots:i===5?0:2,skhits:1,skpim:0,glshots:i===5?9:0,glga:i===5?1:0}])),'11002':{}}});
+            return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:200,body:JSON.stringify([make(1),make(2)])})});
+          }
           if(url.origin===origin && route.request().method()==='GET')return route.continue();
           if(['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname)&&route.request().method()==='GET')return route.continue();
           return route.abort();
@@ -140,14 +146,16 @@ async function main(){
           await page.locator('#ua-notes').fill('Example: available Wednesday and Thursday evenings.');
         }
         if(t.slug==='game-reporting'){
-          await page.locator('#gf-as').fill('2');
-          await page.locator('#gf-hs').fill('3');
-          const player=(n)=>page.locator('[data-pl="00000000-0000-4000-8000-'+String(n).padStart(12,'0')+'"]');
-          await player(1).locator('[data-k="g"]').fill('2');
-          await player(2).locator('[data-k="g"]').fill('1');
-          await player(1).locator('[data-k="a"]').fill('1');
-          await player(6).locator('[data-k="sa"]').fill('18');
-          await player(6).locator('[data-k="ga"]').fill('2');
+          await page.locator('#gi-load').click();
+          await page.locator('[data-gi-match]').nth(1).waitFor({state:'visible'});
+          for(const row of await page.locator('[data-gi-match]').all()){
+            await row.locator('[data-gi-select]').check();
+          }
+          await page.locator('[data-gi-match]').nth(0).locator('[data-gi-period][value="P3"]').uncheck();
+          await page.locator('[data-gi-match]').nth(1).locator('[data-gi-period][value="P1"]').uncheck();
+          await page.locator('#gi-merge').click();
+          await page.locator('[data-gi-apply]').click();
+          if(await page.locator('#gf-as').inputValue()!=='2'||await page.locator('#gf-hs').inputValue()!=='3')throw Error('Demo EA merge did not populate the official score.');
         }
         await page.evaluate(async()=>{if(document.fonts)await document.fonts.ready;window.scrollTo({top:0,left:0,behavior:'instant'});});
         const boxes=[];
