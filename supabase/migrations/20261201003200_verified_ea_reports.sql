@@ -60,6 +60,7 @@ create table public.uhl_report_review(
  submitted_by uuid not null, submitted_at timestamptz not null default now(),
  method text not null check(method in ('manual','screenshot')),
  hs int not null, aws int not null, how text not null, players jsonb not null,
+ evidence text not null check(char_length(trim(evidence)) between 5 and 2000),
  status text not null default 'pending' check(status in ('pending','approved','rejected','superseded')),
  reviewed_by uuid, reviewed_at timestamptz
 );
@@ -116,7 +117,7 @@ end $$;
 revoke execute on function public.report_game(bigint,bigint,int,int,text,jsonb,boolean) from public,anon,authenticated;
 grant execute on function public.report_game(bigint,bigint,int,int,text,jsonb,boolean) to authenticated;
 -- Browser may only queue manual/OCR fallback. Nothing enters official statistics until reviewed.
-create function public.uhl_submit_game_report(gid bigint,tid bigint,hs int,aws int,how text,players jsonb,method text,segments jsonb default '[]') returns text
+create function public.uhl_submit_game_report(gid bigint,tid bigint,hs int,aws int,how text,players jsonb,method text,segments jsonb default '[]',evidence text default null) returns text
 language plpgsql security definer set search_path='' as $$
 declare g public.games;
 begin
@@ -126,13 +127,18 @@ begin
  if g.forfeit or g.status in ('cancelled','postponed') or now()<g.starts_at-interval '10 minutes' or not public.game_window_open(g) then raise exception 'Game reporting unavailable';end if;
  if hs is null or aws is null or hs not between 0 and 99 or aws not between 0 and 99 or hs=aws or how is null or how not in ('reg','ot','so') or (how<>'reg' and abs(hs-aws)<>1) then raise exception 'Invalid score';end if;
  if jsonb_typeof(players) is distinct from 'array' or jsonb_array_length(players) not between 1 and 30 or octet_length(players::text)>30000 then raise exception 'Invalid player rows';end if;
+ if evidence is null or char_length(trim(evidence)) not between 5 and 2000 then raise exception 'Provide a screenshot, clip or ticket reference for staff review';end if;
+ if (select count(distinct x->>'user_id') from jsonb_array_elements(players)x)<>jsonb_array_length(players) then raise exception 'Duplicate or missing player';end if;
+ if exists(select 1 from jsonb_array_elements(players)x where coalesce(x->>'pos','') not in ('C','LW','RW','LD','RD','G') or not exists(select 1 from public.roster_spots rs where rs.team_id=tid and rs.user_id=(x->>'user_id')::uuid and rs.status in ('active','camp'))) then raise exception 'Select eligible roster players and positions';end if;
+ if exists(select 1 from jsonb_array_elements(players)x cross join unnest(array['g','a','pm','sog','hits','pim','sa','ga']) k where (x->>k) is null or (x->>k)::int < case when k='pm' then -30 else 0 end or (x->>k)::int > case when k in ('g','a','pm') then 30 else 99 end) then raise exception 'Invalid player statistic';end if;
+ if (select coalesce(sum((x->>'g')::int),0) from jsonb_array_elements(players)x)<>(case when tid=g.home_id then hs else aws end)-(case when how='so' and ((tid=g.home_id and hs>aws) or (tid=g.away_id and aws>hs)) then 1 else 0 end) then raise exception 'Player goals must equal the team score';end if;
  if exists(select 1 from public.uhl_game_report_sources s where s.game_id=gid and s.team_id=tid and s.verified_at is not null) then raise exception 'Verified EA statistics cannot be replaced by fallback. Open a dispute ticket.';end if;
  update public.uhl_report_review set status='superseded',reviewed_at=now() where game_id=gid and team_id=tid and status='pending';
- insert into public.uhl_report_review(game_id,team_id,submitted_by,method,hs,aws,how,players) values(gid,tid,auth.uid(),method,hs,aws,how,players);
+ insert into public.uhl_report_review(game_id,team_id,submitted_by,method,hs,aws,how,players,evidence) values(gid,tid,auth.uid(),method,hs,aws,how,players,trim(evidence));
  return 'pending_review';
 end $$;
-revoke execute on function public.uhl_submit_game_report(bigint,bigint,int,int,text,jsonb,text,jsonb) from public,anon,authenticated;
-grant execute on function public.uhl_submit_game_report(bigint,bigint,int,int,text,jsonb,text,jsonb) to authenticated;
+revoke execute on function public.uhl_submit_game_report(bigint,bigint,int,int,text,jsonb,text,jsonb,text) from public,anon,authenticated;
+grant execute on function public.uhl_submit_game_report(bigint,bigint,int,int,text,jsonb,text,jsonb,text) to authenticated;
 create function public.uhl_review_fallback_report(rid bigint,approve boolean) returns text
 language plpgsql security definer set search_path='' as $$
 declare r public.uhl_report_review;g public.games;result text;
@@ -243,8 +249,8 @@ begin
  insert into public.uhl_report_review(game_id,team_id,submitted_by,method,hs,aws,how,players) values(gid,tid,auth.uid(),method,hs,aws,how,players);
  return 'pending_review';
 end $$;
-revoke execute on function public.uhl_submit_game_report(bigint,bigint,int,int,text,jsonb,text,jsonb) from public,anon,authenticated;
-grant execute on function public.uhl_submit_game_report(bigint,bigint,int,int,text,jsonb,text,jsonb) to authenticated;
+revoke execute on function public.uhl_submit_game_report(bigint,bigint,int,int,text,jsonb,text,jsonb,text) from public,anon,authenticated;
+grant execute on function public.uhl_submit_game_report(bigint,bigint,int,int,text,jsonb,text,jsonb,text) to authenticated;
 create function public.uhl_review_fallback_report(rid bigint,approve boolean) returns text
 language plpgsql security definer set search_path='' as $$
 declare r public.uhl_report_review;g public.games;result text;
