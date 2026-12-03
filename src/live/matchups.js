@@ -150,7 +150,7 @@
     var lg = LG(); if (!lg) return;
     if (!lg.L.sid) await lg.loadSeasons();
     var s = lg.season();
-    var top = function (sub, tools) { return (s ? lg.seasonBar(function () { M.sid = null; M.week = null; page(); }) : '') + '<div class="rc-top"><span class="rc-tl"><span class="rc-k">UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : '') + (M.week ? ' · WEEK ' + M.week + (weeks().length ? ' OF ' + weeks()[weeks().length - 1] : '') : '') + '</span><h1>Matchups</h1><span class="rc-sub">' + sub + '</span></span>' + (tools ? '<span class="rc-tools">' + tools + '</span>' : '') + '</div>'; };
+    var top = function (sub, tools) { return (lg.L.seasons.length ? lg.seasonBar(function () { M.sid = null; M.week = null; page(); }) : '') + '<div class="rc-top"><span class="rc-tl"><span class="rc-k">UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : '') + (M.week ? ' · WEEK ' + M.week + (weeks().length ? ' OF ' + weeks()[weeks().length - 1] : '') : '') + '</span><h1>Matchups</h1><span class="rc-sub">' + sub + '</span></span>' + (tools ? '<span class="rc-tools">' + tools + '</span>' : '') + '</div>'; };
     if (!s) { host.innerHTML = top('Game night previews, lineups and results.'); var box = document.createElement('div'); host.appendChild(box); return lg.noSeason(box, 'Matchups'); }
     if (M.sid !== s.id) { host.innerHTML = top('Loading game nights…'); await load(s.id); M.week = null; }
     if (!M.games.length) {
