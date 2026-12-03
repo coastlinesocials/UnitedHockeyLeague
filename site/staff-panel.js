@@ -12,6 +12,7 @@
     ['SEASON', [
       ['signups', 'Season signups', ALL, 'signups', 'Everyone signed up for the season: positions, nights, status and spreadsheet download.'],
       ['season', 'Season creator', LEAD, 'seasonc', 'Set up a new season step by step. Nothing is public until you publish.'],
+      ['demo', 'Demo seasons', LEAD, 'demo', 'Create isolated fictional teams, players and games for recording and demonstrations.'],
       ['schedule', 'Schedule creator', LEAD, 'schedc', 'Set the weeks, nights and weighting, generate, then fix conflicts.'],
       ['playoffs', 'Playoffs and bracket', LEAD, 'playoffsc', 'Set the format and series, build the bracket from standings, then publish it.'],
       ['settings', 'League settings', LEAD, 'settings', 'Turn league rules on and off without touching code.']]],
@@ -141,6 +142,7 @@
       main.innerHTML = '<div class="sp-title"><div><span class="sp-k">STAFF PANEL · NHL</span><h1>' + esc(i[1]) + '</h1><p>' + esc(i[4]) + '</p></div></div><div id="sp-tool" class="sp-tool"></div>';
       if (i[0] === 'newsc' && window.UHLStaffNewsKind) window.UHLStaffNewsKind();
       if (i[0] === 'discord') { if (window.UHLDiscordView) window.UHLDiscordView($('sp-tool')); else $('sp-tool').innerHTML = '<section class="ua-card"><p class="ua-sub">The Discord tools did not load. Refresh the page.</p></section>'; }
+      else if (i[0] === 'demo') { if(window.UHLDemoOpen)window.UHLDemoOpen($('sp-tool'),'sixes');else $('sp-tool').textContent='Demo tools did not load.'; }
       else { U.staff.tab = i[3]; U.renderStaff(); }
     }
     wire();
