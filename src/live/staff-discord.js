@@ -164,9 +164,10 @@
         sb.from('discord_dm_campaigns').select('*,discord_dm_recipients(id,discord_id,status,result)').order('id',{ascending:false}).limit(20),
         sb.from('discord_slash_commands').select('*').order('name'),
         sb.from('discord_slash_usage').select('*'),
-        sb.from('discord_slash_sync').select('*').maybeSingle()
+        sb.from('discord_slash_sync').select('*').maybeSingle(),
+        sb.from('discord_plg_jobs').select('id,event_id,kind,title,status,created_at,result').order('id',{ascending:false}).limit(30)
       ]);
-      D = { state: q[0].data, jobs: q[1].data || [], settings: q[2].data, events: q[3].data || [], setup: (q[4].data || [])[0] || null, templates: q[5].data || [], styles: q[6].data || [], admin: q[7].data || [], maps: q[8].data || [], rules: q[9].data || [], upcoming: q[10].data || [], campaignSeasons:q[11].data||[], campaigns:q[12].data||[], commands:q[13].data||[], commandUsage:q[14].data||[], commandSync:q[15].data||{}, loaded: true };
+      D = { state: q[0].data, jobs: q[1].data || [], settings: q[2].data, events: q[3].data || [], setup: (q[4].data || [])[0] || null, templates: q[5].data || [], styles: q[6].data || [], admin: q[7].data || [], maps: q[8].data || [], rules: q[9].data || [], upcoming: q[10].data || [], campaignSeasons:q[11].data||[], campaigns:q[12].data||[], commands:q[13].data||[], commandUsage:q[14].data||[], commandSync:q[15].data||{}, plgJobs:q[16].data||[], loaded: true };
       var bad = q.filter(function (r) { return r.error; })[0];
       if (bad) V.notice = { ok: false, text: 'Some bot data could not load: ' + bad.error.message };
     } catch (e) { V.notice = { ok: false, text: String(e) }; D.loaded = true; }
@@ -480,7 +481,15 @@
       '<form id="dbm-plg-event" class="dbm-form">' + field('Active Pro League event', '<select name="event"' + (s.plg_sync ? ' disabled' : '') + '>' + options + '</select>') + '<div class="ua-actions"><button type="submit" class="ua-btn ghost"' + (s.plg_sync ? ' disabled' : needs(true)) + '>Save event for preview</button></div></form>' +
       (pp.at ? '<p class="ua-hint">Last check ' + esc(ago(pp.at)) + '</p>' + (pp.error ? '<p class="ua-hint">' + esc(pp.error) + '</p>' : '') + stats(pp, [['checked','Checked'],['add','To add'],['remove','To remove'],['missing','Not in server','warn'],['failed','Failed','bad'],['applied','Changed']]) + changes(pp) + '<details class="dbm-more"><summary>Role and channel plan</summary><div class="dbm-list">' + (pp.resources || []).map(function (line) { return '<div class="dbm-row">' + esc(line) + '</div>'; }).join('') + '</div></details>' : '<p class="ua-sub">Waiting for the bot preview.</p>') +
       '<div class="ua-actions"><button type="button" class="ua-btn" id="dbm-plgsync"' + (!s.plg_sync && (!pp.ready || !live()) ? ' disabled' : '') + '>' + (s.plg_sync ? 'Turn Pro League sync off' : 'Enable Pro League sync') + '</button><button type="button" class="ua-btn ghost" id="dbm-plgcheck"' + needs(true) + '>Refresh preview now</button></div><p class="ua-hint">Pro League Staff sits immediately beneath League Staff. All other Pro League roles sit below UHL team and management roles. Enabling creates only mapped Pro League resources. Disabling leaves existing roles and channels in place.</p>';
-    return card('Signup role', reg, 'S9 Registered', pill(s.registration_sync)) + card('Team and management roles', team, '', pill(s.team_sync)) + card('Pro League Discord', plg, '', pill(s.plg_sync)) + card('Server roles', server, roles().length + ' roles found on the server.');
+    var plgMessages = '<form id="dbm-plg-notices" class="dbm-form">' +
+      sw('posts',s.plg_posts,'Pro League transaction announcements','Confirmed signings, management appointments and releases only.',false) +
+      sw('dms',s.plg_dms,'Pro League offer and roster DMs','Private offers, accepted offers and release notices. No historical backfill.',false) +
+      sw('recruit',s.plg_recruit_enabled,'Public looking for team channel','Creates #pro-league-l4-team outside the private Pro League category.',false) +
+      field('Main server category', '<select name="parent">' + chanOpts(s.plg_recruit_parent || '', {kinds:[4],blank:'No category (server root)'}) + '</select>', 'Choose the public community category. Existing channels are not moved.') +
+      '<div class="ua-actions"><button type="submit" class="ua-btn">Save Pro League messaging</button></div></form>' +
+      '<p class="ua-hint">Role sync must be enabled; messages only run for the selected real active event. The new transactions channel is provisioned in the private Pro League category.</p>' +
+      '<h3 class="dbm-h3">Recent Pro League deliveries</h3>' + ((D.plgJobs||[]).length?'<div class="dbm-list">'+D.plgJobs.map(function(j){return '<div class="dbm-row"><span><strong>'+esc(j.title)+'</strong><small>'+esc(j.kind+' · '+when(j.created_at)+(j.result?' · '+j.result:''))+'</small></span>'+status(j.status)+'</div>';}).join('')+'</div>':'<p class="ua-sub">No deliveries yet.</p>');
+    return card('Signup role', reg, 'S9 Registered', pill(s.registration_sync)) + card('Team and management roles', team, '', pill(s.team_sync)) + card('Pro League Discord', plg, '', pill(s.plg_sync)) + card('Pro League messaging & recruitment',plgMessages,'',pill(s.plg_posts||s.plg_dms)) + card('Server roles', server, roles().length + ' roles found on the server.');
   }
 
   // ---------- server tools ----------
@@ -541,6 +550,8 @@
     var s = D.settings || {};
     var rg = host.querySelector('#dbm-reg');
     if (rg) rg.onsubmit = async function (e) { e.preventDefault(); var on = rg.elements.on.checked; if (on && !s.registration_sync && !await ask('Start giving and removing the S9 Registered role automatically?', 'Turn on')) return; act(rg.querySelector('[type=submit]'), 'discord_save_automations', { p_registration: on, p_transactions: !!s.transaction_posts, p_dms: !!s.player_dms, p_channel: s.transaction_channel || null }, on ? 'Signup role sync is on.' : 'Signup role sync is off.'); };
+    var pn=host.querySelector('#dbm-plg-notices');
+    if(pn)pn.onsubmit=async function(e){e.preventDefault();var a=pn.elements;if(!await ask('Save Pro League messaging and recruitment settings? Enabled recruitment creates a public channel.','Save'))return;await act(pn.querySelector('[type=submit]'),'discord_save_plg_messages',{p_posts:a.posts.checked,p_dms:a.dms.checked,p_recruit:a.recruit.checked,p_parent:a.parent.value||null},'Saved. The bot will reconcile channels and deliver new eligible notices.');};
     var pf = host.querySelector('#dbm-plg-event');
     if (pf) pf.onsubmit = async function (e) { e.preventDefault(); if (s.plg_sync) return; var value = pf.elements.event.value; await act(pf.querySelector('[type=submit]'), 'discord_plg_select', { p_event: value ? Number(value) : null }, 'Event saved. Refresh the preview before enabling.'); };
     var ps = host.querySelector('#dbm-plgsync');

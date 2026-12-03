@@ -8,7 +8,7 @@ const LEADERS=['1172241821062152243','841079168062324756'];
 const UHL_MANAGEMENT=['844026630674579506','844028661598257163'];
 const CATEGORY='—— UHL Pro League ——';
 const BASE_ROLES: Record<string,string>={'role:staff':'Pro League Staff','role:participant':'Pro League','role:owner':'Pro League Owner','role:management':'Pro League Management'};
-const CHANNELS: Record<string,string>={'channel:staff':'pro-league-staff','channel:announcements':'pro-league-announcements','channel:management':'management','channel:shoutbox':'pl-shoutbox','channel:scrims':'scrims'};
+const CHANNELS: Record<string,string>={'channel:staff':'pro-league-staff','channel:announcements':'pro-league-announcements','channel:management':'management','channel:shoutbox':'pl-shoutbox','channel:scrims':'scrims','channel:transactions':'pro-league-transactions'};
 type Snapshot={event_id:number|null;active_event:number|null;events:{id:number;name:string;status:string}[];teams:{id:number;name:string}[];members:{discord_id:string;staff:boolean;participant:boolean;owner:boolean;management:boolean;teams:number[]}[]};
 type Detail={player:string;id:string;add:string[];remove:string[];note?:string};
 
@@ -19,6 +19,8 @@ export async function reconcileProLeague(guild:Guild,db:SupabaseClient,enabled:b
    db.rpc('discord_plg_snapshot'),db.from('discord_plg_resources').select('resource_key,discord_id'),db.from('discord_team_roles').select('player_role,management_role')
   ]);
   if(se||me||ue||!snap||!Array.isArray(snap.members)||!Array.isArray(snap.teams)||!uhl?.length||!maps||(maps.length>=1000||uhl.length>=1000))throw new Error('Incomplete Pro League snapshot or role mappings');
+  const {data:msgSettings,error:msgError}=await db.from('discord_automation_settings').select('plg_recruit_enabled,plg_recruit_parent').single();
+  if(msgError||!msgSettings)throw new Error('Recruitment configuration unavailable');
   const s=snap as Snapshot;summary.event_id=s.event_id;summary.active_event=s.active_event;summary.events=s.events;
   const apply=enabled&&!config.dryRun;
   const mapped=new Map<string,string>(maps.map(m=>[m.resource_key,m.discord_id]));
@@ -60,6 +62,15 @@ export async function reconcileProLeague(guild:Guild,db:SupabaseClient,enabled:b
    if(!id&&catId&&existingChannels.some(c=>!!c&&c.parentId===catId&&c.name===name))throw new Error('Channel name collision in Pro League category: '+name);
    summary.resources.push((id?'Keep channel: ':'Create channel: ')+name);
   }
+  const recruitId=mapped.get('channel:recruitment');
+  const recruitParent=msgSettings.plg_recruit_parent as string|null;
+  if(recruitId&&existingChannels.get(recruitId)?.type!==ChannelType.GuildText)throw new Error('Mapped recruitment channel missing; review manually');
+  if(msgSettings.plg_recruit_enabled&&!recruitId){
+   const parent=recruitParent?existingChannels.get(recruitParent):null;
+   if(recruitParent&&(!parent||parent.type!==ChannelType.GuildCategory||recruitParent===catId||parent.name===CATEGORY||!parent.permissionsFor(guild.roles.everyone)?.has(P.ViewChannel)))throw new Error('Choose a public main server category, or no category, for recruitment');
+   if(existingChannels.some(c=>c?.name==='pro-league-l4-team'))throw new Error('Recruitment channel already exists; review manually before creating another');
+   summary.resources.push('Create public #pro-league-l4-team'+(parent?' in '+parent.name:' outside any category'));
+  }else if(recruitId)summary.resources.push('Keep public #pro-league-l4-team');
   // Fetch the full member set before any mutation; this also catches unlinked former role holders.
   const members=await guild.members.fetch({time:60000});
   const want=new Map(s.members.map(row=>[row.discord_id,desiredKeys(row)]));
@@ -132,7 +143,7 @@ export async function reconcileProLeague(guild:Guild,db:SupabaseClient,enabled:b
    return [
     {id:guild.id,type:OverwriteType.Role,deny:[P.ViewChannel,P.SendMessages,...threads]},
     ...staff.map(id=>({id,type:OverwriteType.Role,allow:write})),
-    ...participants.map(id=>({id,type:OverwriteType.Role,allow:mode==='announcements'?read:write,...(mode==='announcements'?{deny:[P.SendMessages,...threads]}:{})})),
+    ...participants.map(id=>({id,type:OverwriteType.Role,allow:(mode==='announcements'||mode==='transactions')?read:write,...((mode==='announcements'||mode==='transactions')?{deny:[P.SendMessages,...threads]}:{})})),
     {id:bot.id,type:OverwriteType.Member,allow:[...write,P.EmbedLinks,P.ManageChannels,P.ManageRoles]}
    ];
   };
@@ -146,6 +157,16 @@ export async function reconcileProLeague(guild:Guild,db:SupabaseClient,enabled:b
    await save(key,c.id);
   }
   await stillEnabled();
+  if(msgSettings.plg_recruit_enabled&&!recruitId){
+   const {data:latest,error:latestError}=await db.from('discord_automation_settings').select('plg_recruit_enabled,plg_recruit_parent').single();
+   if(latestError||!latest?.plg_recruit_enabled||latest.plg_recruit_parent!==recruitParent)throw new Error('Recruitment settings changed; retrying');
+   // No changes to existing public/private categories. Only new channel is public.
+   const channel=await guild.channels.create({name:'pro-league-l4-team',type:ChannelType.GuildText,parent:recruitParent??undefined,
+    topic:'Find a UHL Pro League team or recruit players. Registration is not required to use this channel.',
+    permissionOverwrites:[{id:guild.id,type:OverwriteType.Role,allow:[P.ViewChannel,P.ReadMessageHistory,P.SendMessages]},{id:bot.id,type:OverwriteType.Member,allow:[...write,P.ManageChannels,P.EmbedLinks]}],
+    reason:'UHL leadership enabled public Pro League recruitment'});
+   await save('channel:recruitment',channel.id);
+  }
   for(const item of plan){
    const member=members.get(item.id)!;
    try{

@@ -5,6 +5,7 @@ import { processAdmin } from './admin.js';
 import { provisionManagement } from './management.js';
 import { reconcileTeams } from './teams.js';
 import { reconcileProLeague } from './plg.js';
+import { deliverProLeague } from './plg-notices.js';
 import { reconcileRegistration, deliverLeagueEvent } from './automation.js';
 import { config } from './config.js';
 import { deliverCampaign } from './campaign.js';
@@ -45,6 +46,7 @@ export function startControl(guild: Guild, db: SupabaseClient) {
       await processAdmin(guild,db,()=>{lastSync=0;lastDiscovery=0;});
       await deliverLeagueEvent(guild,db,settings.transaction_channel,settings.dm_site_origin);
       await deliverCampaign(guild,db);
+      await deliverProLeague(guild,db).catch(e=>console.error('Pro League delivery:',e instanceof Error?e.message:'Error'));
       // Explicit staff messages are allowed only in the known test channel during dry run.
       // No automatic roles or league events are enabled here.
       const {data,error:claimError} = await db.rpc('discord_claim_message');
