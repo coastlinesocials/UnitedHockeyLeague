@@ -178,6 +178,7 @@
     var host = U.appHost();
     host.classList.add('acc-wide');
     var id = decodeURIComponent((location.hash || '').slice(1));
+    if(window.UHLDemoPreview&&window.UHLDemoPreview.object(id))return window.UHLDemoPreview.detail(host,new URLSearchParams(location.search).get('league')==='pro'?'plg':'sixes','player',id);
     if (!id && U.user) id = U.user.id;
     if (!id) { host.innerHTML = '<div class="acc-pad"><section class="ua-card"><h2>Player profiles</h2><p class="ua-sub">Pick a player from a roster, the free agent list or the <a class="ua-link" href="players.html">player archive</a>.</p></section></div>'; return; }
     var pr = await sb.from('profiles').select('id, gamertag, discord_name, avatar_url, platform, primary_pos, secondary_pos, shoots, jersey, country, bio, twitch, ea_id, xbox_gt, psn_id, youtube, x_handle, created_at').eq('id', id).maybeSingle();

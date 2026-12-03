@@ -41,6 +41,7 @@
   // ---------- shared data ----------
   var G = { sid: null, games: [], teams: {}, tlist: [] };
   async function loadGames(sid) {
+    var dp=window.UHLDemoPreview;if(dp&&dp.id(sid)){var d=await dp.get(dp.id(sid),'sixes');G.sid=sid;G.games=dp.games(d);G.tlist=dp.teams(d);G.teams={};G.tlist.forEach(function(t){G.teams[t.id]=t;});G.series=[];return;}
     var res = await Promise.all([
       fetchAll(function () { return sb.from('games').select('*').eq('season_id', sid).order('starts_at').order('id'); }),
       sb.from('teams').select('id, name, abbr, conference, division, active').eq('season_id', sid).order('name')
@@ -235,7 +236,7 @@
     if (!s) { host.innerHTML = top; var box = document.createElement('div'); host.appendChild(box); return lg.noSeason(box, 'Stats'); }
     if (!G.games.length) { host.innerHTML = top + comingCard(s, 'Stats'); wireStats(host); return; }
     var key = s.id + '|' + SX.kind;
-    if (SX.key !== key) { var r = await sb.rpc('player_stats', { sid: s.id, k: SX.kind }); SX.rows = r.data || []; SX.key = key; await lg.loadCareers(SX.rows.map(function (x) { return x.user_id; })); }
+    if (SX.key !== key) { var dp=window.UHLDemoPreview;var r=s.is_demo?{data:SX.kind==='regular'?dp.stats(await dp.get(dp.id(s.id),'sixes')):[]}:await sb.rpc('player_stats', { sid: s.id, k: SX.kind }); SX.rows = r.data || []; SX.key = key; await lg.loadCareers(SX.rows.map(function (x) { return x.user_id; })); }
     var gl = SX.tab === 'gl', cols = gl ? GLC : SKC, sort = SX.sort || (gl ? 'w' : 'pts');
     var GRP = { F: ['C', 'LW', 'RW'], D: ['LD', 'RD'] };
     var rows = SX.rows.filter(function (x) { return x.goalie === gl && (!SX.grp || gl || GRP[SX.grp].indexOf(x.pos) >= 0); });
@@ -352,7 +353,8 @@
 
   async function gamePage() {
     var host = U.appHost(); host.classList.add('lg-wide');
-    var id = Number(new URLSearchParams(location.search).get('id'));
+    var rawId=new URLSearchParams(location.search).get('id');if(window.UHLDemoPreview&&window.UHLDemoPreview.object(rawId))return window.UHLDemoPreview.detail(host,new URLSearchParams(location.search).get('league')==='pro'?'plg':'sixes','game',rawId);
+    var id = Number(rawId);
     var nf = function (msg) { host.innerHTML = header('UHL · NHL', 'Game center', '') + '<section class="ua-card"><h2>' + msg + '</h2><p class="ua-sub">Pick a game from the <a class="ua-link" href="schedule.html">schedule</a>.</p></section>'; };
     if (!id) return nf('No game picked');
     var r = await sb.from('games').select('*').eq('id', id).maybeSingle(), g = r.data;
@@ -698,6 +700,7 @@
     var mine = [], games = [], avail = {}, lines = {}, tm = {};
     var lg=LG(); if(lg&&!lg.L.sid)await lg.loadSeasons();
     var selected=lg&&lg.season(), sid=selected&&selected.id;
+    if(selected&&selected.is_demo){host.innerHTML=lg.seasonBar(lineupsPage)+top('Demo lineups')+'<section class="ua-card"><p class="ua-sub">Fictional lineups are not connected to the live lineup workflow. Select another season to use lineups.</p></section>';return;}
     if(!sid){var open=await sb.from('seasons').select('id').eq('is_test',false).eq('signups_open',true).order('created_at',{ascending:false}).limit(1);sid=(open.data||[]).length?open.data[0].id:null;}
     var sandbox=!!(selected&&selected.is_test&&['lead','founder','commish','staff'].indexOf(U.role)>=0);
     var staffLink=sandbox?'<a class="ua-btn ghost small" href="manager.html?season='+encodeURIComponent(sid)+'#lineups">Manage test teams</a>':'';
