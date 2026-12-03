@@ -1,5 +1,41 @@
 # UHL Development Roadmap
 
+## Current work list | December 3, 2026
+
+This section supersedes older status labels and priority ordering below. Detailed requirements and policy decisions remain in [the December 2 development handoff](HANDOFF_2026-12-02.md) and [the Discord roadmap](discord-bot/ROADMAP.md). Implementation in GitHub does not establish production acceptance.
+
+### Implemented baseline / verification outstanding
+
+- Pro League ranking foundation: versioned configurable rules, rolling window, recent-event and best-N options, placement points, event weights, reviewed official/external results, CSV/JSON historical import, snapshots, public player/team rankings and top-six team rating. Ranking commits 1375e96d, c9ffc586 and ffbe8239 are in the repository; owner reports pushing the latest ranking update and viewing the interface. Initial scoring policy remains unpublished; no historical results assumed imported.
+- Pro League event/team registration, custom clubs, offers, round robin, Swiss and manual schedules, box scores, separate staff portal; existing Discord role/channel sync and opt-in recruitment/notifications implemented. Verify actual lifecycle and Discord permissions.
+- Scheduled Discord message editing merged (eedf42f9); verify deployment and editing/recurrence.
+- Isolated 60-player/four-team demo workbench, native staff previews and Sixes lineup rehearsals implemented. Live transaction coverage is incomplete; no real accounts, rankings, payments or Discord effects from demos.
+- Main UHL roster/cap/IR/transaction compliance and player-stat-free forfeits have implementation commits; the older pending labels below are historical. Test production behavior rather than rebuilding from scratch.
+
+### Recommended next work (order proposed, not a new policy)
+
+1. **Main UHL Season 9 launch readiness:** verify real EA connectivity after rotating the exposed credential; club/identity matching, lagout merge, manual reporting, forfeits, Game Day codes/server veto/lineups, compliance and transaction deadlines. Complete end-to-end rehearsal before January 27, 2027. Review the outstanding playoff/IR rules with leadership.
+2. **Account security:** verify current implementation, then finish audited per-account-pair shared-IP review/dismissal/restore and young-account alert review; no automatic bans.
+3. **Pro League release eligibility:** implement/verify the confirmed rule: 0 official event GP allows a different team but never any previous team in that event; 1+ GP after release ends event participation. Enforce atomically across offers, acceptance, staff additions and transfers; clarify exceptional departure scenarios.
+4. **Discord:** verify PLG role sync, notifications, rejoin restoration and existing scheduled message editing. Implement the previously agreed sent-message embed editor (edit original bot-authored server posts without reposting); keep scheduled editing separate.
+5. **Pro League competition lifecycle:** finish and test automatic registration/deadline validation, team readiness, roster locks, schedule publication, Swiss pairing/recovery, playoff brackets and completion/results as required; plan first pilot event. Inspect existing code before adding features.
+6. **Payments:** settle PayPal Business provider approval, applicable competition requirements and owner-paid entry/refund/fixed-prize policies. Implement registration and payment windows, owner checkout, verified webhooks, payment reminders and disqualification/reconciliation in sandbox; no real-money collection before approval. Only then develop Sixes loyalty credits with private balances and funded redemption.
+
+### Deferred ranking integration (owner requested later, December 3)
+
+- Add Ranking Settings to Pro League event creation/editing, linked to the existing ranking engine rather than a second source of truth: ranked/unranked toggle, default 1.0x, 0.5x/1.0x/1.5x/2.0x presets and custom positive multiplier (zero/unranked excluded from points). Show weighting publicly. Staff retroactive changes require audit and recalculation/review of official results; preserve previously published snapshots.
+- Add configurable optional event rating caps; keep enforcement disabled until leadership approves thresholds, treatment of unrated players, eligibility snapshot timing and prospective top-six roster checks. Open events remain unrestricted.
+- Defer historical CSV/JSON result preparation/import, verification of external source permissions/identity and initial historical points until requested. Import tooling already exists; do not rebuild it or assume results have been loaded.
+- Defer player profile rank cards/badges, dated movement indicators, ranking graphs, ranking-based group/tier/seeding integration, organization aliases/rebrand links and isolated ranking fixtures. Small roster/standings rank links already exist; verify them. Verify team historical event results presentation before further implementation.
+- Before the first ranked event, approve and publish scoring rules and verify final-result staging, weighted calculations, snapshot/recalculation and official vs external data separation. A pilot may be unranked; historical imports need not block launch.
+
+### Later backlog / policy decisions
+
+- Native demo transaction adapters (draft, bidding, waivers, additional management flows), test-only rankings/credit/payment previews when those systems are ready.
+- NHL/AHL affiliation and eligibility rules engine; performance-based management salary formula; final playoff policies; historical data enrichment and game logs.
+- Tutorials remain intentionally removed until separately requested; retain the authoring facility.
+- Optional Discord slash commands, advanced automation/recaps and moderation, plus general UI/accessibility/mobile polish.
+
 ## Future: Eligibility Rules Engine
 
 **Status:** Backlog — deferred until league leadership determines the eligibility policy. No thresholds or classifications have been approved.
