@@ -202,6 +202,11 @@ begin
  elsif p_action='weight' then
   if e.status='withdrawn' then raise exception 'Withdrawn results cannot be reweighted';end if;
   update public.plg_power_events set weight=p_weight where id=e.id;
+ elsif p_action='discard' then
+  if e.status<>'draft' then raise exception 'Only an unpublished draft can be discarded; withdraw approved results first';end if;
+  insert into public.plg_power_audit(actor,action,target_id,details) values(auth.uid(),'discard_draft',e.id,jsonb_build_object('event',to_jsonb(e),'finishes',coalesce((select jsonb_agg(to_jsonb(f)||jsonb_build_object('appearances',coalesce((select jsonb_agg(to_jsonb(a)) from public.plg_power_appearances a where a.finish_id=f.id),'[]'))) from public.plg_power_finishes f where f.ranking_event_id=e.id),'[]')));
+  delete from public.plg_power_events where id=e.id;
+  return;
  elsif p_action='reopen' then
   if e.status<>'withdrawn' then raise exception 'Withdraw results first';end if;
   update public.plg_power_events set status='draft',approved_at=null where id=e.id;
