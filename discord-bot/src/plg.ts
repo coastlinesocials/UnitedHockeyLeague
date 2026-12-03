@@ -25,7 +25,7 @@ export async function reconcileProLeague(guild:Guild,db:SupabaseClient,enabled:b
   const reserved=new Set<string>([guild.id,LEAGUE_STAFF,...LEADERS,...UHL_MANAGEMENT,...uhl.flatMap(m=>[m.player_role,m.management_role])]);
   if([...mapped.values()].some(id=>reserved.has(id)))throw new Error('A Pro League mapping overlaps a protected UHL role');
   const names=new Map<string,string>(Object.entries(BASE_ROLES));
-  for(const t of s.teams)names.set('role:team:'+t.id,'PLG · '+t.name);
+  for(const t of s.teams)names.set('role:team:'+t.id,'PL · '+t.name);
   const stale=[...mapped.keys()].filter(k=>k.startsWith('role:team:')&&!names.has(k));
   const allRoles=await guild.roles.fetch();
   const bot=await guild.members.fetchMe();
