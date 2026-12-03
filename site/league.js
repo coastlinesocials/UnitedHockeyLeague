@@ -25,7 +25,7 @@
     if(r.error||!r.data||r.data.league!==kind)throw Error('Staff demo unavailable');
     return r.data;
   }
-  function demoProfile(d,p){return {id:demoKey(d.id,p.id),gamertag:p.name,discord_name:'',primary_pos:p.pos,secondary_pos:[p.secondary],platform:p.platform==='Xbox'?'xbox':'playstation',jersey:p.id};}
+  function demoProfile(d,p){var k=Math.max(0,Math.min(4,(Number(p.template)||1)-1)),colors=['#2D6086','#567D46','#7752A8','#AD6A35','#476478'],bios=['Two-way player focused on quick puck movement.','Team-first player focused on positioning and defensive reads.','Competitive sixes player who enjoys building chemistry.','Versatile player available for multiple positions.','Experienced club player focused on communication.'];var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="'+colors[k]+'"/><path d="M48 14 77 26v26c0 15-13 27-29 32C32 79 19 67 19 52V26z" fill="none" stroke="white" stroke-opacity=".45" stroke-width="3"/><path d="m32 36 22 29h12l8-8" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="65" r="5" fill="white"/></svg>';return {id:demoKey(d.id,p.id),gamertag:p.name,discord_name:p.name+'.demo',avatar_url:'data:image/svg+xml,'+encodeURIComponent(svg),primary_pos:p.pos,secondary_pos:[p.secondary].filter(Boolean),platform:p.platform==='Xbox'?'xbox':'playstation',jersey:p.id,shoots:p.id%2?'L':'R',country:p.id%3?'Canada':'United States',bio:p.pos==='G'?'Goalie focused on rebound control and communication.':bios[k],ea_id:p.name+'EA',created_at:'2025-01-02T12:00:00Z'};}
   function demoTeams(d){return d.data.teams.map(function(t){return Object.assign({},t,{id:demoKey(d.id,t.id),active:true,conference:d.league==='sixes'?(t.id<=2?'Western':'Eastern'):null,division:d.league==='sixes'?(t.id<=2?'Pacific':t.id===3?'Atlantic':'Metropolitan'):null});});}
   function demoGames(d){return d.data.games.map(function(g){return {id:demoKey(d.id,g.id),home_id:demoKey(d.id,g.home),away_id:demoKey(d.id,g.away),starts_at:g.date,kind:'regular',week:g.id<=6?1:2,status:g.home_score==null?'scheduled':'final',home_score:g.home_score,away_score:g.away_score,decided:'reg',box:g.box||[]};});}
   function demoStats(d){
@@ -56,7 +56,7 @@
     return (g.box||[]).map(function(b){var p=d.data.players.find(function(x){return x.id===b.player;});return {game_id:demoKey(d.id,g.id),team_id:demoKey(d.id,b.team),user_id:demoKey(d.id,b.player),pos:b.position,g:b.goals,a:b.assists,pm:0,sog:b.shots,hits:0,pim:0,sa:b.sa,ga:b.ga,profiles:p?demoProfile(d,p):{gamertag:'Demo player'}};});
   }
 
-  async function demoLeague(id){var d=await demoGet(id,'sixes'),teams=demoTeams(d),spots=[],mgmt=[];d.data.players.forEach(function(p){if(p.team==null)return;var pr=demoProfile(d,p),t=demoKey(d.id,p.team);spots.push({id:pr.id,team_id:t,user_id:pr.id,status:'active',contract_amount:p.contract,contract_seasons:1,profiles:pr});if(['owner','gm','agm'].includes(p.role))mgmt.push({team_id:t,user_id:pr.id,role:p.role,profiles:pr});});return {teams:teams,spots:spots,mgmt:mgmt};}
+  async function demoLeague(id,source){var d=source||await demoGet(id,'sixes'),teams=demoTeams(d),spots=[],mgmt=[];d.data.players.forEach(function(p){if(p.team==null)return;var pr=demoProfile(d,p),t=demoKey(d.id,p.team);spots.push({id:pr.id,team_id:t,user_id:pr.id,status:'active',contract_amount:p.contract,contract_seasons:1,profiles:pr});if(['owner','gm','agm'].includes(p.role))mgmt.push({team_id:t,user_id:pr.id,role:p.role,profiles:pr});});return {teams:teams,spots:spots,mgmt:mgmt};}
   function demoNotice(){return '<div class="lg-test"><b>DEMO</b><span>Staff only · fictional records. No live player accounts or game operations.</span></div>';}
   function demoGrid(headers,rows){return '<div class="lg-tw"><table class="lg-table"><thead><tr>'+headers.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(row){return '<tr>'+row.map(function(x){return '<td>'+x+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
   function demoPlayerLink(d,p){return '<a class="ua-link" href="profile.html'+(d.league==='plg'?'?league=pro':'')+'#'+demoKey(d.id,p.id)+'">'+esc(p.name)+'</a>';}
@@ -251,7 +251,15 @@
 
   async function teamPage() {
     var host = U.appHost(); host.classList.add('acc-wide');
-    var rawId=new URLSearchParams(location.search).get('id');if(demoObject(rawId))return demoDetail(host,'sixes','team',rawId);
+    var rawId=new URLSearchParams(location.search).get('id'),parsed=demoObject(rawId),demo=!!parsed,d=null;
+    if(demo){
+      try{d=await demoGet(parsed.id,'sixes');}catch(e){host.innerHTML='<section class="ua-card"><h2>Demo unavailable</h2><p class="ua-sub">Staff access required.</p></section>';return;}
+      var D=await demoLeague(d.id,d),t=D.teams.find(function(x){return x.id===rawId;});
+      if(!t){host.innerHTML='<section class="ua-card"><h2>Demo team not found</h2></section>';return;}
+      var s={id:'demo-'+d.id,name:d.name,is_test:true,is_demo:true,roster_max:15},games=demoGames(d),stats=demoStats(d),moves=(d.data.transactions||[]).filter(function(x){return String(x.detail||'').includes(t.name);}).slice().reverse().slice(0,6);
+      t.ea_club_name=t.name+' (demo)';
+      try{sessionStorage.setItem('uhl-league-season',s.id);}catch(e){}
+    }else{
     var id = Number(rawId);
     if (!id) { location.replace('rosters.html'); return; }
     var tr = await sb.from('teams').select('id, season_id, name, abbr, conference, division, ea_club_name').eq('id', id).maybeSingle();
@@ -267,6 +275,7 @@
     ]);
     var D = q[0], moves = (q[1].data || []).filter(function (x) { return x.detail.indexOf(t.name) >= 0; }).slice(0, 6);
     var games = q[2].data || [], stats = q[3].data || [];
+    }
     var TS = teamSeason(t, D.teams, games, stats), R = TS.rec;
     var ST = {}; TS.players.forEach(function (p) { ST[p.user_id] = p; });
     var byId = {}; D.teams.forEach(function (x) { byId[x.id] = x; });
@@ -297,11 +306,13 @@
     host.innerHTML = '<section class="acc-hero pf-hero"><div class="acc-in"><div class="acc-id">' + (window.UHLLogo ? '<span class="lg-hlogo">' + window.UHLLogo(t.name, 84) + '</span>' : '') +
       '<span><span class="acc-k">' + (s.is_test && !/test/i.test(s.name || '') ? 'TEST · ' : '') + esc((s.name || '').toUpperCase()) + ' · ' + esc([t.conference, t.division].filter(Boolean).join(' · ').toUpperCase()) + '</span><h1>' + esc(t.name) + '</h1>' + chips + '</span>' +
       '<span class="acc-links"><a class="acc-pub" href="schedule.html?team=' + t.id + '">Team schedule</a><a class="acc-pub" href="rosters.html#' + t.id + '">All rosters</a><a class="acc-pub" href="#tm-history">Franchise history</a></span></div></div></section>' +
-      '<div class="acc-body">' + (s.is_test ? '<div class="lg-test"><b>TEST</b><span>Staff preview of a test season. Players never see this page.</span></div>' : '') +
+      '<div class="acc-body">' + (demo?demoNotice():s.is_test ? '<div class="lg-test"><b>TEST</b><span>Staff preview of a test season. Players never see this page.</span></div>' : '') +
       '<div class="pf-grid"><div class="pf-main tm-main"><section class="ua-card"><h2>Roster</h2>' + rosterTable(D, t, s, ST) + '</section>' + recent + '</div>' +
       '<aside class="pf-side"><section class="ua-card"><h2>Management</h2>' + mgmtLine(D, t).replace('lg-mgmt', 'lg-mgmt col') + '</section>' + teamStats + next + leadCard + movesCard + '</aside></div>' +
       '<div id="tm-history"></div></div>';
-    franchiseHistory(t, R, s, franchise);
+    if(demo){
+      var hbox=document.getElementById('tm-history');if(hbox)hbox.innerHTML='<section class="tm-hist"><span class="tm-k">FRANCHISE HISTORY</span><h2 class="tm-h">'+esc(t.name)+' in the demo</h2><div class="tm-htiles">'+[['Record',R.w+'-'+R.l+'-'+R.otl],['Points',R.pts],['Goals for',R.gf],['Goals against',R.ga],['Games played',R.gp]].map(function(x){return '<div class="tm-ht"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>';}).join('')+'</div><p class="ua-fine">Fictional team history is not combined with the real franchise archive.</p></section>';
+    }else franchiseHistory(t,R,s,franchise);
   }
 
   // franchise history from the imported UHL archive (history.json), with this season on top
