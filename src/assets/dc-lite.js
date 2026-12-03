@@ -69,8 +69,13 @@
     function fromHsl(h,s2,l){function f(n){var k=(n+h*12)%12,a=s2*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));}return [f(0),f(8),f(4)];}
     function fit(c,bg,up,need){var hsl=toHsl(c);for(var i=0;i<=60;i++){var l=up?hsl[2]+(1-hsl[2])*i/60:hsl[2]*(1-i/60),x=fromHsl(hsl[0],hsl[1],l);if(ratio(x,bg)>=need)return x;}return up?[200,200,200]:[60,60,60];}
     var base=rgb(primary),sec=secondary?rgb(secondary):null,W=[255,255,255],D=[14,24,40];
-    if(sec&&sat(base)<30&&sat(sec)>30)base=sec;
-    var gray=sat(base)<30,light=fit(base,W,false,3),dark=ratio(base,D)>=3?base:known==='Edmonton Oilers'&&sec?sec:fit(base,D,true,gray?7:3.6);
+    if(known==='Edmonton Oilers'&&sec)base=sec;
+    var gray=sat(base)<30;
+    if(gray&&sec&&sat(sec)>30){base=sec;gray=false;}
+    if(gray&&sec)base=sec;
+    // very dark club colours (navy, black) read as black bars: bring them up to a clear mid tone first
+    var hb=toHsl(base);if(hb[2]<.4)base=fromHsl(hb[0],hb[1],gray?.55:.42);
+    var light=fit(base,W,false,gray?2.6:3),dark=ratio(base,D)>=3?base:fit(base,D,true,gray?7:3.6);
     return 'light-dark('+hex(light)+','+hex(dark)+')';
   }
 
