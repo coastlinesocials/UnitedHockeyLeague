@@ -37,6 +37,25 @@
       x.gp++;if(goalie){x.w+=b.win;x.l+=1-b.win;x.sa+=b.sa;x.ga+=b.ga;x.so+=b.ga===0?1:0;}else{x.g+=b.goals;x.a+=b.assists;x.pts+=b.goals+b.assists;x.sog+=b.shots;}
     });});return Object.values(rows);
   }
+
+  function demoAvailability(d,gid,p){
+    var a=(d.data.availability||{})[gid+':'+p.id];
+    if(a&&a.team===p.team)return {answered:Array.isArray(a.positions),positions:a.positions||[]};
+    var n=(gid+p.id)%5;
+    return {answered:n!==0,positions:n===0||n===1?[]:[p.pos,p.secondary].filter(function(x,i,a){return x&&a.indexOf(x)===i;})};
+  }
+  function demoLines(d,g){
+    var rows=[],key=function(n){return demoKey(d.id,n);};
+    [g.home,g.away].forEach(function(tid){
+      var saved=(d.data.lineups||{})[g.id+':'+tid],slots=saved?saved.slots:{};
+      if(g.home_score!=null){slots={};(g.box||[]).filter(function(b){return b.team===tid;}).forEach(function(b){slots[b.position]=b.player;});}
+      Object.keys(slots||{}).forEach(function(pos){var p=d.data.players.find(function(x){return x.id===slots[pos]&&(g.home_score!=null||x.team===tid);});if(p)rows.push({game_id:key(g.id),team_id:key(tid),user_id:key(p.id),pos:pos,set_at:saved?saved.set_at:g.date,profiles:demoProfile(d,p)});});
+    });return rows;
+  }
+  function demoBox(d,g){
+    return (g.box||[]).map(function(b){var p=d.data.players.find(function(x){return x.id===b.player;});return {game_id:demoKey(d.id,g.id),team_id:demoKey(d.id,b.team),user_id:demoKey(d.id,b.player),pos:b.position,g:b.goals,a:b.assists,pm:0,sog:b.shots,hits:0,pim:0,sa:b.sa,ga:b.ga,profiles:p?demoProfile(d,p):{gamertag:'Demo player'}};});
+  }
+
   async function demoLeague(id){var d=await demoGet(id,'sixes'),teams=demoTeams(d),spots=[],mgmt=[];d.data.players.forEach(function(p){if(p.team==null)return;var pr=demoProfile(d,p),t=demoKey(d.id,p.team);spots.push({id:pr.id,team_id:t,user_id:pr.id,status:'active',contract_amount:p.contract,contract_seasons:1,profiles:pr});if(['owner','gm','agm'].includes(p.role))mgmt.push({team_id:t,user_id:pr.id,role:p.role,profiles:pr});});return {teams:teams,spots:spots,mgmt:mgmt};}
   function demoNotice(){return '<div class="lg-test"><b>DEMO</b><span>Staff only · fictional records. No live player accounts or game operations.</span></div>';}
   function demoGrid(headers,rows){return '<div class="lg-tw"><table class="lg-table"><thead><tr>'+headers.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(row){return '<tr>'+row.map(function(x){return '<td>'+x+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
@@ -65,7 +84,7 @@
       host.innerHTML=top+h;
     }catch(e){host.innerHTML='<section class="ua-card"><h2>Demo unavailable</h2><p class="ua-sub">This staff preview is unavailable or you do not have access.</p></section>';}
   }
-  window.UHLDemoPreview={id:demoId,object:demoObject,list:demoList,get:demoGet,profile:demoProfile,teams:demoTeams,games:demoGames,stats:demoStats,detail:demoDetail,notice:demoNotice};
+  window.UHLDemoPreview={id:demoId,object:demoObject,list:demoList,get:demoGet,profile:demoProfile,teams:demoTeams,games:demoGames,stats:demoStats,availability:demoAvailability,lines:demoLines,box:demoBox,detail:demoDetail,notice:demoNotice};
 
   // ---------- seasons ----------
   async function loadSeasons() {

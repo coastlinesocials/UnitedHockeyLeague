@@ -353,7 +353,16 @@
 
   async function gamePage() {
     var host = U.appHost(); host.classList.add('lg-wide');
-    var rawId=new URLSearchParams(location.search).get('id');if(window.UHLDemoPreview&&window.UHLDemoPreview.object(rawId))return window.UHLDemoPreview.detail(host,new URLSearchParams(location.search).get('league')==='pro'?'plg':'sixes','game',rawId);
+    var rawId=new URLSearchParams(location.search).get('id'),dp=window.UHLDemoPreview,parsed=dp&&dp.object(rawId),demo=!!parsed,demoKind=new URLSearchParams(location.search).get('league')==='pro'?'plg':'sixes',d=null;
+    if(demo){
+      try{d=await dp.get(parsed.id,demoKind);}catch(e){host.innerHTML='<section class="ua-card"><h2>Demo unavailable</h2><p class="ua-sub">Staff access required.</p></section>';return;}
+      var all=dp.games(d),g=all.find(function(x){return x.id===rawId;}),dg=d.data.games.find(function(x){return x.id===parsed.local;});
+      if(!g||!dg){host.innerHTML='<section class="ua-card"><h2>Demo game not found</h2></section>';return;}
+      var id=rawId,sid='demo-'+d.id,A=g.away_id,H=g.home_id,tl=dp.teams(d),tm={};tl.forEach(function(t){tm[t.id]=t;});
+      var s={id:sid,name:d.name,is_test:true,is_demo:true},box=dp.box(d,dg),lus=dp.lines(d,dg),ps=dp.stats(d),tbox=d.data.games.filter(function(x){return x.home_score!=null;}).flatMap(function(x){return dp.box(d,x);}),reportSummary=[];
+      g.confirmed=true;g.locked=g.status==='final';g.reported_at=g.starts_at;
+      if(g.status==='final'){var split=function(n){return [Math.floor(n/3)+(n%3>0?1:0),Math.floor(n/3)+(n%3>1?1:0),Math.floor(n/3)];},av=split(g.away_score),hv=split(g.home_score);reportSummary=[{verified:true,period_scores:av.map(function(n,i){return {period:'P'+(i+1),away:n,home:hv[i]};})}];}
+    }else{
     var id = Number(rawId);
     var nf = function (msg) { host.innerHTML = header('UHL · NHL', 'Game center', '') + '<section class="ua-card"><h2>' + msg + '</h2><p class="ua-sub">Pick a game from the <a class="ua-link" href="schedule.html">schedule</a>.</p></section>'; };
     if (!id) return nf('No game picked');
@@ -372,12 +381,13 @@
     var tl = res[0].data || [], tm = {}; tl.forEach(function (t) { tm[t.id] = t; });
     var s = res[1].data || {}, box = res[2].data || [], lus = res[3].data || [], all = res[4], ps = res[5].data || [], tbox = res[6];
     var reportSummary=[];try{var rs=await sb.rpc('uhl_public_report_summary',{gid:id});if(!rs.error&&Array.isArray(rs.data))reportSummary=rs.data;}catch(e){}
+    }
     var h = tm[H] || {}, a = tm[A] || {}, fin = g.status === 'final', started = Date.now() >= new Date(g.starts_at).getTime();
     var pc = pairColors(a, h), ca = pc[0], ch = pc[1];
-    var lg = LG(); if (lg) await lg.loadCareers(box.map(function (x) { return x.user_id; }).concat(lus.map(function (x) { return x.user_id; }), ps.map(function (x) { return x.user_id; })));
-    var href = function (uid) { return lg ? lg.playerHref(uid) : 'profile.html#' + uid; };
-    var mine = false, managingTeams=[]; if (U.user) { var ms = await sb.from('team_staff').select('team_id').eq('user_id', U.user.id).in('team_id', [H, A]); managingTeams=(ms.data||[]).map(function(x){return x.team_id;});mine=managingTeams.length>0; }
-    var staff = isStaff();
+    var lg = LG(); if (lg&&!demo) await lg.loadCareers(box.map(function (x) { return x.user_id; }).concat(lus.map(function (x) { return x.user_id; }), ps.map(function (x) { return x.user_id; })));
+    var href = function (uid) { return demo?'profile.html'+(demoKind==='plg'?'?league=pro':'')+'#'+encodeURIComponent(uid):lg?lg.playerHref(uid):'profile.html#'+uid; };
+    var mine = false, managingTeams=[]; if (U.user&&!demo) { var ms = await sb.from('team_staff').select('team_id').eq('user_id', U.user.id).in('team_id', [H, A]); managingTeams=(ms.data||[]).map(function(x){return x.team_id;});mine=managingTeams.length>0; }
+    var staff = !demo&&isStaff();
     // records and standings
     var rows = table(all, tl), rank = {}, rec = {}; rows.forEach(function (x, i) { rank[x.t.id] = i + 1; rec[x.t.id] = x.w + '-' + x.l + '-' + x.otl; });
     var recLine = function (tid) { return g.kind === 'playoff' ? '' : (rec[tid] || '0-0-0') + (rank[tid] ? ' · ' + ord(rank[tid]) : ''); };
@@ -408,16 +418,16 @@
     var st = status(g);
     var dateLine = new Date(g.starts_at).toLocaleDateString(undefined, { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase() + ' · ' + timeLabel(g.starts_at).toUpperCase();
     var side = function (t, tid, home) { return '<a class="gc-side' + (home ? ' h' : '') + (fin && ((home && g.home_score > g.away_score) || (!home && g.away_score > g.home_score)) ? ' win' : fin ? ' lose' : '') + '" href="team.html?id=' + tid + '">' + logo(t.name, 76) + '<span><small>' + (home ? 'HOME' : 'AWAY') + '</small><b>' + esc(t.name || '') + '</b><em>' + recLine(tid) + '</em></span></a>'; };
-    var reportLine = fin ? (g.forfeit ? 'Forfeit recorded' : g.disputed ? 'Disputed · staff are reviewing it' : g.locked && !g.reported_team ? 'Set by staff' : g.confirmed ? 'Confirmed by both teams' : 'Reported by ' + esc((tm[g.reported_team] || {}).abbr || 'staff') + (g.reported_at ? ' · ' + esc(timeLabel(g.reported_at)) : '')) : '';
+    var reportLine = fin ? (demo?'Fictional demo result':g.forfeit ? 'Forfeit recorded' : g.disputed ? 'Disputed · staff are reviewing it' : g.locked && !g.reported_team ? 'Set by staff' : g.confirmed ? 'Confirmed by both teams' : 'Reported by ' + esc((tm[g.reported_team] || {}).abbr || 'staff') + (g.reported_at ? ' · ' + esc(timeLabel(g.reported_at)) : '')) : '';
     var mid = fin ? '<div class="gc-score"><b>' + g.away_score + '</b><span>' + (g.forfeit ? 'FORFEIT' : g.decided === 'ot' ? 'FINAL/OT' : g.decided === 'so' ? 'FINAL/SO' : 'FINAL') + '</span><b>' + g.home_score + '</b></div><small class="gc-rep">' + reportLine + '</small>'
       : '<div class="gc-time">' + esc(new Date(g.starts_at).toLocaleTimeString(undefined, { timeZone: zone(), hour: 'numeric', minute: '2-digit' })) + '</div><span class="gc-pill">' + (g.status === 'postponed' ? 'Postponed' : g.status === 'cancelled' ? 'Cancelled' : started ? 'Awaiting the result' : until(g.starts_at)) + '</span>';
-    var hero = '<section class="gc-hero2"><div class="gc-in"><div class="gc-top"><span>UHL · NHL · ' + esc((s.name || '').toUpperCase()) + (g.week ? ' · ' + (g.kind === 'playoff' ? 'ROUND ' : 'WEEK ') + g.week : '') + (gameNo ? ' · GAME ' + gameNo : '') + '</span><span>' + esc(dateLine) + '</span></div>' +
+    var hero = '<section class="gc-hero2"><div class="gc-in"><div class="gc-top"><span>'+ (demo&&demoKind==='plg'?'UHL PRO LEAGUE':'UHL · NHL') +' · ' + esc((s.name || '').toUpperCase()) + (g.week ? ' · ' + (g.kind === 'playoff' ? 'ROUND ' : 'WEEK ') + g.week : '') + (gameNo ? ' · GAME ' + gameNo : '') + '</span><span>' + esc(dateLine) + '</span></div>' +
       '<div class="gc-row2">' + side(a, A, false) + '<div class="gc-mid2">' + mid + '</div>' + side(h, H, true) + '</div>' +
       '<div class="gc-acts">' + (!fin && !started && g.status === 'scheduled' ? '<a class="gc-b" href="' + ics(g, a, h) + '" download="uhl-game-' + g.id + '.ics">Add to calendar</a>' : '') + '<span class="gc-b ghost">' + seriesChip + '</span>' + (g.note && g.note !== 'Not needed' ? '<span class="gc-b ghost">' + esc(g.note) + '</span>' : '') + '</div></div></section>';
     var reportAllowed=g.status!=='cancelled'&&g.status!=='postponed'&&!g.forfeit&&Date.now()>=Date.parse(g.starts_at)-600000&&windowOpen(g);
     var mgHref=function(tid,tab){return 'manager.html?season='+encodeURIComponent(sid)+'&team='+encodeURIComponent(tid)+'&game='+encodeURIComponent(g.id)+'#'+tab;};
     var reportTeams=staff?[A,H]:managingTeams;
-    var mgmt = mine || staff ? '<div class="gc-mgmt"><span><b>MANAGEMENT</b>'+(g.forfeit?'Forfeit recorded. No player statistics.':reportAllowed?'Submit the score and player box score for your team.':g.status==='cancelled'?'Cancelled game.':g.status==='postponed'?'Reporting opens after the game is rescheduled.':!windowOpen(g)?'Reporting is locked. Contact staff to make corrections.':'Reporting opens 10 minutes before the scheduled start.')+'</span><span>'+
+    var mgmt = demo?(demoKind==='sixes'&&!fin&&isStaff()?'<div class="gc-mgmt"><span><b>DEMO MANAGEMENT</b>Set both fictional lineups for this game.</span><span>'+[A,H].map(function(tid){return '<a class="ua-btn small" href="'+esc(mgHref(tid,'lineups'))+'">Edit lineup · '+esc((tm[tid]||{}).abbr||'')+'</a>';}).join('')+'</span></div>':''):mine || staff ? '<div class="gc-mgmt"><span><b>MANAGEMENT</b>'+(g.forfeit?'Forfeit recorded. No player statistics.':reportAllowed?'Submit the score and player box score for your team.':g.status==='cancelled'?'Cancelled game.':g.status==='postponed'?'Reporting opens after the game is rescheduled.':!windowOpen(g)?'Reporting is locked. Contact staff to make corrections.':'Reporting opens 10 minutes before the scheduled start.')+'</span><span>'+
       (mine&&!started&&g.status==='scheduled'?'<a class="ua-btn ghost small" href="'+esc(mgHref(managingTeams[0],'lineups'))+'">Edit lineup</a>':'')+
       (reportAllowed?reportTeams.map(function(tid){return '<a class="ua-btn small" href="'+esc(mgHref(tid,'games'))+'">'+(fin?'Review / submit result':'Report score & stats')+(staff?' · '+esc((tm[tid]||{}).abbr||''):'')+'</a>';}).join(''):'')+
       (mine&&fin&&!g.disputed?'<a class="ua-btn ghost small" href="'+esc(mgHref(managingTeams[0],'games').replace('#games','&dispute=1#games'))+'">Flag a dispute</a>':'')+
@@ -430,7 +440,9 @@
       // Totals entering the matchup, across all teams in the same season and competition.
       var wanted=Array.from(new Set(lus.map(function(l){return l.user_id;})));
       var statOf={}, statsFailed=false;
-      if(wanted.length){
+      if(wanted.length&&demo){
+        all.filter(function(x){return x.status==='final'&&x.starts_at<g.starts_at;}).forEach(function(x){var source=d.data.games.find(function(y){return 'demo-'+d.id+'-'+y.id===x.id;});if(!source)return;dp.box(d,source).forEach(function(b){if(!wanted.includes(b.user_id))return;var goalie=b.pos==='G',key=b.user_id+(goalie?':g':''),t=statOf[key]||(statOf[key]={gp:0,g:0,a:0,w:0,l:0,otl:0,sa:0,ga:0});t.gp++;t.g+=b.g;t.a+=b.a;t.sa+=b.sa;t.ga+=b.ga;if(goalie){if((b.team_id===x.home_id?x.home_score>x.away_score:x.away_score>x.home_score))t.w++;else t.l++;}});});
+      }else if(wanted.length){
         try {
           for(var off=0;;off+=1000){
             var prior=await sb.from('game_players').select('user_id,team_id,pos,g,a,sa,ga,game_id,games!inner(season_id,kind,status,forfeit,starts_at,home_id,away_id,home_score,away_score,decided)').in('user_id',wanted).eq('games.season_id',sid).eq('games.kind',g.kind).eq('games.status','final').eq('games.forfeit',false).lt('games.starts_at',g.starts_at).order('game_id').order('user_id').range(off,off+999);
@@ -448,9 +460,9 @@
         var cell=function(l,p,right){return '<div style="min-width:0;display:flex;flex-direction:column;gap:3px;align-items:'+(right?'flex-end':'flex-start')+';text-align:'+(right?'right':'left')+'">'+(l?'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere">'+who(l.user_id,p)+(p.jersey!=null?'<small style="color:var(--uhl-muted);font-size:10px">#'+esc(String(p.jersey))+'</small>':'')+'</div><small style="font-size:11px;color:var(--uhl-muted);line-height:1.4;overflow-wrap:anywhere">'+esc(sline(l,pos))+'</small>':'<i>Open</i>')+'</div>';};
         return '<div class="gc-lr" style="grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);gap:7px;padding:8px 12px">'+cell(la,pa,false)+'<b>'+pos+'</b>'+cell(lh,ph,true)+'</div>';};
       var sub = function (tid) { var ls = lus.filter(function (l) { return l.team_id === tid; }); if (!ls.length) return '<em class="no">NOT SUBMITTED</em>'; var at = ls.reduce(function (m, l) { return l.set_at > m ? l.set_at : m; }, ls[0].set_at); return '<em class="ok">SUBMITTED ' + esc(timeLabel(at).toUpperCase()) + '</em>'; };
-      var visible = lus.length || Date.now() >= pubAt.getTime() || mine || staff;
+      var visible = demo || lus.length || Date.now() >= pubAt.getTime() || mine || staff;
       var lineups = g.status === 'cancelled' ? '' : '<section class="ua-card"><div class="ua-status"><h2>Lineups</h2><span class="ua-fine" style="margin-left:auto">' + (Date.now() >= pubAt.getTime() ? 'Public since ' + esc(pubAt.toLocaleString(undefined, { timeZone: zone(), weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ' · lock at puck drop' : 'Posted 24 hours before puck drop') + '</span></div>' +
-        (visible && (lus.length || Date.now() >= pubAt.getTime()) ? '<div class="gc-lu"><div class="gc-lh"><span>' + logo(a.name, 28) + '<span><b>' + esc(a.name || '') + '</b>' + sub(A) + '</span></span><span class="r"><span><b>' + esc(h.name || '') + '</b>' + sub(H) + '</span>' + logo(h.name, 28) + '</span></div>' +
+        (visible && (demo || lus.length || Date.now() >= pubAt.getTime()) ? '<div class="gc-lu"><div class="gc-lh"><span>' + logo(a.name, 28) + '<span><b>' + esc(a.name || '') + '</b>' + sub(A) + '</span></span><span class="r"><span><b>' + esc(h.name || '') + '</b>' + sub(H) + '</span>' + logo(h.name, 28) + '</span></div>' +
             '<div class="gc-lg">FORWARDS</div>' + ['LW', 'C', 'RW'].map(pr).join('') + '<div class="gc-lg">DEFENSE</div>' + ['LD', 'RD'].map(pr).join('') + '<div class="gc-lg">GOALIE</div>' + pr('G') + '</div>' +
             (Date.now() < pubAt.getTime() ? '<p class="ua-fine" style="margin:0">Only your team sees your lines until ' + esc(pubAt.toLocaleString(undefined, { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '.</p>' : '')
           : '<div class="gc-lock"><span aria-hidden="true">🔒</span><div><b>Both lineups go public ' + esc(pubAt.toLocaleString(undefined, { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</b><p>That\'s 24 hours before puck drop. Until then each team only sees its own lines, so nobody can game plan off the other side\'s lineup.</p></div></div>') + '</section>';
@@ -474,7 +486,7 @@
       var hasBox = bt(A).length || bt(H).length;
       var tstats = hasBox ? duo('Team stats', bar('Shots', sum(A, 'sog'), sum(H, 'sog'), f0) + bar('Hits', sum(A, 'hits'), sum(H, 'hits'), f0) + bar('Saves', gsv(A), gsv(H), f0) + bar('Penalty minutes', sum(A, 'pim'), sum(H, 'pim'), f0) + bar('Goals', g.away_score, g.home_score, f0)) : '';
       var winH = g.reported_at ? Math.max(0, Math.ceil((new Date(g.reported_at).getTime() + 12 * 3600000 - Date.now()) / 3600000)) : 0;
-      var recCard = '<section class="ua-card"><h2>Game record</h2><div class="gc-kv"><span>Source</span><b>' + (g.forfeit ? 'Forfeit recorded' : g.reported_team ? 'Reported by ' + esc((tm[g.reported_team] || {}).abbr || '') + ' management' : 'Entered by staff') + '</b></div>' +
+      var recCard = '<section class="ua-card"><h2>Game record</h2><div class="gc-kv"><span>Source</span><b>' + (demo?'Fictional demo data':g.forfeit ? 'Forfeit recorded' : g.reported_team ? 'Reported by ' + esc((tm[g.reported_team] || {}).abbr || '') + ' management' : 'Entered by staff') + '</b></div>' +
         (g.reported_at ? '<div class="gc-kv"><span>Reported</span><b>' + esc(new Date(g.reported_at).toLocaleString(undefined, { timeZone: zone(), month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</b></div>' : '') +
         '<div class="gc-kv"><span>Status</span><b>' + (g.disputed ? 'Disputed' : g.confirmed ? 'Confirmed by both teams' : g.locked ? 'Locked by staff' : 'Waiting on the other team') + '</b></div>' +
         '<div class="gc-kv"><span>Edit window</span><b>' + (g.locked ? 'Locked' : winH ? 'Closes in ' + winH + 'h' : 'Closed') + '</b></div>' +
@@ -487,13 +499,14 @@
           : '<p class="ua-sub" style="margin:0">' + (g.forfeit ? 'Forfeit, so there are no player stats.' : 'Box score not reported yet.') + '</p>') + '</div>';
       };
       var verified=reportSummary.find(function(x){return x.verified&&Array.isArray(x.period_scores);});
-      var scoring=verified?'<section class="ua-card"><h2>Scoring by period</h2><p class="ua-fine">Management entered the period breakdown; the final score was checked against EA records.</p><div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>Team</th>'+verified.period_scores.map(function(p){return '<th>'+esc(p.period)+'</th>';}).join('')+'<th>Final</th></tr></thead><tbody>'+[[a,g.away_score,'away'],[h,g.home_score,'home']].map(function(t){return '<tr><td>'+esc(t[0].abbr||'')+'</td>'+verified.period_scores.map(function(p){return '<td>'+esc(p[t[2]])+'</td>';}).join('')+'<td>'+esc(t[1])+'</td></tr>';}).join('')+'</tbody></table></div></section>':'';
+      var scoring=verified?'<section class="ua-card"><h2>Scoring by period</h2><p class="ua-fine">'+(demo?'Illustrative period breakdown for this fictional demo.':'Management entered the period breakdown; the final score was checked against EA records.')+'</p><div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>Team</th>'+verified.period_scores.map(function(p){return '<th>'+esc(p.period)+'</th>';}).join('')+'<th>Final</th></tr></thead><tbody>'+[[a,g.away_score,'away'],[h,g.home_score,'home']].map(function(t){return '<tr><td>'+esc(t[0].abbr||'')+'</td>'+verified.period_scores.map(function(p){return '<td>'+esc(p[t[2]])+'</td>';}).join('')+'<td>'+esc(t[1])+'</td></tr>';}).join('')+'</tbody></table></div></section>':'';
       var extendedLabels={giveaways:'GIVE',takeaways:'TAKE',interceptions:'INT',pm:'+/-',blocked_shots:'BLK',shot_attempts:'ATT',passes_completed:'PASS',passes_attempted:'PASS ATT',faceoff_wins:'FOW',faceoff_losses:'FOL',toi_seconds:'TOI (s)',penalties_drawn:'PEN DRAWN',power_play_goals:'PPG',short_handed_goals:'SHG',game_winning_goals:'GWG',saves:'SV',breakaway_saves:'BRK SV',saucer_passes:'SAUCER',deflections:'DEFLECT',penalty_kill_clears:'PK CLR',breakaway_shots_against:'BRK SA',penalty_shot_saves:'PS SV',penalty_shots_against:'PS SA',goalie_poke_checks:'G POKE',goalie_pk_clears:'G PK CLR'};
       var extended=box.some(function(x){return x.ea_stats;})?'<section class="ua-card"><h2>Extended EA statistics</h2><p class="ua-fine">Verified EA totals. A dash indicates an unavailable value. Time-based statistics can be distorted by lagouts; TOI is raw EA time, not an official adjusted game duration.</p><div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>Player</th><th>Team</th><th>POS</th>'+Object.keys(extendedLabels).map(function(k){return '<th>'+esc(extendedLabels[k])+'</th>';}).join('')+'</tr></thead><tbody>'+box.map(function(x){return '<tr><td>'+who(x.user_id,x.profiles)+'</td><td>'+esc((tm[x.team_id]||{}).abbr||'')+'</td><td>'+esc(x.pos)+'</td>'+Object.keys(extendedLabels).map(function(k){var v=(x.ea_stats||{})[k];return '<td>'+esc(v==null?'—':v)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></section>':'';
       body = starsCard + '<div class="gc-cols"><div class="gc-main">' + scoring + (lus.length ? lineups : '') + '<section class="ua-card"><h2>Box score</h2>' + teamBox(a, A) + teamBox(h, H) + '</section>' + extended + '</div><aside class="gc-side2">' + tstats + seriesCard + recCard + '</aside></div>';
     }
-    host.innerHTML = (s.is_test ? '<div class="lg-test"><b>TEST</b><span>Staff preview of a test season.</span></div>' : '') + hero + mgmt + body;
-    if (U.user) {
+    host.innerHTML = (demo?dp.notice():s.is_test ? '<div class="lg-test"><b>TEST</b><span>Staff preview of a test season.</span></div>' : '') + hero + mgmt + body;
+    if(demo&&demoKind==='plg'){host.querySelectorAll('a[href^="game.html?id="]').forEach(function(a){a.href=a.getAttribute('href').replace('game.html?id=','game.html?league=pro&id=');});host.querySelectorAll('a[href^="team.html?id="]').forEach(function(a){a.href='proleague.html?view=rosters&event='+encodeURIComponent(sid);});host.querySelectorAll('a[href^="schedule.html"]').forEach(function(a){a.href='proleague.html?view=schedule&event='+encodeURIComponent(sid);});}
+    if (U.user&&!demo) {
       var gdSide=host.querySelector('.gc-side2');
       if (gdSide) { var gdBox=document.createElement('div');gdBox.id='gd-panel';gdBox.style.minWidth='0';gdSide.prepend(gdBox);await gdPanel(g,host); }
     }
@@ -693,6 +706,36 @@
       return '<div class="lu-slot' + (l ? ' on' : '') + (l && l.user_id === mineId ? ' me' : '') + '"><b>' + p + '</b>' + (l ? '<a class="lg-who" href="' + (LG() ? LG().playerHref(l.user_id) : '#') + '"><span>' + esc(window.UHLLive.displayName(pr,pr.user_id||pr.id,false)) + '</span></a>' : '<span class="lu-open">Open</span>') + '</div>'; }).join('') + '</div>';
   }
   function dateBox(d) { var o = { timeZone: zone() }; return '<span class="lu-date"><small>' + new Date(d).toLocaleDateString(undefined, Object.assign({ weekday: 'short' }, o)).toUpperCase() + '</small><b>' + new Date(d).toLocaleDateString(undefined, Object.assign({ day: 'numeric' }, o)) + '</b><small>' + new Date(d).toLocaleDateString(undefined, Object.assign({ month: 'short' }, o)).toUpperCase() + '</small></span>'; }
+
+  var DLU={player:null,msg:'',err:''};
+  async function demoPlayerLineups(host,lg,selected,top){
+    var dp=window.UHLDemoPreview,d;
+    try{d=await dp.get(dp.id(selected.id),'sixes');}catch(e){host.innerHTML=lg.seasonBar(lineupsPage)+'<section class="ua-card"><h2>Demo unavailable</h2></section>';return;}
+    var canEdit=isStaff(),ps=d.data.players.filter(function(p){return p.team!=null;}),p=ps.find(function(p){return p.id===DLU.player;})||ps[0];
+    var picker='<label class="gm-pick"><span>Preview as player</span><select id="demo-lineup-player">'+ps.map(function(x){return '<option value="'+x.id+'"'+(p&&p.id===x.id?' selected':'')+'>'+esc(x.name+' · '+(d.data.teams.find(function(t){return t.id===x.team;})||{}).abbr)+'</option>';}).join('')+'</select></label>';
+    var mgr=canEdit?'<a class="ua-btn ghost" href="manager.html?season='+encodeURIComponent(selected.id)+'#lineups">Set demo lineups</a>':'';
+    var body='';
+    if(!p)body='<section class="ua-card"><h2>No rostered demo players</h2><p class="ua-sub">Create a populated demo season first.</p></section>';
+    else{
+      DLU.player=p.id;
+      body=d.data.games.filter(function(g){return g.home_score==null&&(g.home===p.team||g.away===p.team);}).map(function(g){
+        var home=g.home===p.team,opp=d.data.teams.find(function(t){return t.id===(home?g.away:g.home);})||{},a=dp.availability(d,g.id,p),ln=dp.lines(d,g).filter(function(l){return l.team_id==='demo-'+d.id+'-'+p.team;}),uid='demo-'+d.id+'-'+p.id,me=ln.find(function(l){return l.user_id===uid;}),out=a.answered&&!a.positions.length;
+        var chips=SLOTS.map(function(pp){var on=a.positions.includes(pp),tag=pp===p.pos?'MAIN':pp===p.secondary?'ALSO':'';return '<button type="button" class="lu-pos'+(me&&me.pos===pp?' in':on?' on':'')+(tag?'':' extra')+'" data-demo-av="'+g.id+'" data-lp="'+pp+'" aria-pressed="'+on+'"'+(!canEdit?' disabled':'')+'><b>'+pp+'</b><small>'+(me&&me.pos===pp?'IN':tag||'&nbsp;')+'</small></button>';}).join('');
+        return '<section class="ua-card lu-card"><div class="lu-head">'+dateBox(g.date)+'<span class="lu-opp"><span class="lu-vs">'+(home?'vs':'at')+'</span>'+logo(opp.name,30)+'<b>'+esc(opp.name||'')+'</b><small>'+esc(timeLabel(g.date))+'</small></span><span class="lu-pick"><span class="ua-lbl">WHERE CAN YOU PLAY?</span><span class="lu-chips">'+chips+'</span><button type="button" class="ua-link lu-out" data-demo-out="'+g.id+'"'+(!canEdit?' disabled':'')+'>Can’t make it?</button><button type="button" class="ua-link lu-out" data-demo-reset="'+g.id+'"'+(!canEdit?' disabled':'')+'>Reset to no answer</button></span></div><div class="lu-state'+(me?' ok':out?' off':'')+'">'+(me?'Confirmed. You are in the lineup at '+esc(me.pos)+'.':out?'Marked unavailable.':a.answered?'Available at '+esc(a.positions.join(', '))+'.':'No availability submitted.')+'</div>'+(ln.length?'<span class="ua-lbl">TEAM LINEUP</span>'+slotGrid(ln,uid):'')+'<a class="ua-link" href="game.html?id=demo-'+d.id+'-'+g.id+'">Game center</a><p class="lu-lock">Demo rehearsal: scheduled games remain editable regardless of date. No notifications are sent.</p></section>';
+      }).join('')||'<section class="ua-card"><h2>No upcoming demo games</h2></section>';
+    }
+    host.innerHTML=lg.seasonBar(lineupsPage)+top('Rehearse player availability and team lineups.',picker+mgr)+(DLU.msg?'<div class="ua-note">'+esc(DLU.msg)+'</div>':'')+(DLU.err?'<div class="ua-note bad">'+esc(DLU.err)+'</div>':'')+body;
+    DLU.msg=DLU.err='';
+    var sel=host.querySelector('#demo-lineup-player');if(sel)sel.onchange=function(){DLU.player=Number(sel.value);lineupsPage();};
+    async function save(gid,positions,b){
+      b.disabled=true;var res=await sb.rpc('uhl_demo_set_availability',{p_id:d.id,p_game:gid,p_player:p.id,p_positions:positions});
+      if(res.error)DLU.err=res.error.message;else DLU.msg='Demo availability saved.';await lineupsPage();
+    }
+    host.querySelectorAll('[data-demo-av]').forEach(function(b){b.onclick=function(){var gid=Number(b.dataset.demoAv),pp=b.dataset.lp,a=dp.availability(d,gid,p).positions;return save(gid,a.includes(pp)?a.filter(function(x){return x!==pp;}):a.concat([pp]),b);};});
+    host.querySelectorAll('[data-demo-out]').forEach(function(b){b.onclick=function(){return save(Number(b.dataset.demoOut),[],b);};});
+    host.querySelectorAll('[data-demo-reset]').forEach(function(b){b.onclick=function(){return save(Number(b.dataset.demoReset),null,b);};});
+  }
+
   var LU = { msg: '', err: '' };
   async function lineupsPage() {
     var host = U.appHost(); host.classList.add('lg-wide');
@@ -700,7 +743,7 @@
     var mine = [], games = [], avail = {}, lines = {}, tm = {};
     var lg=LG(); if(lg&&!lg.L.sid)await lg.loadSeasons();
     var selected=lg&&lg.season(), sid=selected&&selected.id;
-    if(selected&&selected.is_demo){host.innerHTML=lg.seasonBar(lineupsPage)+top('Demo lineups')+'<section class="ua-card"><p class="ua-sub">Fictional lineups are not connected to the live lineup workflow. Select another season to use lineups.</p></section>';return;}
+    if(selected&&selected.is_demo)return demoPlayerLineups(host,lg,selected,top);
     if(!sid){var open=await sb.from('seasons').select('id').eq('is_test',false).eq('signups_open',true).order('created_at',{ascending:false}).limit(1);sid=(open.data||[]).length?open.data[0].id:null;}
     var sandbox=!!(selected&&selected.is_test&&['lead','founder','commish','staff'].indexOf(U.role)>=0);
     var staffLink=sandbox?'<a class="ua-btn ghost small" href="manager.html?season='+encodeURIComponent(sid)+'#lineups">Manage test teams</a>':'';
@@ -765,6 +808,8 @@
   var ML = { games: [], av: {}, lines: {}, sel: {}, usage:null,week:null };
   async function mlLoad(M) {
     var tid = M.team;
+    if(M.season.is_demo){var dp=window.UHLDemoPreview,d=await dp.get(dp.id(M.season.id),'sixes'),t=dp.object(tid);ML.games=dp.games(d).filter(function(g){return g.status==='scheduled'&&(g.home_id===tid||g.away_id===tid);});ML.av={};ML.lines={};ML.sel={};ML.usage=null;ML.week=null;ML.games.forEach(function(g){var raw=d.data.games.find(function(x){return x.id===dp.object(g.id).local;});ML.av[g.id]=d.data.players.filter(function(p){return p.team===t.local;}).map(function(p){return Object.assign(dp.profile(d,p),dp.availability(d,raw.id,p),{user_id:'demo-'+d.id+'-'+p.id});});ML.lines[g.id]={};dp.lines(d,raw).filter(function(l){return l.team_id===tid;}).forEach(function(l){ML.lines[g.id][l.pos]=l.user_id;});});return;}
+
     var r = await sb.from('games').select('*').eq('season_id', M.season.id).or('home_id.eq.' + tid + ',away_id.eq.' + tid).gte('starts_at', new Date(Date.now() - 3 * 3600000).toISOString()).in('status', ['scheduled', 'postponed']).order('starts_at').limit(9);
     ML.games = r.data || []; ML.av = {}; ML.lines = {}; ML.sel = {};
     var ids = ML.games.map(function (g) { return g.id; });
@@ -775,8 +820,8 @@
   function mlView(M) {
     var ws=(M.compliance||{}).weeks||[],u=ML.usage||{},rows=u.rows||[];var tally=ws.length?'<section class="ua-card"><div class="ua-status"><h2>Weekly player tally</h2><select id="ml-week" style="margin-left:auto">'+ws.map(function(w){return '<option value="'+w.week+'"'+(w.week===ML.week?' selected':'')+'>Week '+w.week+'</option>';}).join('')+'</select></div><p class="ua-fine">Planning may exceed the weekly limit. Resolve warnings before games; actual appearances are counted from reported box scores.</p><div class="lg-tw"><table class="lg-table"><thead><tr><th>Player</th><th>Status</th><th>Played</th><th>Scheduled</th><th>Total / Max</th><th>Season GP</th><th>Review</th></tr></thead><tbody>'+rows.map(function(r){var n=r.played+r.upcoming,bad=n>r.max;return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.status==='camp'?'ECU':r.status)+'</td><td>'+r.played+'</td><td>'+r.upcoming+'</td><td><strong'+(bad?' style="color:#db4c4c"':'')+'>'+n+' / '+r.max+'</strong></td><td>'+r.season_gp+'</td><td>'+esc(bad?'Over maximum':r.exempt?'Minimum exempt':n<r.min?'Below minimum':'OK')+'</td></tr>';}).join('')+'</tbody></table></div></section>':'';
     if (!ML.games.length) return tally+'<section class="ua-card"><h2>No upcoming games</h2><p class="ua-sub" style="margin:0">Lineups open here for each game once the schedule is out. Players mark where they can play on the <a class="ua-link" href="lineups.html">Lineups</a> page.</p></section>';
-    return tally+'<p class="ua-fine" style="margin:0">Select any eligible roster player, including players who have not answered. Players marked unavailable can be selected after confirmation. Your team sees the lines as soon as you save; other teams see them 24 hours before puck drop. Lineups lock at puck drop.</p>' + ML.games.map(function (g) {
-      var home = g.home_id === M.team, opp = M.by[home ? g.away_id : g.home_id] || {}, av = ML.av[g.id] || [], cur = ML.lines[g.id] || {}, started = Date.now() >= new Date(g.starts_at).getTime();
+    return tally+(M.season.is_demo?'<p class="ua-fine">Demo mode: select any fictional roster player, edit availability on the Lineups page, and save lines for tutorial recordings. Dates do not lock scheduled demo games; no messages are sent.</p><div class="ua-actions"><a class="ua-btn ghost" href="lineups.html?season='+encodeURIComponent(M.season.id)+'">Preview player availability</a></div>':'')+'<p class="ua-fine" style="margin:0">Select any eligible roster player, including players who have not answered. Players marked unavailable can be selected after confirmation. Your team sees the lines as soon as you save; other teams see them 24 hours before puck drop. Lineups lock at puck drop.</p>' + ML.games.map(function (g) {
+      var home = g.home_id === M.team, opp = M.by[home ? g.away_id : g.home_id] || {}, av = ML.av[g.id] || [], cur = ML.lines[g.id] || {}, started = !M.season.is_demo&&Date.now() >= new Date(g.starts_at).getTime();
       var nIn = av.filter(function (x) { return x.positions.length; }).length, nOut = av.filter(function (x) { return x.answered && !x.positions.length; }).length, nQ = av.filter(function (x) { return !x.answered; }).length;
       var opts = function (pp) {
         var rank = function (x) { return x.suspended ? 4 : x.positions.indexOf(pp) >= 0 ? 0 : !x.answered ? (x.primary_pos === pp ? 1 : 2) : x.positions.length ? 2 : 3; };
@@ -792,16 +837,16 @@
   function mlWire(host, M, ctx) {
     var wk=host.querySelector('#ml-week');if(wk)wk.onchange=async function(){ML.week=Number(this.value);await ctx.reload();};
     host.querySelectorAll('[data-lsave]').forEach(function (b) { b.onclick = async function () {
-      var gid = Number(b.getAttribute('data-lsave')), box = host.querySelector('[data-lset="' + gid + '"]'), slots = {}, seen = {}, dup = '';
+      var gid = M.season.is_demo?b.getAttribute('data-lsave'):Number(b.getAttribute('data-lsave')), box = host.querySelector('[data-lset="' + gid + '"]'), slots = {}, seen = {}, dup = '';
       box.querySelectorAll('[data-lslot]').forEach(function (s) { if (!s.value) return; if (seen[s.value]) dup = 'Each player can only fill one spot.'; seen[s.value] = 1; slots[s.getAttribute('data-lslot')] = s.value; });
       var m = host.querySelector('[data-lmsg="' + gid + '"]');
       if (dup) { m.textContent = dup; return; }
       var unavailable=(ML.av[gid]||[]).filter(function(x){return seen[x.user_id]&&x.answered&&!x.positions.length;});
       if(unavailable.length&&!window.confirm('The following players marked themselves unavailable: '+unavailable.map(function(x){return window.UHLLive.displayName(x,x.user_id||x.id,false);}).join(', ')+'. Save this lineup anyway?'))return;
       b.disabled = true; b.textContent = 'Saving...';
-      var r = await sb.rpc('set_lineup', { gid: gid, tid: M.team, slots: slots });
+      var r;if(M.season.is_demo){var dp=window.UHLDemoPreview,local={};Object.keys(slots).forEach(function(pos){local[pos]=dp.object(slots[pos]).local;});r=await sb.rpc('uhl_demo_set_lineup',{p_id:dp.id(M.season.id),p_game:dp.object(gid).local,p_team:dp.object(M.team).local,p_slots:local});}else r=await sb.rpc('set_lineup', { gid: gid, tid: M.team, slots: slots });
       if (r.error) { b.disabled = false; b.textContent = 'Save lineup'; m.textContent = r.error.message; return; }
-      M.msg = M.season.is_test ? 'Test lineup saved. No player notification sent.' : 'Lineup saved. Players added got a notification.'; await ctx.reload();
+      M.msg = M.season.is_demo?'Demo lineup saved. No player notification sent.':M.season.is_test ? 'Test lineup saved. No player notification sent.' : 'Lineup saved. Players added got a notification.'; await ctx.reload();
     }; });
   }
   window.UHLManagerTabs = (window.UHLManagerTabs || []).concat([{ id: 'lineups', label: 'Lineups', load: mlLoad, view: mlView, wire: mlWire }]);

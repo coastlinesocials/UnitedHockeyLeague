@@ -19,7 +19,8 @@
   function fmt(n, d) { return n == null || isNaN(n) ? '–' : Number(n).toFixed(d); }
 
   async function load(sid) {
-    var dp=window.UHLDemoPreview;if(dp&&dp.id(sid)){var d=await dp.get(dp.id(sid),'sixes');M.teams={};dp.teams(d).forEach(function(t){M.teams[t.id]=t;});M.games=dp.games(d);M.stats=dp.stats(d);M.sid=sid;team();return;}
+    var dp=window.UHLDemoPreview;if(dp&&dp.id(sid)){var d=await dp.get(dp.id(sid),'sixes');M.teams={};dp.teams(d).forEach(function(t){M.teams[t.id]=t;});M.games=dp.games(d);M.stats=dp.stats(d);M.demo=d;M.sid=sid;team();return;}
+    M.demo=null;
     var r = await Promise.all([
       sb.from('teams').select('id, name, abbr, conference, division').eq('season_id', sid),
       sb.from('games').select('id, kind, week, starts_at, home_id, away_id, status, home_score, away_score, decided, forfeit').eq('season_id', sid).neq('status', 'cancelled').order('starts_at').order('id').limit(2000),
@@ -138,7 +139,8 @@
 
   async function lineups(ids) {
     M.lineups = {};
-    if (!ids.length || (window.UHLDemoPreview&&window.UHLDemoPreview.id(M.sid))) return;
+    if(M.demo){M.demo.data.games.forEach(function(g){window.UHLDemoPreview.lines(M.demo,g).forEach(function(l){M.lineups[l.game_id+':'+l.team_id]=true;});});return;}
+    if (!ids.length) return;
     var r = await sb.from('game_lineups').select('game_id, team_id').in('game_id', ids);
     (r.data || []).forEach(function (x) { M.lineups[x.game_id + ':' + x.team_id] = true; });
   }
