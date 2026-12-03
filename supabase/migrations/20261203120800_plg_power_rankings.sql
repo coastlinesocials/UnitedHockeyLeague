@@ -1,4 +1,5 @@
 -- Independent Pro League placement ranking ledger. No ranking policy is activated by migration.
+alter table public.plg_events add column planned_rank_weight numeric(8,3) not null default 1 check(planned_rank_weight between 0 and 100);
 create table public.plg_power_rules (
  id bigint generated always as identity primary key,
  window_days int not null check(window_days between 1 and 3650),
@@ -91,6 +92,18 @@ create function public.plg_power_require_admin() returns void language plpgsql s
 begin
  if auth.uid() is null or not public.plg_lead() then raise exception 'Pro League administrator only';end if;
 end $$;
+create function public.plg_power_plan_weight(p_event bigint,p_weight numeric) returns void language plpgsql security definer set search_path='' as $$
+declare e public.plg_events;
+begin
+ perform public.plg_power_require_admin();
+ select * into e from public.plg_events where id=p_event and status<>'cancelled' for update;
+ if e.id is null then raise exception 'Event unavailable';end if;
+ if exists(select 1 from public.plg_power_events where official_event_id=p_event) then raise exception 'Use the staged event ledger to change an existing result weight';end if;
+ update public.plg_events set planned_rank_weight=p_weight where id=e.id;
+ insert into public.plg_power_audit(actor,action,target_id,details) values(auth.uid(),'plan_event_weight',e.id,jsonb_build_object('previous',e.planned_rank_weight,'new',p_weight));
+end $$;
+revoke execute on function public.plg_power_plan_weight(bigint,numeric) from public,anon,authenticated;
+grant execute on function public.plg_power_plan_weight(bigint,numeric) to authenticated;
 create function public.plg_power_normalize(p_name text) returns text language sql immutable set search_path='' as $$
  select lower(regexp_replace(trim(p_name),'\s+',' ','g'))
 $$;
@@ -126,7 +139,7 @@ returns bigint language plpgsql security definer set search_path='' as $$
 declare e public.plg_events; rid bigint; x record; t public.plg_teams; fid bigint; oid bigint; n int; dt date;
 begin
  perform public.plg_power_require_admin();
- select * into e from public.plg_events where id=p_event and status='complete' for share;
+ select * into e from public.plg_events where id=p_event and status='complete' for update;
  if e.id is null then raise exception 'Only completed official Pro League events can be staged';end if;
  select count(*) into n from public.plg_teams where event_id=p_event and status='confirmed';
  select max((g.finalized_at at time zone 'UTC')::date) into dt from public.plg_games g where g.event_id=p_event and not g.voided and g.visible and g.finalized_at is not null;
@@ -137,6 +150,7 @@ begin
  if exists(select 1 from public.plg_game_players p join public.plg_games g on g.id=p.game_id where g.event_id=p_event and not g.voided and g.visible and g.finalized_at is not null group by p.user_id having count(distinct p.team_id)>1) then raise exception 'A player appeared for multiple teams; resolve placement attribution before ranking this event';end if;
  insert into public.plg_power_events(official_event_id,source_key,source_name,source_ref,name,completed_on,field_size,weight,created_by)
  values(e.id,'official:'||e.id,'UHL Pro League','Official event '||e.id,e.name,dt,n,p_weight,auth.uid()) returning id into rid;
+ update public.plg_events set planned_rank_weight=p_weight where id=e.id;
  for x in select * from jsonb_to_recordset(p_placements) as v(team_id bigint,placement int) loop
   select * into t from public.plg_teams where id=x.team_id and event_id=e.id and status='confirmed';
   if t.id is null or x.placement is null or x.placement not between 1 and n then raise exception 'Invalid final placement or team';end if;
@@ -261,7 +275,7 @@ returns jsonb language sql stable security definer set search_path='' as $$
  clubs as(
  select t.id,t.name,t.abbr,t.owner_id,t.logo_path,e.name event_name
  from public.plg_teams t join public.plg_events e on e.id=t.event_id
- where p_event is not null and t.event_id=p_event and e.status<>'draft' and t.status in ('ready','confirmed')
+ where p_event is not null and t.event_id=p_event and e.status not in ('draft','cancelled') and t.status in ('ready','confirmed')
  ),
  members as(
  select c.id team_id,r.user_id,p.points,p.rank,public.player_name(r.user_id) name,
