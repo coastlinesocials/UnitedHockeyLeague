@@ -63,6 +63,13 @@
   var sb = null;
   try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { console.error('UHL: Supabase did not load', e); }
   var UHL = window.UHLLive = { sb: sb, user: null, profile: null, role: null, ready: null };
+  // Fictional test players only live inside their own test season; lists and searches elsewhere leave them out.
+  UHL.dropTestPlayers = async function (rows, key) {
+    rows = rows || []; if (!rows.length || !sb) return rows;
+    var r = await sb.from('test_players').select('user_id'); if (r.error || !(r.data || []).length) return rows;
+    var t = {}; r.data.forEach(function (x) { t[x.user_id] = 1; });
+    return rows.filter(function (x) { return !t[x[key || 'id']]; });
+  };
 
   function login() {
     if (!sb) return;

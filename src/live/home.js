@@ -4,14 +4,16 @@
    The preseason road map and game night cards hide. The page redraws itself, so this re-applies when needed. */
 (function () {
   var U = window.UHLLive;
-  if (!U || !U.sb || U.page() !== 'index.html') return;
+  if (!U || !U.sb) return;
   var sb = U.sb, esc = U.esc;
   var ET = 'America/Toronto';
   var H = null, obs = null;
 
   function etDay(d) { return new Date(d).toLocaleDateString('en-CA', { timeZone: ET }); }
   function time(d) { return window.UHLTime ? window.UHLTime.time(d) : new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
-  function logo(n, px) { return window.UHLLogo ? '<span class="lg-logo" aria-hidden="true">' + window.UHLLogo(n, px) + '</span>' : ''; }
+  // OPT lets another league (the Pro League home) reuse the game night tiles with its own logos, links and label
+  var NHL_OPT = { label: 'UHL NHL', game: function (id) { return 'game.html?id=' + id; }, buttons: '<a class="hm-btn pri" href="matchups.html">Matchup previews</a><a class="hm-btn" href="schedule.html">Full schedule</a>' }, OPT = NHL_OPT;
+  function logo(n, px) { if (OPT.logo) return OPT.logo(n, px); return window.UHLLogo ? '<span class="lg-logo" aria-hidden="true">' + window.UHLLogo(n, px) + '</span>' : ''; }
   function ago(d) { var s = (Date.now() - Date.parse(d)) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' hours ago' : s < 172800 ? 'Yesterday' : Math.round(s / 86400) + ' days ago'; }
 
   async function load() {
@@ -32,12 +34,7 @@
     var teams = {}; (q[0].data || []).forEach(function (t) { teams[t.id] = t; });
     var D = { season: season, teams: teams, games: games, stats: q2[0].data || [], moves: q2[1].data || [] };
     records(D);
-    // tonight (or the next game night) and the last night with results
-    var today = etDay(Date.now()), days = Array.from(new Set(games.map(function (g) { return etDay(g.starts_at); }))).sort();
-    D.night = days.filter(function (d) { return d >= today; })[0] || days[days.length - 1];
-    D.last = days.filter(function (d) { return d < D.night && games.some(function (g) { return etDay(g.starts_at) === d && g.status === 'final'; }); }).pop();
-    D.tonight = games.filter(function (g) { return etDay(g.starts_at) === D.night; });
-    D.lastGames = D.last ? games.filter(function (g) { return etDay(g.starts_at) === D.last; }) : [];
+    nights(D);
     var ids = D.tonight.map(function (g) { return g.id; });
     var lu = ids.length ? await sb.from('game_lineups').select('game_id, team_id').in('game_id', ids) : { data: [] };
     D.lineups = {}; (lu.data || []).forEach(function (x) { D.lineups[x.game_id + ':' + x.team_id] = true; });
@@ -50,6 +47,14 @@
     return D;
   }
 
+  // tonight (or the next game night) and the last night with results
+  function nights(D) {
+    var games = D.games, today = etDay(Date.now()), days = Array.from(new Set(games.map(function (g) { return etDay(g.starts_at); }))).sort();
+    D.night = days.filter(function (d) { return d >= today; })[0] || days[days.length - 1];
+    D.last = days.filter(function (d) { return d < D.night && games.some(function (g) { return etDay(g.starts_at) === d && g.status === 'final'; }); }).pop();
+    D.tonight = games.filter(function (g) { return etDay(g.starts_at) === D.night; });
+    D.lastGames = D.last ? games.filter(function (g) { return etDay(g.starts_at) === D.last; }) : [];
+  }
   function records(D) {
     var R = {};
     Object.keys(D.teams).forEach(function (id) { R[id] = { w: 0, l: 0, otl: 0, gf: 0, ga: 0, gp: 0, res: [] }; });
@@ -78,7 +83,7 @@
       // the slot header carries live/upcoming; tiles only flag what differs from it
       var st = fin ? (g.decided === 'ot' || g.decided === 'so' ? [g.decided.toUpperCase(), 'fin'] : ['', '']) : g.status === 'postponed' ? ['PPD', 'ppd'] : ms <= -2 * 3600e3 ? ['PENDING', 'live'] : ms > 0 && lA && lH ? ['✓', 'ok'] : ['', ''];
       var row = function (t, id, sc, w) { return '<span class="hc-r' + (fin && !w ? ' dim' : '') + '">' + logo(t.name || '', 20) + '<b>' + esc(t.abbr || '?') + '</b><small>' + rec(id) + '</small>' + (fin ? '<em>' + sc + '</em>' : '') + '</span>'; };
-      return '<a class="hc-t' + (fin ? ' fin' : '') + '" href="game.html?id=' + g.id + '" aria-label="' + esc((a.name || '') + ' at ' + (h.name || '')) + '">' + row(a, g.away_id, g.away_score, fin && g.away_score > g.home_score) + row(h, g.home_id, g.home_score, fin && g.home_score > g.away_score) + (st[0] ? '<i class="hc-s ' + st[1] + '">' + st[0] + '</i>' : '') + '</a>';
+      return '<a class="hc-t' + (fin ? ' fin' : '') + '" href="' + OPT.game(g.id) + '" aria-label="' + esc((a.name || '') + ' at ' + (h.name || '')) + '">' + row(a, g.away_id, g.away_score, fin && g.away_score > g.home_score) + row(h, g.home_id, g.home_score, fin && g.home_score > g.away_score) + (st[0] ? '<i class="hc-s ' + st[1] + '">' + st[0] + '</i>' : '') + '</a>';
     };
     var slots = []; D.tonight.forEach(function (g) { var s = slots[slots.length - 1]; if (!s || s.t !== g.starts_at) slots.push(s = { t: g.starts_at, g: [] }); s.g.push(g); });
     var slotHtml = slots.map(function (s) {
@@ -89,12 +94,18 @@
     }).join('');
     var last = D.lastGames.filter(function (g) { return g.status === 'final' && g.home_score != null; }).map(function (g) {
       var a = D.teams[g.away_id] || {}, h = D.teams[g.home_id] || {}, aw = g.away_score > g.home_score;
-      return '<a class="hm-l" href="game.html?id=' + g.id + '"><span><span class="' + (aw ? 'w' : '') + '">' + logo(a.name || '', 16) + esc(a.name || '') + '<b>' + g.away_score + '</b></span><span class="' + (aw ? '' : 'w') + '">' + logo(h.name || '', 16) + esc(h.name || '') + '<b>' + g.home_score + '</b></span></span><em>FINAL' + (g.decided === 'ot' ? ' OT' : g.decided === 'so' ? ' SO' : '') + '</em></a>';
+      return '<a class="hm-l" href="' + OPT.game(g.id) + '"><span><span class="' + (aw ? 'w' : '') + '">' + logo(a.name || '', 16) + esc(a.name || '') + '<b>' + g.away_score + '</b></span><span class="' + (aw ? '' : 'w') + '">' + logo(h.name || '', 16) + esc(h.name || '') + '<b>' + g.home_score + '</b></span></span><em>FINAL' + (g.decided === 'ot' ? ' OT' : g.decided === 'so' ? ' SO' : '') + '</em></a>';
     }).join('');
-    return '<section class="hm-hero" data-hm><div class="hm-in"><div class="hm-top"><div><span class="hm-k"><i class="' + (isTonight && !allDone ? 'on' : '') + '"></i>GAME NIGHT · ' + dayTxt + ' · UHL NHL</span><h1>' + esc(title) + '</h1></div><div class="hm-btns"><a class="hm-btn pri" href="matchups.html">Matchup previews</a><a class="hm-btn" href="schedule.html">Full schedule</a></div></div>' +
+    return '<section class="hm-hero" data-hm><div class="hm-in"><div class="hm-top"><div><span class="hm-k"><i class="' + (isTonight && !allDone ? 'on' : '') + '"></i>GAME NIGHT · ' + dayTxt + ' · ' + esc(OPT.label) + '</span><h1>' + esc(title) + '</h1></div><div class="hm-btns">' + OPT.buttons + '</div></div>' +
       '<div class="hc-slots">' + slotHtml + '</div>' + (last ? '<div class="hm-last"><span>' + (D.last === etDay(Date.now() - 864e5) ? 'Last night' : 'Last game night') + '</span><div>' + last + '</div></div>' : '') + '</div></section>';
   }
 
+  // D: { teams: {id: team}, games: NHL shaped games, lineups: {'game:team': true} }; opt: { label, logo(name, px), game(id), buttons }
+  window.UHLGameNightHero = function (D, opt) {
+    if (!D.games || !D.games.length) return '';
+    OPT = Object.assign({}, NHL_OPT, opt || {});
+    try { D.lineups = D.lineups || {}; records(D); nights(D); return heroHtml(D); } finally { OPT = NHL_OPT; }
+  };
   function bodyHtml(D) {
     var R = D.R, s = D.season;
     var office = s.signups_open ? '<section class="hm-office" data-hm><span class="hm-tag">LEAGUE OFFICE</span><span><strong>' + esc(s.name) + ' signups are still open.</strong><small>Late signups can still be drafted, picked up in bidding or join the spare pool.</small></span><span class="hm-ob"><a class="ua-btn small" href="account.html">Sign up</a><a class="ua-btn ghost small" href="rules.html">Read the rules</a></span></section>' : '';
@@ -143,5 +154,6 @@
     apply();
     if (!obs && root) { var t; obs = new MutationObserver(function () { clearTimeout(t); t = setTimeout(apply, 20); }); obs.observe(root, { childList: true, subtree: true }); }
   }
+  if (U.page() !== 'index.html') return;
   (U.ready || Promise.resolve()).then(function () { run(); setInterval(function () { if (!document.hidden) run(); }, 180000); });
 })();

@@ -14,7 +14,7 @@
   function time(d) { return window.UHLTime ? window.UHLTime.time(d) : new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
   function dayName(day, o) { return new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o)); }
   function ord(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
-  function logo(name, px) { return window.UHLLogo ? '<span class="lg-logo" aria-hidden="true">' + window.UHLLogo(name, px) + '</span>' : ''; }
+  function logo(name, px) { if (M.pro) return window.UHLProCrest(M.byName[name] || {}, px); return window.UHLLogo ? '<span class="lg-logo" aria-hidden="true">' + window.UHLLogo(name, px) + '</span>' : ''; }
   function color(t) { return window.UHLTeamAccent ? window.UHLTeamAccent(t) : '#2266B0'; }
   function fmt(n, d) { return n == null || isNaN(n) ? '–' : Number(n).toFixed(d); }
 
@@ -86,7 +86,7 @@
   function watch(tid) {
     var sk = M.stats.filter(function (p) { return p.team_id === tid && !p.goalie && p.gp; }).sort(function (a, b) { return b.pts - a.pts || b.g - a.g; }).slice(0, 2);
     var gl = M.stats.filter(function (p) { return p.team_id === tid && p.goalie && p.gp; }).sort(function (a, b) { return b.gp - a.gp; })[0];
-    var href = function (p) { return window.UHLPlayerHref ? window.UHLPlayerHref(p.user_id) : 'profile.html#' + p.user_id; };
+    var href = function (p) { return M.pro ? 'profile.html?league=pro#' + p.user_id : window.UHLPlayerHref ? window.UHLPlayerHref(p.user_id) : 'profile.html#' + p.user_id; };
     var rows = sk.map(function (p) { return '<a class="mu-pl" href="' + esc(href(p)) + '"><span><b>' + esc(p.gamertag || 'Player') + '</b> <i>' + esc(p.pos || '') + '</i></span><em>' + p.g + 'G ' + p.a + 'A</em></a>'; });
     if (gl) rows.push('<a class="mu-pl" href="' + esc(href(gl)) + '"><span><b>' + esc(gl.gamertag || 'Goalie') + '</b> <i>G</i></span><em>' + (gl.sa ? '.' + String(Math.round((1 - gl.ga / gl.sa) * 1000)).padStart(3, '0') : '–') + ' SV%</em></a>');
     return rows.length ? '<div class="mu-wl"><span class="mu-k">PLAYERS TO WATCH</span>' + rows.join('') + '</div>' : '<div class="mu-wl"><span class="mu-k">PLAYERS TO WATCH</span><span class="mu-none">No games played yet</span></div>';
@@ -139,6 +139,7 @@
 
   async function lineups(ids) {
     M.lineups = {};
+    if(M.pro){M.lineups=M.pro.lineups;return;}
     if(M.demo){M.demo.data.games.forEach(function(g){window.UHLDemoPreview.lines(M.demo,g).forEach(function(l){M.lineups[l.game_id+':'+l.team_id]=true;});});return;}
     if (!ids.length) return;
     var r = await sb.from('game_lineups').select('game_id, team_id').in('game_id', ids);
@@ -157,6 +158,13 @@
       host.innerHTML = top('Game night previews, lineups and results.') + '<section class="ua-card"><span class="ua-badge off" style="align-self:flex-start">COMING SOON</span><h2>Matchups show up once the schedule is out</h2><p class="ua-sub">Every game night gets a preview here: records, players to watch, lineups and the tale of the tape.</p><div class="ua-actions"><a class="ua-btn ghost" href="timeline.html">Season timeline</a></div></section>';
       return;
     }
+    M.pro = null; M.redraw = page;
+    return draw(host, top);
+  }
+
+  // shared by the NHL page and the Pro League (where a round plays the part of a week)
+  async function draw(host, top) {
+    var W = M.pro ? 'Round' : 'Week';
     var q = new URLSearchParams(location.search);
     if (M.week === null) { pickDefault(); if (q.get('week')) { M.week = Number(q.get('week')); M.night = null; } }
     var ws = weeks(), wi = ws.indexOf(M.week); if (wi < 0) { M.week = ws[0]; wi = 0; }
@@ -165,7 +173,7 @@
     var cur = nights.filter(function (n) { return n[0] === M.night; })[0][1];
     await lineups(cur.map(function (g) { return g.id; }));
     var today = etDay(Date.now());
-    var tools = '<span class="mu-wk"><button type="button" class="mu-arr" id="mu-prev" aria-label="Previous week"' + (wi <= 0 ? ' disabled' : '') + '>‹</button><b>' + (M.week ? 'Week ' + M.week : 'Unscheduled week') + '</b><button type="button" class="mu-arr" id="mu-next" aria-label="Next week"' + (wi >= ws.length - 1 ? ' disabled' : '') + '>›</button></span>';
+    var tools = '<span class="mu-wk"><button type="button" class="mu-arr" id="mu-prev" aria-label="Previous week"' + (wi <= 0 ? ' disabled' : '') + '>‹</button><b>' + (M.week ? W + ' ' + M.week : 'Unscheduled ' + W.toLowerCase()) + '</b><button type="button" class="mu-arr" id="mu-next" aria-label="Next week"' + (wi >= ws.length - 1 ? ' disabled' : '') + '>›</button></span>';
     var strip = '<div class="mu-nights" role="tablist" aria-label="Game night">' + nights.map(function (n) {
       var d = n[0], gs = n[1], done = gs.every(function (g) { return g.status === 'final' || g.status === 'postponed'; });
       var tag = d === today ? (done ? 'TONIGHT · FINALS' : 'TONIGHT') : done ? 'FINALS' : d < today ? 'RESULTS PENDING' : 'UPCOMING';
@@ -173,13 +181,35 @@
     }).join('') + '</div>';
     var sub = esc(dayName(M.night, { weekday: 'short', month: 'short', day: 'numeric' })) + ' · ' + cur.length + ' game' + (cur.length === 1 ? '' : 's') + ' · times in your time zone';
     host.innerHTML = top(sub, tools) + strip + '<div class="mu-list">' + cur.map(card).join('') + '</div>';
-    var go = function (d) { M.week = ws[wi + d]; M.night = null; page(); };
+    var go = function (d) { M.week = ws[wi + d]; M.night = null; M.redraw(); };
     var p = document.getElementById('mu-prev'), n = document.getElementById('mu-next');
     if (p) p.onclick = function () { go(-1); }; if (n) n.onclick = function () { go(1); };
-    host.querySelectorAll('[data-night]').forEach(function (b) { b.onclick = function () { M.night = b.getAttribute('data-night'); page(); }; });
+    host.querySelectorAll('[data-night]').forEach(function (b) { b.onclick = function () { M.night = b.getAttribute('data-night'); M.redraw(); }; });
+    if (M.pro) {
+      var base = 'proleague.html?event=' + encodeURIComponent(M.pro.event) + '&view=';
+      host.querySelectorAll('a[href^="game.html?id="]').forEach(function (x) { x.href = x.getAttribute('href').replace('game.html?id=', 'game.html?league=pro&id='); });
+      host.querySelectorAll('a[href^="team.html?id="]').forEach(function (x) { x.href = base + 'team&team=' + x.getAttribute('href').split('=')[1]; });
+      host.querySelectorAll('a[href="lineups.html"]').forEach(function (x) { x.href = base + 'lineups'; });
+      host.querySelectorAll('a[href="standings.html"]').forEach(function (x) { x.href = base + 'standings'; });
+    }
     var sel = host.querySelector('.mu-nights [aria-selected=true]'); if (sel && sel.parentNode.scrollWidth > sel.parentNode.clientWidth) sel.parentNode.scrollLeft = sel.getBoundingClientRect().left - sel.parentNode.getBoundingClientRect().left + sel.parentNode.scrollLeft - 16;
   }
 
   window.UHLPages = window.UHLPages || {};
   window.UHLPages['matchups.html'] = page;
+  // Pro League Matchups: ctx = { event, teams: [plg teams], games: [plg games], stats, lineups: [{game_id, team_id}] }
+  window.UHLMatchupsPro = function (host, ctx) {
+    if (!host) return;
+    var teams = {}, byName = {};
+    ctx.teams.forEach(function (t) { teams[t.id] = t; byName[t.name] = t; });
+    var lu = {}; (ctx.lineups || []).forEach(function (x) { lu[x.game_id + ':' + x.team_id] = true; });
+    if (M.sid !== 'pro-' + ctx.event) M.week = null;
+    M.sid = 'pro-' + ctx.event; M.demo = null; M.pro = { event: ctx.event, lineups: lu }; M.byName = byName;
+    M.teams = teams; M.games = ctx.games.map(window.UHLProGame).filter(function (g) { return g.status !== 'cancelled'; }); M.stats = ctx.stats || [];
+    team();
+    if (!M.games.length) { host.innerHTML = '<section class="ua-card"><h2>Matchups show up once the schedule is out</h2><p class="ua-sub" style="margin:0">Every game night gets a preview here: records, players to watch, lineups and the tale of the tape.</p></section>'; return; }
+    var top = function (sub, tools) { return '<div class="mu-protop"><span class="rc-sub">' + sub + '</span>' + (tools || '') + '</div>'; };
+    M.redraw = function () { M.pro = { event: ctx.event, lineups: lu }; return draw(host, top); };
+    return M.redraw();
+  };
 })();

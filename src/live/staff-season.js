@@ -66,6 +66,15 @@
         NHL.map(function (d) { return '<div class="ss-div"><span class="ua-lbl">' + d[0] + ' · ' + d[1] + '</span><div class="ss-teams">' + d[2].map(function (t) { var on = !!have[t[0]] && have[t[0]].active !== false, gone = !!have[t[0]] && have[t[0]].active === false; return '<label class="ss-team' + (on ? ' on' : '') + (gone ? ' gone' : '') + '"' + (gone ? ' title="Retired: kept for its played games"' : '') + '><input type="checkbox" data-team="' + esc(t[0]) + '" data-abbr="' + t[1] + '" data-conf="' + d[0] + '" data-div="' + d[1] + '"' + (on ? ' checked' : '') + '>' + logo(t[0], 26) + '<span>' + esc(t[0]) + (gone ? ' <small>RETIRED</small>' : '') + '</span></label>'; }).join('') + '</div></div>'; }).join('') +
         '<div class="ua-actions"><button class="ua-btn ghost small" type="button" id="ss-all">Select all 32</button><button class="ua-btn" type="button" id="ss-tsave">Save teams</button></div></section>' +
       timelineEditor(s) +
+      (s.is_test ? '<section class="ua-card" id="ss-tp"><div class="ua-status"><h2>Test players</h2><span class="ua-fine" style="margin-left:auto" id="ss-tpcount">Counting…</span></div>' +
+        '<p class="ua-sub" style="margin-top:-8px">Made up players for trying things out: waivers, trades, bidding, the draft and lineups. They can\'t log in, they only exist inside ' + esc(s.name) + ', and they\'re deleted with it. Real seasons and the Pro League never see them.</p>' +
+        '<div class="ua-grid"><div class="ua-field"><label for="ss-tpn">Players per team</label><select id="ss-tpn">' + [6, 9, 12, 15].map(function (n) { return '<option' + (n === 12 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
+        '<div class="ua-field"><span class="ua-lbl">Fill every team</span><button class="ua-btn" type="button" id="ss-tpfill">Fill teams with test players</button><small class="ua-fine">Tops each team up to that many, with every position covered.</small></div></div>' +
+        '<div class="ua-grid"><div class="ua-field"><label for="ss-tppool">Unsigned players for the pool</label><select id="ss-tppool">' + [6, 12, 20, 30, 40].map(function (n) { return '<option' + (n === 12 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
+        '<div class="ua-field"><label for="ss-tpmode">Eligible for</label><select id="ss-tpmode"><option value="draft">The draft</option><option value="bidding">Bidding</option></select></div>' +
+        '<div class="ua-field"><span class="ua-lbl">&nbsp;</span><button class="ua-btn ghost" type="button" id="ss-tpadd">Add to the free agent pool</button></div></div>' +
+        '<div class="ua-actions"><a class="ua-btn ghost" href="manager.html?season=' + encodeURIComponent(s.id) + '">Run any team in the Manager hub</a><button class="ua-btn ghost ss-del" type="button" id="ss-tpclear">Remove all test players</button></div>' +
+        '<p class="ua-fine" style="margin:0">In a test season every staff member can act as any team in the Manager hub: roster moves, waivers, trades, bidding, the draft, lineups and management, exactly like an owner would.</p></section>' : '') +
       (s.is_test ? '<section class="ua-card ss-danger"><h2>Delete this test season</h2><p class="ua-sub" style="margin:0">Wipes ' + esc(s.name) + ' and everything in it: teams, management, rosters, offers and its change log. Real seasons are never touched.</p><div class="ua-actions"><button class="ua-btn ss-del" type="button" id="ss-deltest">Delete ' + esc(s.name) + '</button></div></section>' : '');
     wireTimeline(el, s, function () { renderSeason(el, rerender); });
     var timesNow = function () { return Array.prototype.map.call(el.querySelectorAll('[data-ti]'), function (i) { return i.value; }).filter(Boolean); };
@@ -113,6 +122,16 @@
       else { await sb.from('seasons').update({ phase: 'setup', game_nights: s.game_nights, game_times: s.game_times, weeks: s.weeks, playoff_teams: s.playoff_teams, series_length: s.series_length, roster_max: s.roster_max, salary_cap: s.salary_cap, settings: s.settings }).eq('id', id); U.staff.season = id; T.msg = name + ' created with ' + s.name + '\'s settings. Pick a few teams below, then use Teams and management and Rosters to fill them.'; }
       await refresh(rerender);
     };
+    if (s.is_test) {
+      sb.rpc('uhl_test_players_count', { sid: s.id }).then(function (r) { var c = $('ss-tpcount'); if (c && r.data) c.textContent = r.data.total + ' test players · ' + r.data.rostered + ' on teams'; });
+      var tp = function (id, fn) { var b = $(id); if (b) b.onclick = async function () { b.disabled = true; var r = await fn(b); if (r && r.error) T.err = r.error.message; await refresh(rerender); }; };
+      tp('ss-tpfill', async function () { var r = await sb.rpc('uhl_test_players_add', { sid: s.id, mode: 'fill', n: Number($('ss-tpn').value) }); if (!r.error) T.msg = r.data ? r.data + ' test players added to teams.' : 'Every team already has that many players.'; return r; });
+      tp('ss-tpadd', async function () { var r = await sb.rpc('uhl_test_players_add', { sid: s.id, mode: $('ss-tpmode').value, n: Number($('ss-tppool').value) }); if (!r.error) T.msg = r.data + ' test players added to the pool.'; return r; });
+      var cl = $('ss-tpclear'); if (cl) cl.onclick = async function () {
+        if (cl.dataset.sure !== '1') { cl.dataset.sure = '1'; cl.textContent = 'Tap again to remove every test player'; return; }
+        cl.disabled = true; var r = await sb.rpc('uhl_test_players_clear', { sid: s.id }); if (r.error) T.err = r.error.message; else T.msg = r.data + ' test players removed.'; await refresh(rerender);
+      };
+    }
     var dt = $('ss-deltest');
     if (dt) dt.onclick = async function () {
       if (dt.dataset.sure !== '1') { dt.dataset.sure = '1'; dt.textContent = 'Tap again to delete it for good'; return; }

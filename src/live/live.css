@@ -1548,4 +1548,14 @@ select option,select optgroup{background-color:var(--uhl-menu,#fff);color:var(--
 .pb-t.tbd{opacity:.5;font-style:italic}
 .pb-g{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-top:1px dashed var(--uhl-line);background:var(--uhl-chip,rgba(31,157,85,.05));border-radius:0 0 10px 10px}
 .pb-g span{font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--uhl-menu,#fff);border:1px solid var(--uhl-line);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Pro League context on shared pages (game center opened for a Pro game): gold accent and a phone header that fits */
+.uhl-pro-context #uhl-app{--uhl-accent:#906b22;--plg-accent:#906b22;--uhl-accent-ink:#fff}
+:root[data-theme="dark"].uhl-pro-context #uhl-app{--uhl-accent:#e9c979;--plg-accent:#e9c979;--uhl-accent-ink:#102719}
+@media(prefers-color-scheme:dark){:root.uhl-pro-context:not([data-theme="light"]) #uhl-app{--uhl-accent:#e9c979;--plg-accent:#e9c979;--uhl-accent-ink:#102719}}
+@media(max-width:480px){.uhl-pro-context .uhl-brand .uhl-word{display:none}}
+.uhl-pro-context .gc-hero2{background:linear-gradient(120deg,#071c14 0%,#123b28 100%)}.uhl-pro-context .gc-hero2 .gc-top span:first-child{color:#e9c979}
+.pv-tiles .hm-hero{padding:0}
+.uhl-pro-context .hm-in{background:linear-gradient(120deg,#071c14 0%,#123b28 100%)}.uhl-pro-context .hm-k{color:#e9c979}.uhl-pro-context .hm-btn.pri{background:#e9c979;color:#102719;border-color:#e9c979}
+.uhl-pro-context .mu-nights [aria-selected=true]{background:#123b28;border-color:#123b28}.uhl-pro-context .mu-nights [aria-selected=true] .mu-k{color:#e9c979}
+.mu-protop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
 </style>

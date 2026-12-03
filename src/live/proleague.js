@@ -5,7 +5,7 @@ var U=window.UHLLive;if(!U||!U.sb)return;
 var sb=U.sb,esc=U.esc,staffPage=U.page()==='proleague-staff.html',BRAND='UHL Pro League';
 if(!staffPage&&U.page()!=='proleague.html')return;
 var view=new URLSearchParams(location.search).get('view')||'overview', staffView=new URLSearchParams(location.search).get('tool')||'overview';
-var O={players:[],transactions:[]},C=[],R={ranks:[],byes:[]},S=[];
+var MU=null,O={players:[],transactions:[]},C=[],R={ranks:[],byes:[]},S=[];
 var E=[],V=null,access=null,demoMode=false,staffRows=[],staffResults=[],selected=null,notice='',error=false,host;
 
 var power=null,powerAdmin=null,powerError='',powerPreview=null,powerPreviewLabel='',powerMatches=[],powerRule=null;
@@ -122,7 +122,7 @@ async function refresh(){
  demoMode=!staffPage&&!!(window.UHLDemoPreview&&window.UHLDemoPreview.id(selected));
  if(!staffPage){try{sessionStorage.removeItem('uhl-plg-demo-event');}catch(e){}}
  if(demoMode){
-  V=null;O={players:[],transactions:[]};R={ranks:[],byes:[]};S=[];
+  V=null;MU=null;O={players:[],transactions:[]};R={ranks:[],byes:[]};S=[];
   var dp=window.UHLDemoPreview,d=await dp.get(dp.id(selected),'plg'),data=d.data,teams=dp.teams(d),key=function(i){return 'demo-'+d.id+'-'+i;};
   var people=data.players.map(function(p){return {id:key(p.id),name:p.name,pos:p.pos,role:p.role,team_id:p.team==null?null:key(p.team)};});
   V={event:{id:selected,name:d.name,status:'published',roster_min:6,roster_max:12,competition:{}},my_team:null,my_role:null,offers:[],free_agents:people.filter(function(p){return !p.team_id;}),teams:teams.map(function(t){return Object.assign({},t,{status:'confirmed',club_name:t.name,roster:people.filter(function(p){return p.team_id===t.id;})});}),games:dp.games(d).map(function(g,i){return Object.assign({},g,{batch_no:g.week,matchup_no:i+1,game_no:1,visible:true,finalized_at:g.home_score==null?null:g.starts_at});})};
@@ -136,6 +136,7 @@ async function refresh(){
  O=V?await rpc('plg_operations',{p_event:V.event.id}):{players:[],transactions:[]};
  R=V?await rpc('plg_competition_view',{p_event:V.event.id}):{ranks:[],byes:[]};
  S=V&&['stats','team','overview'].includes(view)?await rpc('plg_event_stats',{p_event:V.event.id}):[];
+ MU=V&&['matchups','overview'].includes(view)?await rpc('plg_matchups',{p_event:V.event.id}):null;
  if(V&&!staffPage)V.games=V.games.filter(function(g){return g.visible&&['published','complete'].includes(V.event.status);});
  }
  C=await rpc('plg_content_list')||[];
@@ -264,12 +265,12 @@ function historicalCards(){
 }
 function publicView(){
  if(view==='rankings')return powerPublic();
- if(view==='overview'&&V&&window.UHLProViews&&(demoMode||['published','complete'].includes(V.event.status)))return window.UHLProViews.render('home',{demo:demoMode,V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,accent:window.UHLTeamAccent,hero:headline()});
+ if(view==='overview'&&V&&window.UHLProViews&&(demoMode||['published','complete'].includes(V.event.status)))return window.UHLProViews.render('home',{demo:demoMode,MU:MU,V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,accent:window.UHLTeamAccent,hero:headline()});
  if(view==='overview')return headline()+eventSelect()+'<div class="ua-actions"><a class="ua-btn ghost" href="proleague.html?view=history">Historical season archive</a></div>'+(demoMode?rosterCards(false)+matchups():overview()+(V?rosterCards(true,true)+matchups():''));
  if(['news','media','rules'].includes(view))return pageTitle(titles[view])+publishedContent(view);
  if(view==='history'&&window.UHLProViews)return window.UHLProViews.render('history',{E:E,history:historicalArchive,historyError:historicalError});
  if(view==='history')return pageTitle('Season archive')+historicalCards()+card('Completed UHL seasons',E.filter(function(e){return e.status==='complete';}).map(function(e){return '<div class="plg-row"><strong>'+esc(e.name)+'</strong>'+badge(e.status)+'</div>';}).join('')||'<p class="ua-sub">No completed seasons yet.</p>');
- var PV=window.UHLProViews;if(PV&&PV.handles(view))return PV.render(view,{demo:demoMode,V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,formatName:V?formatNames[cfg(V.event).format]:'',accent:window.UHLTeamAccent});
+ var PV=window.UHLProViews;if(PV&&PV.handles(view))return PV.render(view,{demo:demoMode,MU:MU,V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,formatName:V?formatNames[cfg(V.event).format]:'',accent:window.UHLTeamAccent});
  var content=pageTitle(titles[view]||'Pro League')+eventSelect();
  if(['matchups','schedule'].includes(view))return content+matchups();
  if(view==='standings')return content+standings();
@@ -277,6 +278,7 @@ function publicView(){
  if(['teams','rosters'].includes(view))return content+rosterCards(view==='rosters');
  if(['freeagents','players'].includes(view))return content+playerList(view==='freeagents');
  if(view==='transactions')return content+txList();
+ if(view==='lineups'&&!demoMode)return '<div id="plg-lu"></div>';
  if(demoMode)return content+empty('Demo preview','This page is not connected to fictional records.');
  if(view==='timeline')return content+(V?card('Season timeline',gridTable(['Milestone','Date'],[['Registration deadline',date(V.event.registration_deadline)],['First possible game date',V.event.first_game_date]])):empty('Season timeline','Coming soon — Mondays & Tuesdays at 9:00 PM EST. First event date to be announced.'));
  return content+empty(titles[view]||'Pro League',({stats:'Individual game statistics will be connected before competitive play.',lineups:'Game-night lineup submissions are not enabled yet.',discipline:'Pro League discipline tracking is not enabled yet.',records:'The independent Pro League record book will be developed later.'})[view]||'Not available yet.');
@@ -307,6 +309,7 @@ function render(){
  }else host.innerHTML=n+(demoMode?window.UHLDemoPreview.notice():'')+publicView();
  wire();
  if(!staffPage&&window.UHLProViews&&window.UHLProViews.handles(view))window.UHLProViews.wire(view,host,render);
+ if(!staffPage&&view==='lineups'&&!demoMode&&window.UHLProLineups)window.UHLProLineups(host.querySelector('#plg-lu'));
  if(staffPage&&staffView==='rankings'&&access==='admin')wirePower();
  if(staffPage&&access==='admin'&&staffView==='demo'&&window.UHLDemoOpen)window.UHLDemoOpen(host.querySelector('#plg-demo-host'),'plg');
 }

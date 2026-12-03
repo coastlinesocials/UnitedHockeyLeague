@@ -216,8 +216,9 @@
   function proHref(v) { return v==='overview'?'proleague.html':'proleague.html?view='+v; }
   var PRO_SECTIONS = [['Overview',proHref('overview')],['Matchups',proHref('matchups')],['Schedule',proHref('schedule')],['Standings',proHref('standings')],['Stats',proHref('stats')],['Power Rankings',proHref('rankings')],['Teams',proHref('teams')],['Rosters',proHref('rosters')],['Free agents',proHref('freeagents')],['Transactions',proHref('transactions')],['Lineups',proHref('lineups')]];
   var PRO_NAV = [['News',proHref('news'),[['News',proHref('news'),'League announcements and recaps'],['Media',proHref('media'),'Highlights and streams'],['Season timeline',proHref('timeline'),'Key dates']]],['Rules',proHref('rules'),[['Rulebook',proHref('rules'),'Pro League rules'],['Discipline log',proHref('discipline'),'Pro League disciplinary decisions']]],['Players',proHref('players'),[['Player directory',proHref('players'),'Pro League participants']]],['History',proHref('history'),[['Record book',proHref('records'),'All-time Pro League records'],['Season archive',proHref('history'),'Past seasons and events']]]];
-  function currentNavUrl() { if (!isProPage() || here()==='proleague-staff.html') return here(); var v=new URLSearchParams(location.search).get('view')||'overview'; return proHref(v); }
-  function isProPage() { return LIVE && ['proleague.html','proleague-staff.html'].indexOf(here()) >= 0; }
+  function currentNavUrl() { if (here()==='game.html' && isProPage()) return proHref('matchups'); if (!isProPage() || here()==='proleague-staff.html') return here(); var v=new URLSearchParams(location.search).get('view')||'overview'; return proHref(v); }
+  // Pro League pages, plus NHL page templates opened for a Pro game (game.html?league=pro), keep the Pro header and footer
+  function isProPage() { return LIVE && (['proleague.html','proleague-staff.html'].indexOf(here()) >= 0 || (here() === 'game.html' && /[?&]league=pro(&|$)/.test(location.search))); }
   function buildShell(rootEl) {
     if (document.getElementById('uhl-top')) return;
     var top = document.createElement('header');

@@ -402,6 +402,7 @@
     q.oninput = function () { clearTimeout(timer); timer = setTimeout(async function () {
       var v = q.value.trim().replace(/[%,()]/g, ''); if (v.length < 2) { $('ua-sres').innerHTML = ''; return; }
       var r = await sb.from('profiles').select('id, gamertag, discord_name, avatar_url').or('gamertag.ilike.%' + v + '%,discord_name.ilike.%' + v + '%').limit(8);
+      r.data = await U.dropTestPlayers(r.data);
       var have = {}; S.staffRows.forEach(function (s) { have[s.user_id] = 1; });
       $('ua-sres').innerHTML = (r.data || []).map(function (p) { return '<div class="ua-hrow">' + who(p) + '<span style="flex:1 1 auto"></span>' + (have[p.id] ? '<span class="ua-fine">Already staff</span>' : '<select data-arole="' + p.id + '" aria-label="Role">' + assignable.map(function (k) { return '<option value="' + k + '"' + (k === 'staff' ? ' selected' : '') + '>' + U.ROLE_NAME[k] + '</option>'; }).join('') + '</select><button class="ua-btn small" type="button" data-add="' + p.id + '">Add</button>') + '</div>'; }).join('') || '<p class="ua-fine">No one found. They need to log in on the site once first.</p>';
       $('ua-sres').querySelectorAll('[data-add]').forEach(function (b) { b.onclick = async function () { var id = b.getAttribute('data-add'); var role = $('ua-sres').querySelector('[data-arole="' + id + '"]').value; var r2 = await sb.from('staff').insert({ user_id: id, role: role }); S.msg = r2.error ? 'Could not add: ' + r2.error.message : 'Added as ' + U.ROLE_NAME[role] + '.'; await loadStaffRows(); rerender(); }; });
@@ -432,7 +433,7 @@
       var r = await sb.from('profiles').select('id, gamertag, discord_name, discord_id, discord_created, avatar_url, platform, primary_pos, created_at').order('created_at', { ascending: false }).range(from, from + 999);
       all = all.concat(r.data || []); if (!r.data || r.data.length < 1000) break;
     }
-    A.rows = all;
+    A.rows = await U.dropTestPlayers(all);
     var b = await sb.from('bans').select('*'); A.bans = {}; (b.data || []).forEach(function (x) { A.bans[x.user_id] = x; });
     var s = await sb.from('account_seen').select('user_id, last_seen').order('last_seen', { ascending: false }).limit(5000); A.seen = {}; (s.data || []).forEach(function (x) { if (!A.seen[x.user_id]) A.seen[x.user_id] = x.last_seen; });
     A.signups = {}; (U.staff.rows || []).forEach(function (x) { A.signups[x.user_id] = x.status; });

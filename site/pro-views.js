@@ -171,8 +171,16 @@
       lead(gl, function (r) { return r.wins; }, 'GOALIE WINS', function (r) { return r.wins; }) + lead(gl.filter(function (r) { return r.sa >= 20; }), svp, 'SAVE %', function (r) { return '.' + String(Math.round(svp(r) * 1000)).padStart(3, '0'); });
     var leadCard = '<section class="ua-card pv-mini"><div class="pv-ch"><h2>Leaders</h2>' + more('stats', 'All stats') + '</div>' + (leaders ? '<div class="pv-leads">' + leaders + '</div>' : '<p class="ua-sub" style="margin:0">Leaders show up after the first finalized box score.</p>') + '</section>';
     var sub = T.length + ' teams · ' + done.length + ' of ' + all.length + ' games played';
-    return top(e.name || 'Pro League', sub, '<a class="ua-btn ghost" href="' + base + 'schedule">Schedule</a><a class="ua-btn ghost" href="' + base + 'teams">Teams</a>') + strip +
-      '<div class="pv-home"><div class="pv-col">' + '<div class="pv-ch"><h2>Schedule</h2>' + more('schedule', 'Full schedule') + '</div>' + sched + leadCard + '</div><div class="pv-col">' + stand + '</div></div>';
+    var tiles = '';
+    if (window.UHLGameNightHero && window.UHLProGame && all.length) {
+      var tmap = {}; T.forEach(function (t) { tmap[t.id] = t; }); var lu = {}; ((X.MU || {}).lineups || []).forEach(function (x) { lu[x.game_id + ':' + x.team_id] = true; });
+      tiles = window.UHLGameNightHero({ teams: tmap, games: all.map(window.UHLProGame).filter(function (g) { return g.status !== 'cancelled'; }), lineups: lu },
+        { label: 'UHL PRO LEAGUE', logo: function (n, px) { return logo(teamByName(n), px); }, game: function (id) { return 'game.html?league=pro&id=' + id; },
+          buttons: '<a class="hm-btn pri" href="' + base + 'matchups">Matchup previews</a><a class="hm-btn" href="' + base + 'schedule">Full schedule</a>' });
+      if (tiles) sched = '';
+    }
+    return top(e.name || 'Pro League', sub, '<a class="ua-btn ghost" href="' + base + 'schedule">Schedule</a><a class="ua-btn ghost" href="' + base + 'teams">Teams</a>') + (tiles ? '<div class="pv-tiles">' + tiles + '</div>' : '') + strip +
+      '<div class="pv-home"><div class="pv-col">' + (sched ? '<div class="pv-ch"><h2>Schedule</h2>' + more('schedule', 'Full schedule') + '</div>' + sched : '') + leadCard + '</div><div class="pv-col">' + stand + '</div></div>';
   }
   function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function wireSchedule(host, rerender) {
@@ -341,7 +349,7 @@
       if (view === 'teams') return rosters(true);
       if (view === 'standings') return standings();
       if (view === 'schedule') return schedule('Schedule and scores');
-      if (view === 'matchups') return schedule('Matchups');
+      if (view === 'matchups') return X.demo || !X.V || !window.UHLMatchupsPro ? schedule('Matchups') : top('Matchups', 'Game night previews: records, players to watch, lineups and the tale of the tape.') + '<div id="pv-mu"><section class="ua-card"><p class="ua-sub" style="margin:0">Loading game nights…</p></section></div>';
       if (view === 'stats') return stats();
       if (view === 'team') return teamPage(q.get('team'));
       if (view === 'home') return home(X.hero);
@@ -352,6 +360,7 @@
       if (view === 'team') { host.classList.remove('ua-wide2'); host.classList.add('acc-wide'); }
       if (view === 'rosters') wireRosters(host);
       if (view === 'schedule' || view === 'matchups') wireSchedule(host, rerender);
+      if (view === 'matchups' && !X.demo && X.V && window.UHLMatchupsPro) window.UHLMatchupsPro(host.querySelector('#pv-mu'), { event: X.V.event.id, teams: teams(), games: games(), stats: (X.MU || {}).stats, lineups: (X.MU || {}).lineups });
       if (view === 'stats') wireStats(host, rerender);
       if (view === 'history') { host.classList.remove('ua-wide2'); host.classList.add('acc-wide'); wireArchive(host, rerender); }
     },
