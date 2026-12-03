@@ -34,7 +34,7 @@
       var p=players[b.player];if(!p)return;var goalie=b.position==='G',key=b.player+'|'+b.team+'|'+goalie;
       var t=d.data.teams.find(function(t){return t.id===b.team;});
       var x=rows[key]||(rows[key]=Object.assign(demoProfile(d,p),{user_id:demoKey(d.id,p.id),team_id:demoKey(d.id,b.team),team_abbr:t?t.abbr:'',team:t?t.name:'',pos:b.position,goalie:goalie,gp:0,g:0,a:0,pts:0,sog:0,pm:0,pim:0,hits:0,w:0,l:0,otl:0,sa:0,ga:0,so:0}));
-      x.gp++;if(goalie){x.w+=b.win;x.l+=1-b.win;x.sa+=b.sa;x.ga+=b.ga;x.so+=b.ga===0?1:0;}else{x.g+=b.goals;x.a+=b.assists;x.pts+=b.goals+b.assists;x.sog+=b.shots;}
+      var bx=demoBox(d,g).find(function(x){return x.user_id===demoKey(d.id,b.player)&&x.team_id===demoKey(d.id,b.team);});x.gp++;if(goalie){x.w+=b.win;x.l+=1-b.win;x.sa+=b.sa;x.ga+=b.ga;x.so+=b.ga===0?1:0;}else{x.g+=b.goals;x.a+=b.assists;x.pts+=b.goals+b.assists;x.sog+=bx.sog;x.hits+=bx.hits;x.pim+=bx.pim;x.pm+=bx.pm;}
     });});return Object.values(rows);
   }
 
@@ -53,7 +53,15 @@
     });return rows;
   }
   function demoBox(d,g){
-    return (g.box||[]).map(function(b){var p=d.data.players.find(function(x){return x.id===b.player;});return {game_id:demoKey(d.id,g.id),team_id:demoKey(d.id,b.team),user_id:demoKey(d.id,b.player),pos:b.position,g:b.goals,a:b.assists,pm:0,sog:b.shots,hits:0,pim:0,sa:b.sa,ga:b.ga,profiles:p?demoProfile(d,p):{gamertag:'Demo player'}};});
+    var raw=g.box||[],n=Number(g.id)||1;
+    return raw.map(function(b){
+      var p=d.data.players.find(function(x){return x.id===b.player;}),z=(Number(b.player)||1)+n,gl=b.position==='G',side=raw.filter(function(x){return x.team===b.team&&x.position!=='G';}),idx=side.indexOf(b),opp=raw.find(function(x){return x.team!==b.team&&x.position==='G';});
+      var teamGoals=side.reduce(function(m,x){return m+(x.goals||0);},0),spare=opp?Math.max(0,(opp.sa||0)-teamGoals):0;
+      var shots=gl?0:opp&&side.length?(b.goals||0)+Math.floor(spare/side.length)+(idx<spare%side.length?1:0):(b.shots||0);
+      var hits=gl?0:1+z%6,pim=gl?0:z%4===0?2:0,pm=gl?0:(b.team===g.home?g.home_score-g.away_score:g.away_score-g.home_score);
+      var ea=gl?{toi_seconds:3600,saves:(b.sa||0)-(b.ga||0),breakaway_saves:Math.min(Math.max(0,(b.sa||0)-(b.ga||0)),1+z%3),breakaway_shots_against:Math.min(b.sa||0,2+z%3),penalty_shot_saves:0,penalty_shots_against:0,goalie_poke_checks:z%4,goalie_pk_clears:z%3}:{giveaways:z%7,takeaways:1+z%4,interceptions:1+z%6,blocked_shots:z%4,shot_attempts:shots+z%4,passes_completed:10+z%15,passes_attempted:14+z%15,faceoff_wins:b.position==='C'?7+z%6:0,faceoff_losses:b.position==='C'?5+z%5:0,toi_seconds:3600,penalties_drawn:z%3,power_play_goals:0,short_handed_goals:0,saucer_passes:z%3,deflections:z%3,penalty_kill_clears:z%4};
+      return {game_id:demoKey(d.id,g.id),team_id:demoKey(d.id,b.team),user_id:demoKey(d.id,b.player),pos:b.position,g:b.goals,a:b.assists,pm:pm,sog:shots,hits:hits,pim:pim,sa:b.sa,ga:b.ga,ea_stats:ea,profiles:p?demoProfile(d,p):{gamertag:'Demo player'}};
+    });
   }
 
   async function demoLeague(id,source){var d=source||await demoGet(id,'sixes'),teams=demoTeams(d),spots=[],mgmt=[];d.data.players.forEach(function(p){if(p.team==null)return;var pr=demoProfile(d,p),t=demoKey(d.id,p.team);spots.push({id:pr.id,team_id:t,user_id:pr.id,status:'active',contract_amount:p.contract,contract_seasons:1,profiles:pr});if(['owner','gm','agm'].includes(p.role))mgmt.push({team_id:t,user_id:pr.id,role:p.role,profiles:pr});});return {teams:teams,spots:spots,mgmt:mgmt};}
