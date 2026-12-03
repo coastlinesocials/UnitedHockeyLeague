@@ -28,7 +28,7 @@
   // NHL style page header with the event picker where the NHL pages have the season picker
   function top(title, sub, tools) {
     var e = ev();
-    var pick = (X.E || []).length ? '<div class="lg-sbar"><label class="lg-sw"><span>Event</span><select id="plg-event" aria-label="Event">' + X.E.map(function (x) { return '<option value="' + esc(x.id) + '"' + (String(x.id) === String(X.selected) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label></div>' : '';
+    var pick = (X.E || []).length ? '<div class="lg-sbar"><label class="lg-sw"><span>Event</span><select id="plg-event" aria-label="Event">' + ((X.E.some(function(x){return x.status!=='demo';})?'':'<option value=""'+(X.selected==null?' selected':'')+'>Normal view · No live event</option>')+X.E.map(function (x) { return '<option value="' + esc(x.id) + '"' + (String(x.id) === String(X.selected) ? ' selected' : '') + '>' + (x.status==='demo'?'DEMO · ':'')+esc(x.name) + '</option>'; }).join('')) + '</select></label></div>' : '';
     return pick + '<div class="rc-top"><span class="rc-tl"><span class="rc-k">UHL · PRO LEAGUE' + (e.name ? ' · ' + esc(String(e.name).toUpperCase()) : '') + '</span><h1>' + esc(title) + '</h1><span class="rc-sub">' + esc(sub) + '</span></span>' + (tools ? '<span class="rc-tools">' + tools + '</span>' : '') + '</div>';
   }
   function nothing(title, msg) { return top(title, 'UHL Pro League') + '<section class="ua-card"><p class="ua-sub">' + esc(msg) + '</p></section>'; }
