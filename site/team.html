@@ -1667,7 +1667,7 @@ select option,select optgroup{background-color:var(--uhl-menu,#fff);color:var(--
 @media (max-width:960px){.pv-home{grid-template-columns:1fr}.pv-mine .pv-next{margin-left:0;text-align:left}}
 
 /* Pro League season archive */
-.pa-hero{background:linear-gradient(120deg,#071c14 0%,#123b28 100%);color:#f8edda}
+.pa-hero{background:linear-gradient(120deg,#071c14 0%,#123b28 100%);color:#f8edda;border-radius:16px;margin-top:12px;overflow:hidden}
 .pa-in{max-width:none;margin:0;padding:28px 16px 0;display:flex;flex-direction:column;gap:16px;box-sizing:border-box}
 .pa-k{font-size:12px;font-weight:700;letter-spacing:.14em;color:#e9c979}
 .pa-hero h1{margin:-8px 0 0;font:800 48px/1 'Barlow Condensed',sans-serif;color:#fff}
@@ -1692,14 +1692,16 @@ select option,select optgroup{background-color:var(--uhl-menu,#fff);color:var(--
 .pa-own{font-size:14px;font-weight:600}.pa-own span{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--plg-accent,#1f9d55);margin-right:10px}
 .pa-team-card summary{cursor:pointer;text-align:center;font-weight:700;font-size:14px;padding:8px;border-radius:9px;background:var(--uhl-chip,rgba(31,157,85,.08));list-style:none}
 .pa-team-card summary::-webkit-details-marker{display:none}
-.pa-team-card ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.pa-team-card ul{list-style:none;margin:2px 0 0;padding:8px 0 0;border-top:1px solid var(--uhl-line);display:flex;flex-direction:column;gap:5px;font-size:14px}
 .pa-bracket{width:100%;border-collapse:separate;border-spacing:6px 4px;min-width:860px;font-size:13px}
 .pa-bracket th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--uhl-muted,#5b6b80);text-align:center;padding:6px}
 .pa-bracket td{text-align:center;padding:6px 8px;border-radius:8px;white-space:nowrap}
 .pa-bracket td.pa-seed{background:var(--uhl-menu,#fff);border:1px solid var(--uhl-line);font-weight:700}
 .pa-bracket td.pa-score{color:var(--uhl-muted,#5b6b80);font-variant-numeric:tabular-nums}
 .pa-bracket td.pa-round{font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--plg-accent,#1f9d55)}
-.pa-bar .rc-seg button{white-space:nowrap}
+.pa-bar .rc-seg button{white-space:nowrap;height:38px;min-width:76px}
+.pa-bar .rc-seg button[aria-pressed=true]{border-color:var(--plg-accent,#1f9d55);box-shadow:0 0 0 1px var(--plg-accent,#1f9d55);color:var(--plg-accent,#1f9d55)}
+.uhl-pro-context .uhl-back-in a svg,.uhl-pro-context .uhl-back-in a b{color:var(--plg-accent,#8a6a1f)}
 .pa-bracket td.pa-open{color:var(--uhl-muted,#5b6b80);opacity:.5;font-size:12px}
 .pa-bracket td.pa-txt{color:var(--uhl-muted,#5b6b80);font-size:12px}
 .pa-notes{margin:0 0 12px;padding-left:20px;display:flex;flex-direction:column;gap:6px}

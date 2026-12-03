@@ -259,7 +259,7 @@
     var tabs = [['standings', 'Standings'], ['rosters', 'Rosters'], ['playoffs', 'Playoff bracket'], ['about', 'About this archive']];
     var hero = '<section class="pa-hero"><div class="pa-in"><span class="pa-k">PRO LEAGUE ARCHIVE · PRO LEVEL CHAMPIONS LEAGUE · ' + S.tiers.length + ' TIERS · ' + total + ' TEAMS</span><h1>PCL Season ' + S.season + '</h1><div class="pa-chips">' + chips + '</div>' +
       '<nav class="pa-tabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-pat="' + t[0] + '" aria-selected="' + (A.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</nav></div></section>';
-    var tierSeg = A.tab === 'about' ? '' : '<div class="pa-bar"><span class="rc-seg" role="group" aria-label="Tier">' + S.tiers.map(function (t, i) { return '<button type="button" data-patier="' + i + '" aria-pressed="' + (i === tier) + '">Tier ' + esc(t.tier) + '</button>'; }).join('') + '</span><span class="pa-note">Imported from the original PCL sheets. Not official UHL stats and worth no ranking points.</span></div>';
+    var tierSeg = A.tab === 'about' ? '' : '<div class="pa-bar"><span class="rc-seg wide" role="group" aria-label="Tier">' + S.tiers.map(function (t, i) { return '<button type="button" data-patier="' + i + '" aria-pressed="' + (i === tier) + '">Tier ' + esc(t.tier) + '</button>'; }).join('') + '</span><span class="pa-note">Imported from the original PCL sheets. Not official UHL stats and worth no ranking points.</span></div>';
     var clean = function (n) { return String(n || '').replace(/^\s*\d+\.\s+/, ''); };
     var mark = function (n) { n = clean(n); var m = String(n).match(/^(.*?)\s*([\^*&]+)$/); return m ? esc(m[1]) + '<sup class="pa-sym">' + esc(m[2]) + '</sup>' : esc(n); };
     var body = '';
@@ -275,7 +275,7 @@
       var players = T.rosters.reduce(function (k, r) { return k + r.players.length; }, 0);
       body = '<div class="rc-stats"><div><b>' + T.rosters.length + '</b><span>TEAMS</span></div><div><b>' + players + '</b><span>LISTED PLAYERS</span></div></div><div class="pa-grid">' + T.rosters.map(function (r) {
         var own = r.players.filter(function (p) { return p.role === 'O'; }), rest = r.players.filter(function (p) { return p.role !== 'O'; });
-        return '<section class="pa-team-card"><strong>' + esc(clean(r.team)) + '</strong>' + (own.length ? '<div class="pa-own"><span>OWNER</span>' + own.map(function (p) { return esc(p.name); }).join(', ') + '</div>' : '') + '<small>' + r.players.length + ' listed players</small><details><summary>Show roster</summary><ul>' + own.concat(rest).map(function (p) { return '<li>' + esc(p.name) + (p.role === 'O' ? ' <b class="rc-r owner">OWN</b>' : p.role ? ' <b class="rc-r gm">' + esc(p.role) + '</b>' : '') + '</li>'; }).join('') + '</ul></details></section>';
+        return '<section class="pa-team-card"><strong>' + esc(clean(r.team)) + '</strong>' + (own.length ? '<div class="pa-own"><span>OWNER</span>' + own.map(function (p) { return esc(p.name); }).join(', ') + '</div>' : '') + '<small>' + r.players.length + ' listed players</small><ul>' + own.concat(rest).map(function (p) { return '<li>' + esc(p.name) + (p.role === 'O' ? ' <b class="rc-r owner">OWN</b>' : p.role ? ' <b class="rc-r gm">' + esc(p.role) + '</b>' : '') + '</li>'; }).join('') + '</ul></section>';
       }).join('') + '</div><p class="gm-legend">Names as listed on the original rosters. Games played and UHL accounts are not matched.</p>';
     } else if (A.tab === 'playoffs') {
       body = bracket(T);
