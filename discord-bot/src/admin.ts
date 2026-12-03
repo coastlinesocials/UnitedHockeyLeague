@@ -16,11 +16,14 @@ export async function processAdmin(guild:Guild,db:SupabaseClient,requestSync:()=
  let status='failed',result:Record<string,unknown>={};
  try{
   const p=j.payload||{},reason='UHL website admin job '+j.id;
-  const role=async(v:unknown)=>{const r=await guild.roles.fetch(id(v));if(!r||!ordinary(r))throw new Error('Role is protected, privileged or above the bot');return r;};
+  const {data:plg,error:plgError}=await db.from('discord_plg_resources').select('discord_id');
+  if(plgError||!plg)throw new Error('Pro League protection check unavailable');
+  const plgIds=new Set(plg.map(x=>x.discord_id));
+  const role=async(v:unknown)=>{const r=await guild.roles.fetch(id(v));if(!r||plgIds.has(r.id)||!ordinary(r))throw new Error('Role is protected, privileged or above the bot');return r;};
   const {data:setup,error:setupError}=await db.from('discord_management_setup').select('result').eq('status','completed').order('id',{ascending:false}).limit(1);
   if(setupError)throw new Error('Management protection check unavailable');
   const protectedIds=new Set(Array.from(String(setup?.[0]?.result||'').matchAll(/\((\d{15,20})\)/g),m=>m[1]));
-  const channel=async(v:unknown)=>{const c=await guild.channels.fetch(id(v));if(!c||protectedIds.has(c.id)||protectedChannel(c.name)||('parent' in c&&c.parent&&(protectedIds.has(c.parent.id)||protectedChannel(c.parent.name))))throw new Error('Channel is protected or unavailable');return c;};
+  const channel=async(v:unknown)=>{const c=await guild.channels.fetch(id(v));if(!c||plgIds.has(c.id)||protectedIds.has(c.id)||protectedChannel(c.name)||('parent' in c&&c.parent&&(plgIds.has(c.parent.id)||protectedIds.has(c.parent.id)||protectedChannel(c.parent.name))))throw new Error('Channel is protected or unavailable');return c;};
   const {data:maps,error:mapError}=await db.from('discord_team_roles').select('*');if(mapError)throw new Error('Mapping check unavailable');
   const mapped=new Set((maps||[]).flatMap(m=>[m.player_role,m.management_role]));
   switch(j.action){

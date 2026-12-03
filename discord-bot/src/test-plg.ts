@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { desiredKeys } from './plg.js';
+import { desiredKeys } from './plg-policy.js';
 const base={discord_id:'123456789012345678',staff:false,participant:false,owner:false,management:false,teams:[] as number[]};
 assert.deepEqual([...desiredKeys(base)],[]);
 assert.deepEqual([...desiredKeys({...base,staff:true})],['role:staff']);

@@ -1,6 +1,7 @@
 import { ChannelType, OverwriteType, PermissionFlagsBits as P, type Guild, type Role } from 'discord.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { config } from './config.js';
+import { desiredKeys } from './plg-policy.js';
 
 const LEAGUE_STAFF='841848472076681237';
 const LEADERS=['1172241821062152243','841079168062324756'];
@@ -10,16 +11,6 @@ const BASE_ROLES: Record<string,string>={'role:staff':'Pro League Staff','role:p
 const CHANNELS: Record<string,string>={'channel:staff':'pro-league-staff','channel:announcements':'pro-league-announcements','channel:management':'management','channel:shoutbox':'pl-shoutbox','channel:scrims':'scrims'};
 type Snapshot={event_id:number|null;active_event:number|null;events:{id:number;name:string;status:string}[];teams:{id:number;name:string}[];members:{discord_id:string;staff:boolean;participant:boolean;owner:boolean;management:boolean;teams:number[]}[]};
 type Detail={player:string;id:string;add:string[];remove:string[];note?:string};
-
-export function desiredKeys(row:Snapshot['members'][number]):Set<string>{
- const keys=new Set<string>();
- if(row.staff)keys.add('role:staff');
- if(row.participant)keys.add('role:participant');
- if(row.owner)keys.add('role:owner');
- if(row.management)keys.add('role:management');
- for(const id of row.teams)keys.add('role:team:'+id);
- return keys;
-}
 
 export async function reconcileProLeague(guild:Guild,db:SupabaseClient,enabled:boolean){
  const summary={at:new Date().toISOString(),ready:false,event_id:null as number|null,active_event:null as number|null,events:[] as Snapshot['events'],resources:[] as string[],checked:0,add:0,remove:0,applied:0,missing:0,failed:0,details:[] as Detail[],error:''};
@@ -66,7 +57,7 @@ export async function reconcileProLeague(guild:Guild,db:SupabaseClient,enabled:b
   for(const [key,name] of Object.entries(CHANNELS)){
    const id=mapped.get(key),c=id?existingChannels.get(id):undefined;
    if(id&&(!c||c.type!==ChannelType.GuildText||c.parentId!==catId))throw new Error('Mapped channel missing or moved: '+name);
-   if(!id&&catId&&existingChannels.some(c=>c?.parentId===catId&&c.name===name))throw new Error('Channel name collision in Pro League category: '+name);
+   if(!id&&catId&&existingChannels.some(c=>!!c&&c.parentId===catId&&c.name===name))throw new Error('Channel name collision in Pro League category: '+name);
    summary.resources.push((id?'Keep channel: ':'Create channel: ')+name);
   }
   // Fetch the full member set before any mutation; this also catches unlinked former role holders.
@@ -88,6 +79,14 @@ export async function reconcileProLeague(guild:Guild,db:SupabaseClient,enabled:b
   }
   summary.checked=members.size;
   if(!apply){summary.ready=true;return;}
+  // Re-read the settings and entire snapshot before changing Discord. A stale preview never authorizes writes.
+  async function stillEnabled(){
+   const {data,error}=await db.from('discord_automation_settings').select('plg_sync,plg_event_id').single();
+   if(error||!data?.plg_sync||String(data.plg_event_id)!==String(s.event_id))throw new Error('Pro League synchronization paused or event changed');
+  }
+  await stillEnabled();
+  const {data:fresh,error:freshError}=await db.rpc('discord_plg_snapshot');
+  if(freshError||JSON.stringify(fresh)!==JSON.stringify(s))throw new Error('Pro League roster changed during preview; retrying next scan');
   async function save(key:string,id:string){
    const {error}=await db.from('discord_plg_resources').insert({resource_key:key,discord_id:id});
    if(error)throw new Error('Could not save resource mapping for '+key+'; review created ID '+id+' before retrying');
@@ -146,6 +145,7 @@ export async function reconcileProLeague(guild:Guild,db:SupabaseClient,enabled:b
    const c=await guild.channels.create({name,type:ChannelType.GuildText,parent:category,permissionOverwrites:perms(key.split(':')[1]),reason:'UHL Pro League opt-in setup'});
    await save(key,c.id);
   }
+  await stillEnabled();
   for(const item of plan){
    const member=members.get(item.id)!;
    try{
@@ -154,6 +154,7 @@ export async function reconcileProLeague(guild:Guild,db:SupabaseClient,enabled:b
    }catch{summary.failed++;summary.details.push({player:member.displayName,id:member.id,add:[],remove:[],note:'Role update failed; will retry on next reconciliation'});}
   }
   // Retire only mapped dynamic roles, never names matched from existing UHL roles.
+  await stillEnabled();
   if(!summary.failed)for(const key of stale){
    const id=mapped.get(key)!;
    const role=await guild.roles.fetch(id);
