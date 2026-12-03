@@ -10,11 +10,69 @@
   var logo = function (name, px) { return window.UHLLogo ? '<span class="lg-logo" aria-hidden="true">' + window.UHLLogo(name, px || 28) + '</span>' : ''; };
   var L = { seasons: [], sid: null };
 
+
+  // Fictional records are namespaced strings; never pass them to live account/season RPCs.
+  var DEMO_PREFIX='demo-';
+  function demoId(v){var m=/^demo-(\d+)$/.exec(String(v||''));return m?Number(m[1]):null;}
+  function demoObject(v){var m=/^demo-(\d+)-(\d+)$/.exec(String(v||''));return m?{id:Number(m[1]),local:Number(m[2])}:null;}
+  function demoKey(id,local){return 'demo-'+id+'-'+local;}
+  async function demoList(kind){
+    if(!U.user)return [];
+    var r=await sb.rpc('uhl_demo_list',{p_league:kind});return r.error?[]:r.data||[];
+  }
+  async function demoGet(id,kind){
+    var r=await sb.rpc('uhl_demo_get',{p_id:Number(id)});
+    if(r.error||!r.data||r.data.league!==kind)throw Error('Staff demo unavailable');
+    return r.data;
+  }
+  function demoProfile(d,p){return {id:demoKey(d.id,p.id),gamertag:p.name,discord_name:'',primary_pos:p.pos,secondary_pos:[p.secondary],platform:p.platform==='Xbox'?'xbox':'playstation',jersey:p.id};}
+  function demoTeams(d){return d.data.teams.map(function(t){return Object.assign({},t,{id:demoKey(d.id,t.id),active:true,conference:d.league==='sixes'?(t.id<=2?'Western':'Eastern'):null,division:d.league==='sixes'?(t.id<=2?'Pacific':t.id===3?'Atlantic':'Metropolitan'):null});});}
+  function demoGames(d){return d.data.games.map(function(g){return {id:demoKey(d.id,g.id),home_id:demoKey(d.id,g.home),away_id:demoKey(d.id,g.away),starts_at:g.date,kind:'regular',week:g.id<=6?1:2,status:g.home_score==null?'scheduled':'final',home_score:g.home_score,away_score:g.away_score,decided:'reg',box:g.box||[]};});}
+  function demoStats(d){
+    var rows={},players={};d.data.players.forEach(function(p){players[p.id]=p;});
+    d.data.games.forEach(function(g){if(g.home_score==null)return;(g.box||[]).forEach(function(b){
+      var p=players[b.player];if(!p)return;var goalie=b.position==='G',key=b.player+'|'+b.team+'|'+goalie;
+      var t=d.data.teams.find(function(t){return t.id===b.team;});
+      var x=rows[key]||(rows[key]=Object.assign(demoProfile(d,p),{user_id:demoKey(d.id,p.id),team_id:demoKey(d.id,b.team),team_abbr:t?t.abbr:'',team:t?t.name:'',pos:b.position,goalie:goalie,gp:0,g:0,a:0,pts:0,sog:0,pm:0,pim:0,hits:0,w:0,l:0,otl:0,sa:0,ga:0,so:0}));
+      x.gp++;if(goalie){x.w+=b.win;x.l+=1-b.win;x.sa+=b.sa;x.ga+=b.ga;x.so+=b.ga===0?1:0;}else{x.g+=b.goals;x.a+=b.assists;x.pts+=b.goals+b.assists;x.sog+=b.shots;}
+    });});return Object.values(rows);
+  }
+  async function demoLeague(id){var d=await demoGet(id,'sixes'),teams=demoTeams(d),spots=[],mgmt=[];d.data.players.forEach(function(p){if(p.team==null)return;var pr=demoProfile(d,p),t=demoKey(d.id,p.team);spots.push({id:pr.id,team_id:t,user_id:pr.id,status:'active',contract_amount:p.contract,contract_seasons:1,profiles:pr});if(['owner','gm','agm'].includes(p.role))mgmt.push({team_id:t,user_id:pr.id,role:p.role,profiles:pr});});return {teams:teams,spots:spots,mgmt:mgmt};}
+  function demoNotice(){return '<div class="lg-test"><b>DEMO</b><span>Staff only · fictional records. No live player accounts or game operations.</span></div>';}
+  function demoGrid(headers,rows){return '<div class="lg-tw"><table class="lg-table"><thead><tr>'+headers.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(row){return '<tr>'+row.map(function(x){return '<td>'+x+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
+  function demoPlayerLink(d,p){return '<a class="ua-link" href="profile.html'+(d.league==='plg'?'?league=pro':'')+'#'+demoKey(d.id,p.id)+'">'+esc(p.name)+'</a>';}
+  async function demoDetail(host,kind,type,raw){
+    var parsed=demoObject(raw);
+    host.classList.add('lg-wide');
+    try{
+      if(!parsed)throw Error('Demo not available');
+      var d=await demoGet(parsed.id,kind),data=d.data;
+      var back=kind==='plg'?'proleague.html?view=rosters&event=demo-'+d.id:'rosters.html?season=demo-'+d.id;
+      var top=demoNotice()+'<p><a class="ua-link" href="'+back+'">Back to demo rosters</a></p>',h='';
+      if(type==='team'){
+        var t=data.teams.find(function(x){return x.id===parsed.local;});if(!t)throw Error('Demo team not found');
+        var players=data.players.filter(function(p){return p.team===t.id;});
+        h='<section class="ua-card"><div class="ua-status">'+logo(t.name,44)+'<h2>'+esc(t.name)+'</h2></div>'+demoGrid(['Player','Position','Role','Contract'],players.map(function(p){return [demoPlayerLink(d,p),esc(p.pos),esc(p.role),esc(money(p.contract))];}))+'</section>';
+      }else if(type==='game'){
+        var g=data.games.find(function(x){return x.id===parsed.local;});if(!g)throw Error('Demo game not found');
+        var tn=function(id){var t=data.teams.find(function(t){return t.id===id;});return t?t.name:'Team';};
+        h='<section class="ua-card"><h2>'+esc(tn(g.away))+' at '+esc(tn(g.home))+'</h2><p>'+esc(new Date(g.date).toLocaleString())+' · '+(g.home_score==null?'Scheduled':esc(g.away_score+' – '+g.home_score))+'</p>'+demoGrid(['Player','Team','Position','G','A','Saves'],(g.box||[]).map(function(b){var p=data.players.find(function(p){return p.id===b.player;});return [p?demoPlayerLink(d,p):'—',esc(tn(b.team)),esc(b.position),esc(b.goals),esc(b.assists),esc(b.saves)];}))+'</section>';
+      }else{
+        var p=data.players.find(function(x){return x.id===parsed.local;});if(!p)throw Error('Demo player not found');
+        var t=data.teams.find(function(t){return t.id===p.team;}),rows=demoStats(d).filter(function(x){return x.user_id===raw;});
+        h='<section class="acc-hero"><div class="acc-in"><div class="acc-id"><b>'+esc(p.name.slice(0,2).toUpperCase())+'</b><span><span class="acc-k">DEMO PLAYER PROFILE</span><h1>'+esc(p.name)+'</h1><span class="acc-sub">'+esc([p.platform,p.pos,p.secondary,p.timezone,t?t.name:'Free agent'].join(' · '))+'</span></span></div></div></section><section class="ua-card"><h2>Fictional career</h2><p>Sample career games: '+esc(p.career_gp)+' · Sample career points: '+esc(p.career_points)+'</p><h2>Demo season stats</h2>'+demoGrid(['Team','GP','G','A','PTS','W','SA','GA'],rows.map(function(x){return [esc(x.team),esc(x.gp),esc(x.g),esc(x.a),esc(x.pts),esc(x.w),esc(x.sa),esc(x.ga)];}))+'</section>';
+      }
+      host.innerHTML=top+h;
+    }catch(e){host.innerHTML='<section class="ua-card"><h2>Demo unavailable</h2><p class="ua-sub">This staff preview is unavailable or you do not have access.</p></section>';}
+  }
+  window.UHLDemoPreview={id:demoId,object:demoObject,list:demoList,get:demoGet,profile:demoProfile,teams:demoTeams,games:demoGames,stats:demoStats,detail:demoDetail,notice:demoNotice};
+
   // ---------- seasons ----------
   async function loadSeasons() {
     var r = await sb.from('seasons').select('*').order('created_at', { ascending: false });
     var all = r.data || [];
     L.seasons = all.filter(function (s) { return (s.published && !s.is_test) || (U.role && s.is_test); });
+    if(U.role) L.seasons=L.seasons.concat((await demoList('sixes')).map(function(d){return {id:'demo-'+d.id,name:d.name,is_test:true,is_demo:true,published:true,schedule_published:true,roster_max:15,weeks:2,game_nights:['wed','thu','fri']};}));
     var want = null; try { want = sessionStorage.getItem('uhl-league-season'); } catch (e) {}
     var q = new URLSearchParams(location.search).get('season'); if (q) want = q;
     var pick = L.seasons.filter(function (s) { return s.id === want; })[0] || L.seasons.filter(function (s) { return !s.is_test; })[0] || L.seasons[0];
@@ -24,10 +82,10 @@
   function season() { return L.seasons.filter(function (s) { return s.id === L.sid; })[0]; }
   function seasonBar(rerender) {
     var s = season();
-    var pick = L.seasons.length ? '<label class="lg-sw"><span>Season</span><select id="lg-season" aria-label="Season">' + L.seasons.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === L.sid ? ' selected' : '') + '>' + (x.is_test ? 'TEST · ' : '') + esc(x.name) + '</option>'; }).join('') + '</select></label>' : '';
-    var h = (s && s.is_test ? '<div class="lg-test"><b>TEST</b><span>You\'re previewing <strong>' + esc(s.name) + '</strong>. Only staff can see this; players never do.</span></div>' : '') +
+    var pick = L.seasons.length ? '<label class="lg-sw"><span>Season</span><select id="lg-season" aria-label="Season">' + L.seasons.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === L.sid ? ' selected' : '') + '>' + (x.is_demo ? 'DEMO · ' : x.is_test ? 'TEST · ' : '') + esc(x.name) + '</option>'; }).join('') + '</select></label>' : '';
+    var h = (s && s.is_demo ? demoNotice() : s && s.is_test ? '<div class="lg-test"><b>TEST</b><span>You\'re previewing <strong>' + esc(s.name) + '</strong>. Only staff can see this; players never do.</span></div>' : '') +
       (pick ? '<div class="lg-sbar">' + pick + '</div>' : '');
-    setTimeout(function () { var sel = document.getElementById('lg-season'); if (sel) sel.onchange = function () { L.sid = sel.value; try { sessionStorage.setItem('uhl-league-season', L.sid); } catch (e) {} rerender(); }; }, 0);
+    setTimeout(function () { var sel = document.getElementById('lg-season'); if (sel) sel.onchange = function () { L.sid = sel.value; try { var url=new URL(location.href);url.searchParams.delete('season');history.replaceState(null,'',url); }catch(e){} try { sessionStorage.setItem('uhl-league-season', L.sid); } catch (e) {} rerender(); }; }, 0);
     return h;
   }
   function noSeason(host, what) {
@@ -36,6 +94,7 @@
   }
 
   async function loadLeague(sid) {
+    if(demoId(sid))return demoLeague(demoId(sid));
     var res = await Promise.all([
       sb.from('teams').select('id, name, abbr, conference, division, ea_club_name, active').eq('season_id', sid).order('name'),
       sb.from('roster_spots').select('id, team_id, user_id, status, contract_amount, contract_seasons, acquired, profiles(id, gamertag, discord_name, avatar_url, primary_pos, secondary_pos, platform, jersey)').eq('season_id', sid)
@@ -48,9 +107,9 @@
   }
 
   var CAREER = {};
-  function playerHref(uid) { return CAREER[uid] ? 'player.html#' + encodeURIComponent(CAREER[uid]) : 'profile.html#' + encodeURIComponent(uid || ''); }
+  function playerHref(uid) { if(demoObject(uid))return 'profile.html#'+encodeURIComponent(uid); return CAREER[uid] ? 'player.html#' + encodeURIComponent(CAREER[uid]) : 'profile.html#' + encodeURIComponent(uid || ''); }
   async function loadCareers(ids) {
-    ids = ids.filter(function (id) { return id && !(id in CAREER); });
+    ids = ids.filter(function (id) { return id && !demoObject(id) && !(id in CAREER); });
     if (!ids.length) return;
     ids.forEach(function (id) { CAREER[id] = null; });
     var r = await sb.from('legacy_players').select('id, claimed_by').in('claimed_by', ids);
@@ -172,7 +231,8 @@
 
   async function teamPage() {
     var host = U.appHost(); host.classList.add('acc-wide');
-    var id = Number(new URLSearchParams(location.search).get('id'));
+    var rawId=new URLSearchParams(location.search).get('id');if(demoObject(rawId))return demoDetail(host,'sixes','team',rawId);
+    var id = Number(rawId);
     if (!id) { location.replace('rosters.html'); return; }
     var tr = await sb.from('teams').select('id, season_id, name, abbr, conference, division, ea_club_name').eq('id', id).maybeSingle();
     var t = tr.data;
@@ -276,7 +336,7 @@
       var op = await sb.from('seasons').select('id, name').eq('signups_open', true).limit(1);
       if (op.data && op.data[0]) s = op.data[0]; else return noSeason(host, 'Free agents');
     }
-    var r = await sb.rpc('free_agents', { sid: s.id });
+    var r=s.is_demo?{data:(await demoGet(demoId(s.id),'sixes')).data.players.filter(function(p){return p.team==null;}).map(function(p){return Object.assign(demoProfile({id:demoId(s.id)},p),{user_id:demoKey(demoId(s.id),p.id),nights:p.availability.map(function(n){return n.toLowerCase();}),status:p.id%2?'draft_eligible':'bidding_eligible'});})}:await sb.rpc('free_agents', { sid: s.id });
     var all = r.data || [];
     var list = all.filter(function (p) { return (!F.pos || p.primary_pos === F.pos || (p.secondary_pos || []).indexOf(F.pos) >= 0) && (!F.st || p.status === F.st) && (!F.plat || p.platform === F.plat); })
       .sort(function(a,b){return sortPlayerProfiles(a,b,F.sort);});
@@ -312,7 +372,7 @@
     if (!L.sid) await loadSeasons();
     var s = season();
     if (!s) return noSeason(host, 'Transactions');
-    var rr = await Promise.all([sb.rpc('transactions_feed', { sid: s.id, lim: 500 }), sb.from('teams').select('name').eq('season_id', s.id)]);
+    var rr;if(s.is_demo){var d=await demoGet(demoId(s.id),'sixes');rr=[{data:d.data.transactions.slice().reverse().map(function(t){return Object.assign({},t,{kind:'roster'});})},{data:d.data.teams}];}else rr = await Promise.all([sb.rpc('transactions_feed', { sid: s.id, lim: 500 }), sb.from('teams').select('name').eq('season_id', s.id)]);
     var r = rr[0], names = (rr[1].data || []).map(function (t) { return t.name; });
     var all = r.data || [], list = all.filter(function (x) { return !X.kind || x.kind === X.kind; });
     var byDay = [];
@@ -333,6 +393,7 @@
     if (!L.sid) await loadSeasons();
     var s = season();
     if (!s) { host.innerHTML = '<div class="rc-top"><span class="rc-tl"><span class="rc-k">UHL · NHL</span><h1>Draft board</h1></span></div>'; var box = document.createElement('div'); host.appendChild(box); return noSeason(box, 'The draft board and picks'); }
+    if(s.is_demo){host.innerHTML=seasonBar(draftPage)+'<section class="ua-card"><h2>Demo draft</h2><p class="ua-sub">Draft operations are not connected to fictional records. Select a normal test season to test the draft.</p></section>';return;}
     var dr = await sb.from('drafts').select('*').eq('season_id', s.id).order('id', { ascending: false }).limit(1);
     var d = (dr.data || [])[0];
     var tr = await sb.from('teams').select('id, name, abbr').eq('season_id', s.id); var by = {}; (tr.data || []).forEach(function (t) { by[t.id] = t; });

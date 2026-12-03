@@ -6,7 +6,7 @@ var sb=U.sb,esc=U.esc,staffPage=U.page()==='proleague-staff.html',BRAND='UHL Pro
 if(!staffPage&&U.page()!=='proleague.html')return;
 var view=new URLSearchParams(location.search).get('view')||'overview', staffView=new URLSearchParams(location.search).get('tool')||'overview';
 var O={players:[],transactions:[]},C=[],R={ranks:[],byes:[]},S=[];
-var E=[],V=null,access=null,staffRows=[],staffResults=[],selected=null,notice='',error=false,host;
+var E=[],V=null,access=null,demoMode=false,staffRows=[],staffResults=[],selected=null,notice='',error=false,host;
 var positions=['C','LW','RW','LD','RD','G'];
 var days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 // times follow the viewer's saved UHL time zone, with its label, like the NHL pages
@@ -27,13 +27,25 @@ async function refresh(){
  try{
  access=U.user?await rpc('plg_staff_access'):null;
  E=await rpc('plg_list')||[];
- if(!staffPage)E=E.filter(function(e){return e.status!=='draft';});
+ if(!staffPage){E=E.filter(function(e){return e.status!=='draft';});if(access&&window.UHLDemoPreview)E=E.concat((await window.UHLDemoPreview.list('plg')).map(function(d){return {id:'demo-'+d.id,name:d.name,status:'demo'};}));if(selected===null){try{selected=new URLSearchParams(location.search).get('event')||sessionStorage.getItem('uhl-plg-demo-event');}catch(e){}}}
  if(!E.some(function(e){return String(e.id)===String(selected);}))selected=E.length?E[0].id:null;
+ demoMode=!staffPage&&!!(window.UHLDemoPreview&&window.UHLDemoPreview.id(selected));
+ if(demoMode){
+  var dp=window.UHLDemoPreview,d=await dp.get(dp.id(selected),'plg'),data=d.data,teams=dp.teams(d),key=function(i){return 'demo-'+d.id+'-'+i;};
+  var people=data.players.map(function(p){return {id:key(p.id),name:p.name,pos:p.pos,role:p.role,team_id:p.team==null?null:key(p.team)};});
+  V={event:{id:selected,name:d.name,status:'published',roster_min:6,roster_max:12,competition:{}},my_team:null,my_role:null,offers:[],free_agents:people.filter(function(p){return !p.team_id;}),teams:teams.map(function(t){return Object.assign({},t,{status:'confirmed',club_name:t.name,roster:people.filter(function(p){return p.team_id===t.id;})});}),games:dp.games(d).map(function(g,i){return Object.assign({},g,{batch_no:g.week,matchup_no:i+1,game_no:1,visible:true,finalized_at:g.home_score==null?null:g.starts_at});})};
+  O={players:people,transactions:data.transactions.map(function(t){return {at:t.at,kind:t.kind,player:t.detail,team:''};})};
+  var rank={};teams.forEach(function(t){rank[t.id]={team_id:t.id,gw:0,gl:0,otl:0,gf:0,ga:0,pts:0,strength:null};});
+  V.games.filter(function(g){return g.finalized_at;}).forEach(function(g){[[g.home_id,g.home_score,g.away_score],[g.away_id,g.away_score,g.home_score]].forEach(function(a){var x=rank[a[0]];x.gf+=a[1];x.ga+=a[2];if(a[1]>a[2]){x.gw++;x.pts+=2;}else x.gl++;});});
+  R={ranks:Object.values(rank),byes:[]};
+  S=dp.stats(d).map(function(x){return {kind:'regular',role:x.goalie?'G':'S',name:x.gamertag,team:x.team,gp:x.gp,goals:x.g,assists:x.a,points:x.pts,plusminus:x.pm,shots:x.sog,hits:x.hits,pim:x.pim,wins:x.w,losses:x.l,otl:x.otl,sa:x.sa,ga:x.ga,shutouts:x.so};});
+ }else{
  V=selected?await rpc('plg_view',{p_event:Number(selected)}):null;
  O=V?await rpc('plg_operations',{p_event:V.event.id}):{players:[],transactions:[]};
  R=V?await rpc('plg_competition_view',{p_event:V.event.id}):{ranks:[],byes:[]};
  S=V&&view==='stats'?await rpc('plg_event_stats',{p_event:V.event.id}):[];
  if(V&&!staffPage)V.games=V.games.filter(function(g){return g.visible&&['published','complete'].includes(V.event.status);});
+ }
  C=await rpc('plg_content_list')||[];
  if(!staffPage)C=C.filter(function(c){return c.published;});
  addStaffLink();
@@ -117,7 +129,7 @@ function scheduleControls(){
 }
 function publishedContent(kind){var rows=C.filter(function(c){return c.kind===kind&&c.published;});return rows.length?rows.map(function(c){return card(c.title,'<div class="plg-copy">'+esc(c.body)+'</div>');}).join(''):empty(titles[kind]||'Rulebook','No Pro League '+(kind==='rules'?'rules':kind)+' have been published yet.');}
 function publicView(){
- if(view==='overview')return headline()+eventSelect()+overview()+(V?rosterCards(true)+matchups():'');
+ if(view==='overview')return headline()+eventSelect()+(demoMode?rosterCards(false)+matchups():overview()+(V?rosterCards(true)+matchups():''));
  if(['news','media','rules'].includes(view))return pageTitle(titles[view])+publishedContent(view);
  if(view==='history')return pageTitle('Season archive')+card('Completed seasons',E.filter(function(e){return e.status==='complete';}).map(function(e){return '<div class="plg-row"><strong>'+esc(e.name)+'</strong>'+badge(e.status)+'</div>';}).join('')||'<p class="ua-sub">No completed seasons yet.</p>');
  var content=pageTitle(titles[view]||'Pro League')+eventSelect();
@@ -127,6 +139,7 @@ function publicView(){
  if(['teams','rosters'].includes(view))return content+rosterCards(view==='rosters');
  if(['freeagents','players'].includes(view))return content+playerList(view==='freeagents');
  if(view==='transactions')return content+txList();
+ if(demoMode)return content+empty('Demo preview','This page is not connected to fictional records.');
  if(view==='timeline')return content+(V?card('Season timeline',gridTable(['Milestone','Date'],[['Registration deadline',date(V.event.registration_deadline)],['First possible game date',V.event.first_game_date]])):empty('Season timeline','Coming soon — Mondays & Tuesdays at 9:00 PM EST. First event date to be announced.'));
  return content+empty(titles[view]||'Pro League',({stats:'Individual game statistics will be connected before competitive play.',lineups:'Game-night lineup submissions are not enabled yet.',discipline:'Pro League discipline tracking is not enabled yet.',records:'The independent Pro League record book will be developed later.'})[view]||'Not available yet.');
 }
@@ -153,7 +166,7 @@ function render(){
  if(!U.user)host.innerHTML=pageTitle('Pro League staff')+n+U.loginCard('Pro League Staff','Sign in to access the staff portal.');
  else if(!access)host.innerHTML=pageTitle('Pro League staff')+n+empty('Access restricted','You do not have a Pro League staff assignment.');
  else host.innerHTML='<div class="sp">'+staffSidebar()+'<main class="sp-main">'+n+staffTool()+'</main></div>';
- }else host.innerHTML=n+publicView();
+ }else host.innerHTML=n+(demoMode?window.UHLDemoPreview.notice():'')+publicView();
  wire();
  if(staffPage&&access==='admin'&&staffView==='demo'&&window.UHLDemoOpen)window.UHLDemoOpen(host.querySelector('#plg-demo-host'),'plg');
 }
@@ -186,7 +199,7 @@ function wire(){
  bind('#plg-custom-match',function(f){var a=f.elements;return rpc('plg_manual_match',{p_event:V.event.id,p_home:Number(a.home.value),p_away:Number(a.away.value),p_date:a.date.value,p_slot:Number(a.slot.value)});},'Matchup added.');
  host.querySelectorAll('[data-boxscore]').forEach(function(b){b.onclick=function(){showBoxscore(b.dataset.boxscore).catch(function(e){notice=e.message;error=true;render();});};});
  var login=$('#ua-login');if(login)login.onclick=U.login;
- var picker=$('#plg-event');if(picker)picker.onchange=function(){selected=Number(picker.value);refresh();};
+ var picker=$('#plg-event');if(picker)picker.onchange=function(){selected=String(picker.value).startsWith('demo-')?picker.value:Number(picker.value);try{if(!staffPage){if(String(selected).startsWith('demo-'))sessionStorage.setItem('uhl-plg-demo-event',selected);else sessionStorage.removeItem('uhl-plg-demo-event');var url=new URL(location.href);url.searchParams.delete('event');history.replaceState(null,'',url);}}catch(e){}refresh();};
  bind('#plg-join',function(f){return rpc('plg_join',Object.assign(base(),{p_position:f.elements.position.value}));},'Registered for event.');
  bind('#plg-team-form',async function(f){var logo=f.elements.logo.files[0],path=null;if(logo){if(logo.size>2097152||!['image/png','image/jpeg','image/webp'].includes(logo.type))throw Error('Choose a PNG, JPEG or WebP up to 2 MB.');var ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[logo.type];path=U.user.id+'/'+V.my_team+'/'+crypto.randomUUID()+'.'+ext;var r=await sb.storage.from('plg-logos').upload(path,logo,{contentType:logo.type});if(r.error)throw Error(r.error.message);}try{await rpc('plg_save_team',Object.assign(base(),{p_team:V.my_team,p_name:f.elements.name.value,p_abbr:f.elements.abbr.value,p_club:f.elements.club.value,p_logo:path}));}catch(err){if(path)await sb.storage.from('plg-logos').remove([path]);throw err;}},'Team details saved.');
  var filter=$('#plg-filter');if(filter)filter.oninput=function(){var q=filter.value.toLowerCase().trim();$('#plg-offer').elements.player.innerHTML='<option value="">Select a player</option>'+opt(V.free_agents.filter(function(p){return (p.name+' '+p.pos).toLowerCase().includes(q);}).map(function(p){return [p.id,p.name+' · '+p.pos];}));};
