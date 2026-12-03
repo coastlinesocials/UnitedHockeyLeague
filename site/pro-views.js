@@ -278,15 +278,47 @@
         return '<section class="pa-team-card"><strong>' + esc(clean(r.team)) + '</strong>' + (own.length ? '<div class="pa-own"><span>OWNER</span>' + own.map(function (p) { return esc(p.name); }).join(', ') + '</div>' : '') + '<small>' + r.players.length + ' listed players</small><details><summary>Show roster</summary><ul>' + own.concat(rest).map(function (p) { return '<li>' + esc(p.name) + (p.role === 'O' ? ' <b class="rc-r owner">OWN</b>' : p.role ? ' <b class="rc-r gm">' + esc(p.role) + '</b>' : '') + '</li>'; }).join('') + '</ul></details></section>';
       }).join('') + '</div><p class="gm-legend">Names as listed on the original rosters. Games played and UHL accounts are not matched.</p>';
     } else if (A.tab === 'playoffs') {
-      var rowsP = T.playoffs.filter(function (r) { return r.cells.some(function (c) { return String(c).trim(); }); });
-      var title = rowsP.length && rowsP[0].cells.filter(function (c) { return String(c).trim(); }).length === 1 ? rowsP.shift().cells.join('').trim() : 'Tier ' + T.tier + ' playoffs';
-      var cell = function (c) { c = String(c || '').trim(); if (!c) return '<td></td>'; var seed = /^\(\d+\)|\(\d+\)$/.test(c), round = /^(R16|QF|SF|Finals?|Seeded|Pick Em)\b/i.test(c) || /@/.test(c) || /^Best of/i.test(c), score = /\d+\s*-\s*\d+/.test(c), open = /^(G\d|Game \d|n\/a)$/i.test(c); return '<td class="' + (seed ? 'pa-seed' : round ? 'pa-round' : score ? 'pa-score' : open ? 'pa-open' : 'pa-txt') + '">' + esc(c) + '</td>'; };
-      body = '<section class="ua-card"><h2>' + esc(title) + '</h2><p class="ua-sub">The bracket exactly as it was recorded: seeds, round dates and game scores. Blank or unfinished games stay as they were in the sheet.</p><div class="gm-scroll"><table class="pa-bracket"><thead><tr><th>Round of 16</th><th>Quarterfinal</th><th>Semifinal</th><th>Final</th><th>Semifinal</th><th>Quarterfinal</th><th>Round of 16</th></tr></thead><tbody>' +
-        rowsP.map(function (r) { return '<tr>' + r.cells.map(cell).join('') + '</tr>'; }).join('') + '</tbody></table></div></section>';
+      body = bracket(T);
     } else {
       body = '<section class="ua-card"><h2>About this archive</h2><p class="ua-sub">These seasons come from the Pro Level Champions League sheets and were copied in as they were. They sit apart from UHL Pro League events: they are not official UHL career stats and do not count toward power rankings.</p><ul class="pa-notes">' + (S.notes || []).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' + (S.source_tabs ? '<p class="ua-fine">Sheet tabs used: ' + esc(Object.values(S.source_tabs).join(' · ')) + '</p>' : '') + '</section>';
     }
     return hero + '<div class="pa-body">' + tierSeg + body + '</div>';
+  }
+  // Turn the sheet's bracket columns into matchups: each column lists team, its games, opponent, then the next pairing.
+  // Columns run R16, QF, SF, Final, SF, QF, R16. A team that shows up in the next round toward the middle advanced.
+  function bracket(T) {
+    var SEED = /\((\d+)\)\s*$|^\s*\((\d+)\)/;
+    var norm = function (n) { return String(n || '').replace(SEED, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var isTeam = function (c) { return SEED.test(c); };
+    var cols = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+      var cells = T.playoffs.map(function (r) { return String(r.cells[i] || '').trim(); }).filter(Boolean), head = [], list = [], cur = null;
+      cells.forEach(function (c) {
+        if (isTeam(c)) {
+          var m = c.match(SEED), team = { name: c.replace(SEED, '').trim(), seed: m[1] || m[2] };
+          if (cur && !cur.b) cur.b = team; else { cur = { a: team, b: null, games: [] }; list.push(cur); }
+        } else if (!cur) head.push(c);
+        else if (!/^(G\d|Game \d+|n\/a)$/i.test(c) && !cur.b) cur.games.push(c);
+      });
+      var when = head.filter(function (h) { return /@/.test(h); }).map(function (h) { return h.replace(/^.*?-\s*(?=[A-Z][a-z]+ \d)/, ''); })[0] || '';
+      var fmt = head.filter(function (h) { return /^Best of/i.test(h); })[0] || '';
+      return { when: when, fmt: fmt, list: list };
+    });
+    var LEVEL = [0, 1, 2, 3, 2, 1, 0], inLevel = function (lv, t) { return [0, 1, 2, 3, 4, 5, 6].some(function (i) { return LEVEL[i] === lv && inCol(i, t); }); };
+    var inCol = function (i, t) { return !!t && cols[i] && cols[i].list.some(function (m) { return norm(m.a.name) === norm(t.name) || (m.b && norm(m.b.name) === norm(t.name)); }); };
+    if (!cols.some(function (c) { return c.list.length; })) return '<section class="ua-card"><p class="ua-sub" style="margin:0">No playoff bracket was recorded for this tier.</p></section>';
+    var NAMES = ['Round of 16', 'Quarterfinals', 'Semifinals', 'Final', 'Semifinals', 'Quarterfinals', 'Round of 16'], NEXT = [1, 2, 3, null, 3, 4, 5];
+    var team = function (t, won, lost) { return t ? '<div class="pb-t' + (won ? ' won' : lost ? ' out' : '') + '"><i>' + esc(t.seed) + '</i><span>' + esc(t.name) + '</span>' + (won ? '<b>✓</b>' : '') + '</div>' : '<div class="pb-t tbd"><i></i><span>TBD</span></div>'; };
+    var match = function (m, i) {
+      var nx = LEVEL[i] < 3 ? LEVEL[i] + 1 : null, aw = nx != null && inLevel(nx, m.a), bw = nx != null && inLevel(nx, m.b);
+      if (aw && bw) aw = bw = false;
+      return '<div class="pb-m">' + team(m.a, aw, bw) + team(m.b, bw, aw) + (m.games.length ? '<div class="pb-g">' + m.games.map(function (g) { return '<span>' + esc(g) + '</span>'; }).join('') + '</div>' : '') + '</div>';
+    };
+    var col = function (i, side) {
+      var c = cols[i]; return '<div class="pb-col ' + side + (i === 3 ? ' final' : '') + '"><div class="pb-h"><b>' + NAMES[i] + '</b><small>' + esc(c.when) + '</small>' + (c.fmt ? '<small>' + esc(c.fmt) + '</small>' : '') + '</div><div class="pb-list">' + (c.list.length ? c.list.map(function (m) { return match(m, i); }).join('') : '<div class="pb-m empty">Not recorded</div>') + '</div></div>';
+    };
+    var order = cols[0].list.length || cols[6].list.length ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
+    return '<section class="ua-card"><h2>Tier ' + esc(T.tier) + ' playoffs</h2><p class="ua-sub">Built from the recorded bracket. A check marks the team that moved on; the champion was not recorded in the sheet. Game scores are shown as they were written.</p><div class="pb-scroll"><div class="pb" style="grid-template-columns:repeat(' + order.length + ',minmax(170px,1fr))">' +
+      order.map(function (i) { return col(i, i < 3 ? 'l' : i > 3 ? 'r' : 'c'); }).join('') + '</div></div></section>';
   }
   function wireArchive(host, rerender) {
     var A = X.arch || (X.arch = {});

@@ -1519,4 +1519,28 @@ select option,select optgroup{background-color:var(--uhl-menu,#fff);color:var(--
 .pa-bracket td.pa-txt{color:var(--uhl-muted,#5b6b80);font-size:12px}
 .pa-notes{margin:0 0 12px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 @media (max-width:640px){.pa-hero h1{font-size:38px}}
+
+/* Pro archive playoff bracket */
+.pb-scroll{overflow-x:auto;margin:0 -4px;padding:4px}
+.pb{display:grid;gap:14px;min-width:1000px}
+.pb-col{display:flex;flex-direction:column;min-width:0}
+.pb-h{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 12px;border-bottom:1px solid var(--uhl-line);margin-bottom:10px;text-align:center}
+.pb-h b{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.pb-h small{font-size:11px;color:var(--uhl-muted,#5b6b80);min-height:14px}
+.pb-list{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:14px}
+.pb-m{position:relative;border:1px solid var(--uhl-line);border-radius:10px;background:var(--uhl-menu,#fff);overflow:visible;box-shadow:var(--uhl-shadow)}
+.pb-m.empty{padding:14px;text-align:center;font-size:12px;color:var(--uhl-muted,#5b6b80);box-shadow:none;border-style:dashed}
+.pb-col.l .pb-m:not(.empty)::after,.pb-col.r .pb-m:not(.empty)::after{content:"";position:absolute;top:50%;width:14px;border-top:2px solid var(--uhl-line)}
+.pb-col.l .pb-m::after{right:-15px}.pb-col.r .pb-m::after{left:-15px}
+.pb-col.final .pb-m{border:2px solid var(--plg-accent,#1f9d55)}
+.pb-t{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:13px;font-weight:600}
+.pb-t+.pb-t{border-top:1px solid var(--uhl-line)}
+.pb-t i{font-style:normal;font-size:11px;font-weight:800;min-width:18px;text-align:center;color:var(--uhl-muted,#5b6b80)}
+.pb-t span{flex:1;min-width:0;line-height:1.25}
+.pb-t b{color:var(--plg-accent,#1f9d55);font-size:12px}
+.pb-t.won{font-weight:800}.pb-t.won span{color:var(--uhl-ink)}
+.pb-t.out{opacity:.55}
+.pb-t.tbd{opacity:.5;font-style:italic}
+.pb-g{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-top:1px dashed var(--uhl-line);background:var(--uhl-chip,rgba(31,157,85,.05));border-radius:0 0 10px 10px}
+.pb-g span{font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--uhl-menu,#fff);border:1px solid var(--uhl-line);white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
