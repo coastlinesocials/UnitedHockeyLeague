@@ -34,7 +34,8 @@
   // Historic career pages: add the player's new league activity on top of their old transaction history
   window.UHLMergeTimeline = async function (legacyId, uid) {
     window.UHLLiveMoves = window.UHLLiveMoves || {};
-    if (!uid) { delete window.UHLLiveMoves[legacyId]; LEG.C = null; if (LEG.place) LEG.place(); return; }
+    if (!uid) { delete window.UHLLiveMoves[legacyId]; if(window.UHLCombinedCareer)delete window.UHLCombinedCareer[legacyId];if(window.__uhlComp)window.__uhlComp.forceUpdate();return; }
+    injectLegacy(legacyId,uid);
     try {
       var rows = await timeline(uid);
       window.UHLLiveMoves[legacyId] = rows.filter(function (x) { return x.type !== 'HISTORY'; }).map(function (x) {
@@ -46,44 +47,51 @@
       var now = window.UHLLiveNow[legacyId], bar = document.querySelector('#uhl-claimbar .in > span');
       if (now && bar && !bar.querySelector('.pf-now')) bar.insertAdjacentHTML('beforeend', ' <span class="pf-now">· ' + esc(now.season_name) + ': ' + esc(now.team_name || STATUS[now.status] || now.status) + '</span>');
       if (window.__uhlComp) window.__uhlComp.forceUpdate();
-      injectLegacy(legacyId, uid);
     } catch (e) { console.error(e); }
   };
 
-  // Career pages (player.html) are drawn from the Season 1 to 8 archive. For linked accounts, add the
-  // new site's seasons at the top of the page, and put them back if the page redraws.
-  var LEG = { key: null, C: null, obs: null };
-  async function injectLegacy(legacyId, uid) {
-    LEG.key = legacyId; LEG.C = await liveCareer(uid);
-    if (LEG.key !== legacyId) return;
-    var place = function () {
-      var main = document.querySelector('#dc-root main'); if (!main) return;
-      var col = main.firstElementChild, side = main.querySelector('aside');
-      if ((location.hash.slice(1) && decodeURIComponent(location.hash.slice(1)) !== LEG.key)) { main.querySelectorAll('.lc-live').forEach(function (e) { e.remove(); }); return; }
-      if (col && !col.querySelector('.lc-live')) {
-        var CH = careerHtml(LEG.C, true), box = document.createElement('div');
-        box.className = 'lc-live lc-main';
-        box.innerHTML = leagueSelector(uid,legacyId,false)+'<div class="lc-head"><span class="lc-k">ON THE NEW SITE</span><strong>Season 9 onward</strong></div>' + CH.tiles + CH.main;
-        col.insertBefore(box, col.firstChild);
-        if (side && CH.side) { var sb2 = document.createElement('div'); sb2.className = 'lc-live'; sb2.innerHTML = CH.side; side.insertBefore(sb2, side.firstChild); }
-        wireCareer(box, function () { main.querySelectorAll('.lc-live').forEach(function (e) { e.remove(); }); place(); });
-      }
-    };
-    place();
-    if (!LEG.obs) { var root = document.getElementById('dc-root'); if (root) { var t = null; LEG.obs = new MutationObserver(function () { clearTimeout(t); t = setTimeout(place, 30); }); LEG.obs.observe(root, { childList: true, subtree: true }); } }
-    LEG.place = place;
+  // Convert finalized games to the archive's season/team/role rows. Keep the
+  // archive immutable and exclude test seasons from public career totals.
+  function archiveRows(C,prefix){
+    var by={},meta={};
+    if(!C)return {rows:[],meta:{}};
+    C.rows.forEach(function(x){
+      var gm=x.games,se=C.SN[gm.season_id]||{},t=C.TN[x.team_id]||{};
+      if(se.is_test||gm.status==='cancelled')return;
+      var sid=prefix+String(gm.season_id),kind=gm.kind==='playoff'?'P':'R',role=x.pos==='G'?'G':'S',key=JSON.stringify([sid,kind,x.team_id,role]);
+      meta[sid]={name:se.name||'Season',created_at:se.created_at||'',league:prefix==='pro-'?'PRO':'NHL'};
+      (by[key]||(by[key]={sid:sid,kind:kind,role:role,team:t.name||'Team',list:[]})).list.push(x);
+    });
+    var rows=Object.values(by).sort(function(a,b){return String(meta[a.sid].created_at).localeCompare(String(meta[b.sid].created_at));}).map(function(z){
+      var a=careerAgg(z.list);
+      return z.role==='G'?[z.sid,z.kind,z.team,'G',a.gp,a.w,a.l,a.otl,a.sa,a.ga,a.so,a.gp*60]:[z.sid,z.kind,z.team,'S',z.list[0].pos,a.gp,a.g,a.a,a.pts,a.pm,a.pim,a.sog,a.hits,a.w,a.l,a.otl];
+    });
+    return {rows:rows,meta:meta};
   }
-
+  var LEG={key:null,C:null,obs:null};
+  async function injectLegacy(legacyId,uid){
+    window.UHLCombinedCareer=window.UHLCombinedCareer||{};
+    var entry={uid:uid,loading:true,nhl:{rows:[],meta:{}},pro:{rows:[],meta:{}}};
+    window.UHLCombinedCareer[legacyId]=entry;
+    var results=await Promise.allSettled([liveCareer(uid),proCareer(uid)]);
+    if(window.UHLCombinedCareer[legacyId]!==entry)return;
+    entry.loading=false;
+    if(results[0].status==='fulfilled')entry.nhl=archiveRows(results[0].value,'live-');else entry.nhlError=true;
+    if(results[1].status==='fulfilled')entry.pro=archiveRows(results[1].value.career,'pro-');else entry.proError=true;
+    if(window.__uhlComp)window.__uhlComp.forceUpdate();
+  }
 
   // ---------- live career: every box score this account has on the new site ----------
   async function liveCareer(uid) {
     var r = await sb.from('game_players').select('game_id, team_id, pos, g, a, pm, sog, hits, pim, sa, ga, games!inner(season_id, kind, starts_at, home_id, away_id, home_score, away_score, decided, status)').eq('user_id', uid).limit(2000);
     var rows = (r.data || []).filter(function (x) { return x.games && x.games.status === 'final' && x.games.home_score != null; });
+    if(r.error)throw Error(r.error.message);
     if (!rows.length) return null;
     var sids = Array.from(new Set(rows.map(function (x) { return x.games.season_id; })));
     var tids = Array.from(new Set([].concat.apply([], rows.map(function (x) { return [x.team_id, x.games.home_id, x.games.away_id]; }))));
     var q = await Promise.all([sb.from('seasons').select('id, name, is_test, created_at').in('id', sids), sb.from('teams').select('id, name, abbr').in('id', tids)]);
     var SN = {}, TN = {}; (q[0].data || []).forEach(function (x) { SN[x.id] = x; }); (q[1].data || []).forEach(function (x) { TN[x.id] = x; });
+    if(q[0].error||q[1].error)throw Error('Career metadata unavailable');rows=rows.filter(function(x){return SN[x.games.season_id]&&!SN[x.games.season_id].is_test;});if(!rows.length)return null;
     var C = { rows: rows, SN: SN, TN: TN, goalie: rows.filter(function (x) { return x.pos === 'G'; }).length > rows.length / 2 };
     return C;
   }
@@ -162,10 +170,10 @@
   }
 
   function leagueSelector(id,legacyId,pro,demo) {
-    var nhl=legacyId?'player.html#'+encodeURIComponent(legacyId):'profile.html#'+encodeURIComponent(id),pl='profile.html?league=pro#'+encodeURIComponent(id);
+    var nhl=legacyId?'player.html#'+encodeURIComponent(legacyId):'profile.html#'+encodeURIComponent(id),pl=legacyId?'player.html?league=pro#'+encodeURIComponent(legacyId):'profile.html?league=pro#'+encodeURIComponent(id);
     var item=function(label,href,active,available){
       var style='display:inline-flex;align-items:center;min-height:34px;padding:5px 14px 6px;box-sizing:border-box;white-space:nowrap;font-size:13px;line-height:1.35;text-decoration:none;border-bottom:2px solid '+(active?(pro?'#40966b':'var(--uhl-accent)'):'transparent')+';color:'+(active?'var(--uhl-ink)':'var(--uhl-muted)')+';font-weight:'+(active?'750':'550')+';'+(available?'':'opacity:.55;cursor:default;');
-      return available?'<a style="'+style+'" href="'+esc(href)+'"'+(active?' aria-current="page"':'')+'>'+label+'</a>':'<span style="'+style+'" aria-disabled="true" title="This fictional player belongs to the other demo league">'+label+'</span>';
+      var mark='<img src="'+(label==='UHL NHL'?'logo.jpg':'proleague-logo.webp')+'" alt="" style="width:22px;height:22px;object-fit:contain;border-radius:4px;margin-right:7px">';return available?'<a style="'+style+'" href="'+esc(href)+'"'+(active?' aria-current="page"':'')+'>'+mark+label+'</a>':'<span style="'+style+'" aria-disabled="true" title="This fictional player belongs to the other demo league">'+mark+label+'</span>';
     };
     var back=demo?'<a class="ua-link" style="font-size:12px;margin-left:auto;padding:6px 0" href="'+(pro?'proleague.html?view=rosters&event=demo-':'rosters.html?season=demo-')+demo.id+'">Demo rosters</a>':'';
     return '<nav class="pf-league-tabs" aria-label="League career" style="display:flex;align-items:center;flex-wrap:wrap;column-gap:4px;border-bottom:1px solid var(--uhl-line);min-height:34px;margin:0;padding:0">'+item('UHL NHL',nhl,!pro,!demo||!pro)+item('UHL Pro League',pl,pro,!demo||pro)+back+'</nav>';
@@ -232,7 +240,7 @@
     // Players with UHL history live on their career page, which carries everything
     var lg = await sb.from('legacy_players').select('id').eq('claimed_by', id).limit(1);
     var legacyId=lg.data&&lg.data[0]?lg.data[0].id:null;
-    if (legacyId && !pro) { location.replace('player.html#' + encodeURIComponent(legacyId)); return; }
+    if (legacyId) { location.replace('player.html'+(pro?'?league=pro':'')+'#'+encodeURIComponent(legacyId)); return; }
     var res = await Promise.all([timeline(id), sb.rpc('player_season', { uid: id }), sb.from('profile_names').select('gamertag, changed_at').eq('user_id', id).order('changed_at', { ascending: false }).limit(10)]);
     var rows = res[0], now = (res[1].data || [])[0], names = res[2].data || [];
     // staff can put players on a roster without a signup; find their team directly
@@ -243,7 +251,7 @@
     }
     var pc=null;if(pro){try{pc=await proCareer(id);}catch(e){host.innerHTML='<div class="acc-pad">'+leagueSelector(id,legacyId,true)+'<section class="ua-card"><h2>Pro League career unavailable</h2><p class="ua-sub">The league statistics could not be loaded. Please refresh later.</p></section></div>';return;}}
     var C=pro?pc.career:await liveCareer(id),CH=careerHtml(C);
-    if(pro){now=null;rows=[];}
+    if(pro){now=pc.history.length?{season_name:pc.history[0].season,status:pc.history[0].status,team_name:pc.history[0].team,roster_status:'active'}:null;rows=[];}
     }
     var mine = !demo && U.user && U.user.id === id;
     var name = window.UHLLive.displayName(p,p.id,false);
@@ -262,7 +270,7 @@
       ['ON THE SITE SINCE', p.created_at ? esc(day(p.created_at)) : 'Recently', names.length ? names.length + ' gamertag change' + (names.length === 1 ? '' : 's') : 'Same gamertag since joining']
     ];
     var body = '<div class="pf-tiles">' + tiles.map(function (t) { return '<div class="pf-tile"><span>' + t[0] + '</span><strong>' + t[1] + '</strong><small>' + t[2] + '</small></div>'; }).join('') + '</div>' +
-      CH.tiles + '<div class="pf-grid"><div class="pf-main lc-main">' + CH.main + '<section class="ua-card"><h2>Career timeline</h2><p class="ua-sub" style="margin-top:-10px">Everything that happens to this player: moves, contracts, titles, awards and discipline.</p>' + tlHtml(rows) + '</section></div>' +
+      CH.tiles + '<div class="pf-grid"><div class="pf-main lc-main">' + (C?CH.main:'<section class="ua-card"><h2>Career stats</h2><p class="ua-sub">'+(pro?'No Pro League game data yet.':'No finalized game data yet.')+'</p></section>') + (pro?proHistory(pc.history):'') + '<section class="ua-card"><h2>Career timeline</h2><p class="ua-sub" style="margin-top:-10px">Everything that happens to this player: moves, contracts, titles, awards and discipline.</p>' + tlHtml(rows) + '</section></div>' +
       '<aside class="pf-side">' + accountsCard(p) + CH.side +
         '<section class="ua-card"><h2>About</h2>' + (p.bio ? '<p class="pf-bio">' + esc(p.bio) + '</p>' : '<p class="ua-sub">' + (mine ? 'Add a short bio on <a class="ua-link" href="account.html">My account</a>.' : 'No bio yet.') + '</p>') +
           '<dl class="pf-dl">' + [['Platform', plat], ['Shoots', p.shoots], ['Number', p.jersey != null && p.jersey !== '' ? '#' + p.jersey : ''], ['Country', p.country]].filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + (x[0] === 'Twitch' ? x[1] : esc(x[1])) + '</dd>'; }).join('') + '</dl></section>' +
@@ -270,7 +278,7 @@
         '<section class="ua-card"><h2>UHL history</h2><p class="ua-sub" style="margin:0">' + (demo?'Earlier sample seasons are illustrated above. No real historical account is linked.':mine ? 'Played in Seasons 1 to 8? <a class="ua-link" href="account.html?claim=1">Link your history</a> and your stats, records held, awards and old transactions join this profile.' : 'No Season 1 to 8 career linked to this account.') + '</p></section>' +
       '</aside></div>';
     setTimeout(function () { host.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-copy'), done = function () { b.textContent = 'Copied'; }; try { navigator.clipboard.writeText(v).then(done, done); } catch (e) { done(); } }; }); }, 0);
-    if(pro)body=CH.tiles+'<div class="pf-grid"><div class="pf-main lc-main">'+(C?CH.main:'<section class="ua-card"><h2>Pro League statistics</h2><p class="ua-sub">No finalized Pro League player box scores yet.</p></section>')+proHistory(pc.history)+'</div><aside class="pf-side">'+accountsCard(p)+CH.side+'</aside></div>';
+
     var select=leagueSelector(id,legacyId,pro,demo?d:null);
     host.innerHTML=(demo?dp.notice():'')+hero.replace('acc-hero','acc-hero pf-hero')+'<div class="acc-body pf-body">'+select+body+'</div>';
     var redraw = function () { var box = host.querySelector('#lc-stats'), y = window.scrollY; if (!box) return; var t = document.createElement('div'); t.innerHTML = careerHtml(C).main; box.replaceWith(t.querySelector('#lc-stats')); window.scrollTo(0, y); wireCareer(host, redraw); };
