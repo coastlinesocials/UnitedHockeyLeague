@@ -208,7 +208,7 @@
     if (q && !teamHit && !body) return '';
     var nAct = mine.filter(function (x) { return x.status === 'active'; }).length, max = s.roster_max || 0, open = Math.max(0, max - nAct);
     var cap = mine.filter(function (x) { return x.status === 'active'; }).reduce(function (n, x) { return n + (x.contract_amount || 0); }, 0);
-    var col = window.UHLTeam ? window.UHLTeam(t.name)[2] : 'var(--uhl-accent)';
+    var col = window.UHLTeamAccent ? window.UHLTeamAccent(t) : 'var(--uhl-accent)';
     return '<section class="rc" style="border-top-color:' + col + '"><a class="rc-h" href="team.html?id=' + t.id + '">' + logo(t.name, 30) + '<span class="rc-t"><strong>' + esc(t.name) + '</strong><small>Cap $' + (cap / 1e6).toFixed(1) + 'M' + (s.salary_cap ? ' / $' + (s.salary_cap / 1e6).toFixed(1) + 'M' : '') + '</small></span><span class="rc-n"><span><b>' + nAct + '</b>/' + max + '</span><small>' + (max && !open ? 'Full' : open + ' open') + '</small></span></a>' +
       (body || '<p class="rc-empty">No players yet</p>') + '</section>';
   }

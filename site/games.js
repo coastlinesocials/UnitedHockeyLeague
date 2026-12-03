@@ -279,15 +279,9 @@
   }
   function ord(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   // Team colors for the comparison bars: each team's own color, but never two that look alike or vanish on white
-  function rgb(h) { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); var n = parseInt(h, 16); return isNaN(n) ? null : [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-  function lum(c) { return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; }
-  function dist(a, b) { return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2)); }
-  function pairColors(a, h) {
-    var bg = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255]).map(Number), dark = lum(bg) < 0.4;
-    var opts = function (t) { var x = window.UHLTeam ? window.UHLTeam(t.name || '') : null; return (x ? [x[2], x[3]] : []).filter(function (c) { var v = rgb(c); return v && (dark ? lum(v) > 0.22 : lum(v) > 0.06 && lum(v) < 0.8); }); };
-    var ao = opts(a).concat(['#D2541B']), ho = opts(h).concat(['#1D6CB5', '#00843D', '#D2541B']);
-    var ca = ao[0], ch = ho.filter(function (c) { return dist(rgb(c), rgb(ca)) > 120; })[0] || (dist(rgb(ca), rgb('#00843D')) > 120 ? '#00843D' : '#1D6CB5');
-    return [ca, ch];
+  function pairColors(a,h){
+    var accent=window.UHLTeamAccent||function(t){return window.UHLTeam?window.UHLTeam(t.name||t.abbr||'Team')[2]:'#2266B0';};
+    return [accent(a),accent(h)];
   }
 
   // ---------- Game day: private code and server selection ----------

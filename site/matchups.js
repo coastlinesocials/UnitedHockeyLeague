@@ -15,7 +15,7 @@
   function dayName(day, o) { return new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o)); }
   function ord(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function logo(name, px) { return window.UHLLogo ? '<span class="lg-logo" aria-hidden="true">' + window.UHLLogo(name, px) + '</span>' : ''; }
-  function color(name) { var t = window.UHLTeam ? window.UHLTeam(name) : null; return t ? t[2] : '#2266B0'; }
+  function color(t) { return window.UHLTeamAccent ? window.UHLTeamAccent(t) : '#2266B0'; }
   function fmt(n, d) { return n == null || isNaN(n) ? '–' : Number(n).toFixed(d); }
 
   async function load(sid) {
@@ -102,7 +102,7 @@
       ['Hits per game', pg(A, 'hits'), pg(H, 'hits'), 1, true],
       ['Save %', A.sa ? 1 - A.sga / A.sa : null, H.sa ? 1 - H.sga / H.sa : null, 3, true]
     ];
-    var ca = color((M.teams[g.away_id] || {}).name), ch = color((M.teams[g.home_id] || {}).name);
+    var ca = color(M.teams[g.away_id] || {}), ch = color(M.teams[g.home_id] || {});
     return '<div class="mu-tape" aria-label="Tale of the tape"><span class="mu-k">TALE OF THE TAPE</span>' + rows.map(function (r) {
       var a = r[1], h = r[2], tot = (a || 0) + (h || 0), wa = tot ? (a || 0) / tot * 100 : 50;
       var better = a == null || h == null || a === h ? 0 : (r[4] ? a > h : a < h) ? -1 : 1;

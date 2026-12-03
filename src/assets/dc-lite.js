@@ -49,6 +49,25 @@
   function teamOf(key) { key = String(key || '').trim(); if (TEAMS[key]) return [key].concat(TEAMS[key]); var n = BY_AB[key.toUpperCase()]; if (n) return [n].concat(TEAMS[n]);
     var h = 0; for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0; var pal = [['#1D4E89', '#8EC9F2'], ['#7A1F2B', '#E9C46A'], ['#1F5E3B', '#C9E4CA'], ['#3B2F63', '#F2C14E'], ['#2B2D42', '#EF8354']][h % 5];
     var w = key.split(/\s+/); return [key, (w.length > 1 ? w[w.length - 1] : key).slice(0, 3).toUpperCase(), pal[0], pal[1]]; }
+
+  // Shared team accent for light and dark surfaces. Preserve primary hue;
+  // black/near-neutral brand primaries use the club's coloured secondary.
+  function teamAccent(t) {
+    t=typeof t==='string'?{name:t}:t||{};
+    var name=String(t.name||'').trim().replace(/\s+/g,' '),known=Object.keys(TEAMS).find(function(k){return k.toLowerCase()===name.toLowerCase();});
+    if(!known)known=BY_AB[name.toUpperCase()];
+    var palette=known?TEAMS[known]:null,custom=typeof t.color==='string'&&/^#[0-9a-f]{6}$/i.test(t.color)?t.color:null;
+    var primary=palette?palette[1]:custom||teamOf(name||t.abbr||'Team')[2],secondary=palette?palette[2]:null;
+    function rgb(c){return [1,3,5].map(function(i){return parseInt(c.slice(i,i+2),16);});}
+    function L(c){var v=c.map(function(x){x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);});return .2126*v[0]+.7152*v[1]+.0722*v[2];}
+    function ratio(a,b){a=L(a);b=L(b);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);}
+    function hex(c){return '#'+c.map(function(x){return Math.round(x).toString(16).padStart(2,'0');}).join('');}
+    var base=rgb(primary),sec=secondary?rgb(secondary):null;
+    if(sec&&Math.max.apply(null,base)-Math.min.apply(null,base)<30&&Math.max.apply(null,sec)-Math.min.apply(null,sec)>30)base=sec;
+    function adjust(bg,to){for(var i=0;i<=100;i+=2){var c=base.map(function(x){return Math.round(x+(to-x)*i/100);});if(ratio(c,bg)>=4.5)return hex(c);}return hex([to,to,to]);}
+    return 'light-dark('+adjust([255,255,255],0)+','+adjust([14,24,40],255)+')';
+  }
+
   function logoSvg(key, px) {
     var t = teamOf(key), ab = t[1], p = t[2], s2 = t[3], fs = ab.length > 2 ? 13.5 : 16;
     if (TEAM_IMG[t[0]]) return '<img class="uhl-logo-img" src="' + TEAM_IMG[t[0]] + '" alt="" width="' + px + '" height="' + px + '">';
@@ -69,7 +88,7 @@
       var txt = (a.textContent || '').trim(); if (!TEAMS[txt] && !BY_AB[txt]) continue;
       var sp = document.createElement('span'); sp.className = 'uhl-il'; sp.innerHTML = logoSvg(txt, 18); a.insertBefore(sp, a.firstChild); }
   }
-  if (typeof window !== 'undefined') { window.UHLTeam = teamOf; window.UHLLogo = logoSvg; }
+  if (typeof window !== 'undefined') { window.UHLTeam = teamOf; window.UHLLogo = logoSvg; window.UHLTeamAccent = teamAccent; }
   var NOTES = (typeof window !== 'undefined' && window.UHL_LIVE) ? [] : [
     ['n1', 'games', 'Two games tonight: Edmonton at 10:30, Seattle at 11:00 PM ET', 'You are in the lineup at C. Lineups lock at puck drop.', '2h', 'game.html'],
     ['n2', 'team', 'Lineup confirmed for Wednesday', 'Your GM set the lines for the Edmonton game.', '3h', 'lineups.html'],
