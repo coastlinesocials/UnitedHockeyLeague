@@ -83,9 +83,12 @@
 
   // ---------- live career: every box score this account has on the new site ----------
   async function liveCareer(uid) {
-    var r = await sb.from('game_players').select('game_id, team_id, pos, g, a, pm, sog, hits, pim, sa, ga, games!inner(season_id, kind, starts_at, home_id, away_id, home_score, away_score, decided, status)').eq('user_id', uid).limit(2000);
-    var rows = (r.data || []).filter(function (x) { return x.games && x.games.status === 'final' && x.games.home_score != null; });
-    if(r.error)throw Error(r.error.message);
+    var rows=[];
+    for(var off=0;;off+=500){
+      var r=await sb.from('game_players').select('game_id, team_id, pos, g, a, pm, sog, hits, pim, sa, ga, games!inner(season_id, kind, starts_at, home_id, away_id, home_score, away_score, decided, status)').eq('user_id',uid).order('game_id').order('team_id').range(off,off+499);
+      if(r.error)throw Error(r.error.message);
+      var batch=r.data||[];rows=rows.concat(batch.filter(function(x){return x.games&&x.games.status==='final'&&x.games.home_score!=null;}));if(batch.length<500)break;
+    }
     if (!rows.length) return null;
     var sids = Array.from(new Set(rows.map(function (x) { return x.games.season_id; })));
     var tids = Array.from(new Set([].concat.apply([], rows.map(function (x) { return [x.team_id, x.games.home_id, x.games.away_id]; }))));
@@ -250,7 +253,7 @@
       if (sp && sp.teams) now = Object.assign({ status: 'signed' }, now || {}, { season_name: (now && now.season_name) || sp.seasons.name, team_name: sp.teams.name, roster_status: sp.status });
     }
     var pc=null;if(pro){try{pc=await proCareer(id);}catch(e){host.innerHTML='<div class="acc-pad">'+leagueSelector(id,legacyId,true)+'<section class="ua-card"><h2>Pro League career unavailable</h2><p class="ua-sub">The league statistics could not be loaded. Please refresh later.</p></section></div>';return;}}
-    var C=pro?pc.career:await liveCareer(id),CH=careerHtml(C);
+    var C=null,careerError=false;try{C=pro?pc.career:await liveCareer(id);}catch(e){careerError=true;}var CH=careerHtml(C);
     if(pro){now=pc.history.length?{season_name:pc.history[0].season,status:pc.history[0].status,team_name:pc.history[0].team,roster_status:'active'}:null;rows=[];}
     }
     var mine = !demo && U.user && U.user.id === id;
@@ -270,7 +273,7 @@
       ['ON THE SITE SINCE', p.created_at ? esc(day(p.created_at)) : 'Recently', names.length ? names.length + ' gamertag change' + (names.length === 1 ? '' : 's') : 'Same gamertag since joining']
     ];
     var body = '<div class="pf-tiles">' + tiles.map(function (t) { return '<div class="pf-tile"><span>' + t[0] + '</span><strong>' + t[1] + '</strong><small>' + t[2] + '</small></div>'; }).join('') + '</div>' +
-      CH.tiles + '<div class="pf-grid"><div class="pf-main lc-main">' + (C?CH.main:'<section class="ua-card"><h2>Career stats</h2><p class="ua-sub">'+(pro?'No Pro League game data yet.':'No finalized game data yet.')+'</p></section>') + (pro?proHistory(pc.history):'') + '<section class="ua-card"><h2>Career timeline</h2><p class="ua-sub" style="margin-top:-10px">Everything that happens to this player: moves, contracts, titles, awards and discipline.</p>' + tlHtml(rows) + '</section></div>' +
+      CH.tiles + '<div class="pf-grid"><div class="pf-main lc-main">' + (C?CH.main:'<section class="ua-card"><h2>Career stats</h2><p class="ua-sub">'+(careerError?'Career statistics could not be loaded. Refresh to retry.':pro?'No Pro League game data yet.':'No finalized game data yet.')+'</p></section>') + (pro?proHistory(pc.history):'') + '<section class="ua-card"><h2>Career timeline</h2><p class="ua-sub" style="margin-top:-10px">Everything that happens to this player: moves, contracts, titles, awards and discipline.</p>' + tlHtml(rows) + '</section></div>' +
       '<aside class="pf-side">' + accountsCard(p) + CH.side +
         '<section class="ua-card"><h2>About</h2>' + (p.bio ? '<p class="pf-bio">' + esc(p.bio) + '</p>' : '<p class="ua-sub">' + (mine ? 'Add a short bio on <a class="ua-link" href="account.html">My account</a>.' : 'No bio yet.') + '</p>') +
           '<dl class="pf-dl">' + [['Platform', plat], ['Shoots', p.shoots], ['Number', p.jersey != null && p.jersey !== '' ? '#' + p.jersey : ''], ['Country', p.country]].filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + (x[0] === 'Twitch' ? x[1] : esc(x[1])) + '</dd>'; }).join('') + '</dl></section>' +

@@ -179,7 +179,7 @@ body{margin:0}
       </section>
 
       <section id="records" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Records held</h2><span style="font-size: 12px; color: var(--muted)">{{recNote}}</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Archive records held</h2><span style="font-size: 12px; color: var(--muted)">{{recNote}}</span></div>
         <sc-if value="{{noRecs}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">Not in the top 10 of any league record or the top 5 of any franchise record yet.</span></sc-if>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start">
           <sc-for list="{{recGroups}}" as="g" hint-placeholder-count="2">
@@ -199,7 +199,7 @@ body{margin:0}
       </section>
 
       <section id="contracts" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Contracts &amp; roster history</h2><span style="font-size: 12px; color: var(--muted)">{{earnLine}}</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Archived contracts &amp; roster history</h2><span style="font-size: 12px; color: var(--muted)">{{earnLine}}</span></div>
         <sc-if value="{{noContracts}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">Not on any recorded end of season roster. This player shows up in the stat sheets only.</span></sc-if>
         <sc-if value="{{hasContracts}}" hint-placeholder-val="{{ true }}">
           <div style="overflow-x: auto">
@@ -260,7 +260,7 @@ body{margin:0}
       </section>
 
       <section id="awards" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
-        <div style="display: flex; justify-content: space-between; align-items: center"><h2>Trophy case</h2><span style="font-size: 12px; color: var(--muted)">{{awardCount}}</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: center"><h2>UHL NHL trophy case</h2><span style="font-size: 12px; color: var(--muted)">{{awardCount}}</span></div>
         <sc-if value="{{noAwards}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">No awards or stat titles on record yet.</span></sc-if>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
           <sc-for list="{{awards}}" as="a" hint-placeholder-count="4">
@@ -373,7 +373,7 @@ class Component extends DCLogic {
     const pmF = (v) => (v > 0 ? '+' : '') + v;
     const href = (k) => 'player.html#' + k;
     const skR = st.filter(r => r[3] === 'S'), glR = st.filter(r => r[3] === 'G');
-    const isGoalie = glR.length > 0 && sum(glR, 4) >= sum(skR, 5);
+    const isGoalie = glR.length > 0 && sum(glR, 4) >= sum(skR, 5) || (pro&&!st.length&&(p.st||[]).some(r=>r[3]==='G')&&!(p.st||[]).some(r=>r[3]==='S'));
     const kind = s.kind || (isGoalie ? 'G' : 'S');
     const type = s.type || 'R';
 
@@ -644,7 +644,7 @@ class Component extends DCLogic {
       kindTabs: [tab(kind, 'S', 'Skater', 'kind'), tab(kind, 'G', 'Goalie', 'kind')],
       typeTabs: [tab(type, 'R', 'Regular season', 'type'), tab(type, 'P', 'Playoffs', 'type')],
       isSkTable: showSk, isGlTable: showGl,
-      noStats: !showSk && !showGl, noStatsText: pro?(combined&&combined.proError?'Pro League statistics could not be loaded. Refresh to retry.':!combined||combined.loading?'Loading Pro League career…':st.length?'No statistics in this category yet.':'No Pro League games played yet.'):combined&&combined.nhlError?'Current website statistics could not be loaded. Archive statistics remain available.':st.length ? 'No ' + (type === 'P' ? 'playoff' : 'regular season') + ' ' + (kind === 'G' ? 'goalie' : 'skater') + ' stats on record.' : 'No stats on record. Season 8 and the AHL only have rosters, and some early fill ins never made the stat sheets.',
+      noStats: !showSk && !showGl, noStatsText: pro?(combined&&combined.proError?'Pro League statistics could not be loaded. Refresh to retry.':!hasLinked?'No linked Pro League account.':!combined||combined.loading?'Loading Pro League career…':st.length?'No statistics in this category yet.':'No Pro League games played yet.'):combined&&combined.nhlError?'Current website statistics could not be loaded. Archive statistics remain available.':st.length ? 'No ' + (type === 'P' ? 'playoff' : 'regular season') + ' ' + (kind === 'G' ? 'goalie' : 'skater') + ' stats on record.' : 'No stats on record. Season 8 and the AHL only have rosters, and some early fill ins never made the stat sheets.',
       skRows: showSk ? build(skSel, skLine) : [], glRows: showGl ? build(glSel, glLine) : [],
       skTot: skLine(skSel, {}), glTot: glLine(glSel, {}),
       totalLabel: type === 'R' ? 'CAREER TOTAL' : 'CAREER PLAYOFF TOTAL',
