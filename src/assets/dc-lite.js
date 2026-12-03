@@ -308,7 +308,7 @@
       document.body.insertBefore(p, document.body.firstChild);
       return;
     }
-    if (LIVE) { if (document.getElementById('uhl-livebar')) return; var a = document.createElement('a'); a.id = 'uhl-livebar'; a.className = 'uhl-live-bar'; a.href = 'account.html'; a.innerHTML = '<b>SEASON 9</b><span>Signups are open<i> · Anticipated start January 27, 2027 · Games Wed, Thu and Fri at 9:00, 9:30 and 10:00 PM ET</i></span><em>Sign up</em>'; document.body.insertBefore(a, document.body.firstChild); return; }
+    if (LIVE) { if (document.getElementById('uhl-livebar')) return; var a = document.createElement('a'); a.id = 'uhl-livebar'; a.className = 'uhl-live-bar'; a.href = 'account.html?tab=signups'; a.innerHTML = '<b>SEASON 9</b><span>Signups are open<i> · Anticipated start January 27, 2027 · Games Wed, Thu and Fri at 9:00, 9:30 and 10:00 PM ET</i></span><em>Sign up</em>'; document.body.insertBefore(a, document.body.firstChild); return; }
     if (document.getElementById('uhl-tick')) return;
     var lg = curLeague(), list = TICK[lg[0]] || [];
     var item = function (g) {
@@ -344,7 +344,8 @@
   var TRAIL_KEY = 'uhl-trail';
   function trailGet() { try { return JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]') || []; } catch (e) { return []; } }
   function trailPut(t) { try { sessionStorage.setItem(TRAIL_KEY, JSON.stringify(t.slice(-30))); } catch (e) {} }
-  function curUrl() { return here() + (location.hash || ''); }
+  // the full address, so tools and views on one page (?tool=games, ?view=standings) count as separate steps
+  function curUrl() { return here() + (location.search || '') + (location.hash || ''); }
   function trailStep() {
     var t = trailGet(), u = curUrl();
     if (t.length && t[t.length - 1].u === u) { /* reload */ }
@@ -357,6 +358,7 @@
     if (!t.length) return;
     var txt = h ? (h.textContent || '').replace(/\s+/g, ' ').trim() : document.title.replace(/^UHL\s*/, '');
     if (here() === 'admin.html') txt = 'Staff panel';
+    if (here() === 'proleague-staff.html') txt = 'Pro League staff panel';
     if (here() === 'index.html') txt = 'Home';
     if (txt.length > 40) txt = txt.slice(0, 38) + '…';
     t[t.length - 1].t = txt; trailPut(t);
@@ -365,7 +367,8 @@
     var bar = document.getElementById('uhl-back'); if (!bar) return;
     var t = trailGet(), prev = t.length > 1 ? t[t.length - 2] : null;
     // Home is a starting point, not somewhere you drill into, so it never shows a back button
-    if (!prev || here() === 'index.html') { bar.hidden = true; return; }
+    // staff panels have their own sidebar, so they never show it either
+    if (!prev || here() === 'index.html' || here() === 'admin.html' || here() === 'proleague-staff.html') { bar.hidden = true; return; }
     bar.hidden = false;
     var a = bar.querySelector('a'); a.setAttribute('href', prev.u); a.querySelector('span').innerHTML = prev.t ? 'Back to <b>' + String(prev.t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }) + '</b>' : 'Back';
   }

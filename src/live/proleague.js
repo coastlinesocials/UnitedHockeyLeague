@@ -179,8 +179,8 @@ function adminEvent(){
  V.teams.map(function(t){return '<div class="plg-row plg-person"><span>'+esc(t.name||'Unnamed team')+' · '+t.roster.length+' / '+e.roster_min+(t.group_no?' · Group '+t.group_no:'')+(t.seed_no?' · Seed '+t.seed_no:'')+'</span>'+badge(t.status)+'</div>';}).join(''));
 }
 function addStaffLink(){
- if(!access)return;var d=document.getElementById('ddme');if(d&&!d.querySelector('[data-pro-staff]')){var link=document.createElement('a');link.href='proleague-staff.html';link.setAttribute('data-pro-staff','');link.innerHTML='<strong>Pro League staff panel</strong><span>Pro League administration</span>';d.insertBefore(link,d.querySelector('#uhl-logout'));}
- var m=document.querySelector('.uhl-dg-auth');if(m&&!m.querySelector('[data-pro-staff]')){var a=document.createElement('a');a.href='proleague-staff.html';a.setAttribute('data-pro-staff','');a.textContent='Pro League staff panel';m.appendChild(a);}
+ if(!access)return;var d=document.getElementById('ddme');if(d&&!d.querySelector('[data-pro-staff],a[href="proleague-staff.html"]')){var link=document.createElement('a');link.href='proleague-staff.html';link.setAttribute('data-pro-staff','');link.innerHTML='<strong>Pro League staff panel</strong><span>Pro League administration</span>';d.insertBefore(link,d.querySelector('#uhl-logout'));}
+ var m=document.querySelector('.uhl-dg-auth');if(m&&!m.querySelector('[data-pro-staff],a[href="proleague-staff.html"]')){var a=document.createElement('a');a.href='proleague-staff.html';a.setAttribute('data-pro-staff','');a.textContent='Pro League staff panel';m.appendChild(a);}
 }
 var titles={rankings:'Power Rankings',matchups:'Matchups',schedule:'Schedule',standings:'Standings',stats:'Stats',teams:'Teams',rosters:'Rosters',freeagents:'Free agents',transactions:'Transactions',lineups:'Lineups',news:'News',media:'Media',rules:'Rulebook',discipline:'Discipline log',players:'Players',history:'Season archive',records:'Record book',timeline:'Season timeline'};
 function pageTitle(t,sub){return '<div class="sp-title"><div><span class="plg-label">UHL PRO LEAGUE</span><h1>'+esc(t)+'</h1><p>'+esc(sub||'Open roster competition')+'</p></div></div>';}

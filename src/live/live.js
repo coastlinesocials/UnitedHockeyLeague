@@ -133,7 +133,11 @@
       var suSub = !UHL.signups ? 'Seasons and events you can join' : todo.length ? (todo.length === 1 ? todo[0].name + ' is open: sign up now' : todo.length + ' signups open: sign up now') : SU.length ? SU.map(function (x) { return x.name + ': ' + x.status.toLowerCase(); }).join(' · ') : 'No signups open right now';
       var items = [['Signups', 'account.html?tab=signups', suSub, todo.length], ['My account', 'account.html?tab=profile', 'Your profile, links and history'], ['Apply', 'apply.html', 'Own, GM or join the staff'], ['Help and tickets', 'support.html', 'Questions, disputes and bug reports']];
       if (UHL.mgmt) items.splice(1, 0, ['Manager hub', 'manager.html', 'Run your team: roster, draft, bids, trades']);
-      if (UHL.role) items.push(['Staff panel', 'admin.html', ROLE_NAME[UHL.role] || 'League staff']);
+      // staff panels: the one for the league you're in comes first
+      var onPro = /^proleague/.test(page()), staffItems = [];
+      if (UHL.role) staffItems.push([UHL.proStaff ? 'UHL NHL staff panel' : 'Staff panel', 'admin.html', ROLE_NAME[UHL.role] || 'League staff']);
+      if (UHL.proStaff) staffItems[onPro ? 'unshift' : 'push'](['Pro League staff panel', 'proleague-staff.html', 'Pro League ' + (UHL.proStaff === 'admin' ? 'administrator' : 'staff')]);
+      items = items.concat(staffItems);
       host.innerHTML = '<button type="button" class="uhl-me" data-dd="ddme" aria-expanded="false">' +
         (p.avatar_url ? '<img class="uhl-av" src="' + esc(p.avatar_url) + '" alt="">' : '<b class="uhl-av uhl-av-i" aria-hidden="true">' + esc(name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'ME') + '</b>') + '<span>' + esc(name) + '</span>' + (todo.length ? '<i class="uhl-me-dot" title="Signups are open"></i>' : '') +
         '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' +
@@ -147,7 +151,7 @@
       var g = dr.querySelector('.uhl-dg-auth');
       if (!g) { g = document.createElement('div'); g.className = 'uhl-dg uhl-dg-auth'; dr.insertBefore(g, dr.firstChild); }
       g.innerHTML = UHL.user
-        ? '<span>Signed in as ' + esc(displayName(UHL.profile,UHL.user.id,true)) + '</span><a href="account.html?tab=signups">Signups' + ((UHL.signups || []).some(function (x) { return !x.done; }) ? ' <i class="uhl-dd-open">OPEN</i>' : '') + '</a><a href="account.html?tab=profile">My account</a><a href="apply.html">Apply</a><a href="support.html">Help and tickets</a>' + (UHL.role ? '<a href="admin.html">Staff panel</a>' : '') + '<a href="#" class="uhl-dlo">Log out</a>'
+        ? '<span>Signed in as ' + esc(displayName(UHL.profile,UHL.user.id,true)) + '</span><a href="account.html?tab=signups">Signups' + ((UHL.signups || []).some(function (x) { return !x.done; }) ? ' <i class="uhl-dd-open">OPEN</i>' : '') + '</a><a href="account.html?tab=profile">My account</a><a href="apply.html">Apply</a><a href="support.html">Help and tickets</a>' + (UHL.proStaff && /^proleague/.test(page()) ? '<a href="proleague-staff.html">Pro League staff panel</a>' : '') + (UHL.role ? '<a href="admin.html">' + (UHL.proStaff ? 'UHL NHL staff panel' : 'Staff panel') + '</a>' : '') + (UHL.proStaff && !/^proleague/.test(page()) ? '<a href="proleague-staff.html">Pro League staff panel</a>' : '') + '<a href="#" class="uhl-dlo">Log out</a>'
         : '<span>My UHL</span><a href="#" class="uhl-dli">Log in with Discord</a>';
       var li = g.querySelector('.uhl-dli'); if (li) li.onclick = function (e) { e.preventDefault(); login(); };
       var lo = g.querySelector('.uhl-dlo'); if (lo) lo.onclick = async function (e) { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
@@ -848,6 +852,7 @@
     try { await loadMe(); } catch (e) { console.error(e); }
     renderAuth();
     if (UHL.user && page() !== 'account.html') loadSignupMenu().then(renderAuth, function () {});
+    if (UHL.user) sb.rpc('plg_staff_access').then(function (r) { if (!r.error && r.data) { UHL.proStaff = r.data; renderAuth(); } }, function () {});
     // Approximate IP region for game-server recommendations; no raw IP is stored by this feature.
     // Refresh once per browser session, before rendering game recommendations.
     if (UHL.user) {
