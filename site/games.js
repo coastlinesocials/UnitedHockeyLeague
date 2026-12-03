@@ -182,8 +182,8 @@
     var host = c.host, s = c.s, lg = c.lg;
     var top = (lg.L.seasons.length ? lg.seasonBar(function () { G.sid = null; standingsPage(); }) : '') + header('UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : ''), 'Standings', 'Two points for a win, one for an overtime or shootout loss.');
     if (!s) { host.innerHTML = top; var box = document.createElement('div'); host.appendChild(box); return lg.noSeason(box, 'Standings'); }
-    if (!G.games.length) { host.innerHTML = top + comingCard(s, 'Standings'); return; }
     var rows = table(G.games, G.tlist), played = G.games.filter(function (g) { return g.kind === 'regular' && g.status === 'final'; }).length, total = G.games.filter(function (g) { return g.kind === 'regular' && g.status !== 'cancelled'; }).length;
+    if (!rows.length) { host.innerHTML = top + '<section class="ua-card"><h2>Standings</h2><p class="ua-sub">Standings appear once teams are added to this season.</p></section>'; return; }
     var hasConf = G.tlist.some(function (t) { return t.conference; }), hasDiv = G.tlist.some(function (t) { return t.division; });
     var tile = function (k, v, sub) { return '<div class="gm-tile"><span>' + k + '</span><b>' + v + '</b><small>' + sub + '</small></div>'; };
     var best = function (fn) { return rows.filter(function (r) { return r.gp; }).sort(fn)[0]; };
