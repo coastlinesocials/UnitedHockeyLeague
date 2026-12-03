@@ -77,6 +77,7 @@
     var q = new URLSearchParams(location.search).get('season'); if (q) want = q;
     var pick = L.seasons.filter(function (s) { return s.id === want; })[0] || L.seasons.filter(function (s) { return !s.is_test; })[0] || L.seasons[0];
     L.sid = pick ? pick.id : null;
+    try { if(q&&pick&&pick.id===q)sessionStorage.setItem('uhl-league-season',L.sid); else if(demoId(want)&&(!pick||pick.id!==want))sessionStorage.removeItem('uhl-league-season'); }catch(e){}
     return pick;
   }
   function season() { return L.seasons.filter(function (s) { return s.id === L.sid; })[0]; }

@@ -353,7 +353,7 @@
 
   async function gamePage() {
     var host = U.appHost(); host.classList.add('lg-wide');
-    var rawId=new URLSearchParams(location.search).get('id');if(window.UHLDemoPreview&&window.UHLDemoPreview.object(rawId))return window.UHLDemoPreview.detail(host,'sixes','game',rawId);
+    var rawId=new URLSearchParams(location.search).get('id');if(window.UHLDemoPreview&&window.UHLDemoPreview.object(rawId))return window.UHLDemoPreview.detail(host,new URLSearchParams(location.search).get('league')==='pro'?'plg':'sixes','game',rawId);
     var id = Number(rawId);
     var nf = function (msg) { host.innerHTML = header('UHL · NHL', 'Game center', '') + '<section class="ua-card"><h2>' + msg + '</h2><p class="ua-sub">Pick a game from the <a class="ua-link" href="schedule.html">schedule</a>.</p></section>'; };
     if (!id) return nf('No game picked');
