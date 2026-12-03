@@ -1595,6 +1595,39 @@ aside .lc-live{display:flex;flex-direction:column}
 .hc-t.fin .hc-r small{visibility:hidden}
 .hc-r small{white-space:nowrap}
 @media (max-width:640px){.hc-grid{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -16px;padding:0 16px}.hc-grid::-webkit-scrollbar{display:none}.hc-t{flex:0 0 41%;scroll-snap-align:start}}
+/* Page width scales with the screen at every size (a small margin each side, up to 1920px),
+   instead of sitting in a fixed 1240px column with empty bands on laptops and wide monitors. */
+:root{--uhl-gut:clamp(16px,2.5vw,48px);--uhl-max:min(1920px,calc(100vw - 2 * var(--uhl-gut)))}
+.uhl-top-in,.uhl-sub-in,.uhl-foot-in,.uhl-foot-base,
+.ua.lg-wide,.ua.home-wide,.ua.ua-wide2,.acc-in,.acc-body,.hm-in,.lc-legacy,
+#dc-root [style*="max-width:1240px"],#dc-root [style*="max-width: 1240px"],
+#dc-root [style*="max-width:1180px"],#dc-root [style*="max-width: 1180px"],
+#dc-root [style*="max-width:1232px"],#dc-root [style*="max-width: 1232px"],
+.wrap{max-width:var(--uhl-max)!important}
+/* page bodies fill the row instead of shrinking to their content */
+.acc-body,.ua.lg-wide,.ua.home-wide,.ua.ua-wide2{width:100%;box-sizing:border-box}
+/* hero buttons on team and profile pages sit in a row, not a stack */
+@media (min-width:641px){.acc-hero .acc-id>.acc-links{flex-direction:row!important;flex-wrap:wrap;justify-content:flex-end;align-items:center;align-self:center}}
+/* reading pages (news, rules, apply, notifications) stay a comfortable reading width */
+@media (min-width:1100px){.ua:not(.lg-wide):not(.home-wide):not(.ua-wide2):not(.acc-wide){max-width:min(1240px,var(--uhl-max))!important}}
+.tm-roster{table-layout:fixed;width:100%;min-width:640px}
+.tm-roster th:nth-child(1){width:34%}.tm-roster th:nth-child(2){width:10%}
+.tm-roster th:nth-child(n+3):nth-child(-n+7){width:7.5%}.tm-roster th:nth-child(8){width:18.5%}
+.tm-roster td:first-child{min-width:0}.tm-roster td{overflow:hidden;text-overflow:ellipsis}
+/* League tabs on profiles and career pages: a clear two-way switch */
+.pf-league-tabs{display:inline-flex!important;align-self:flex-start;gap:4px!important;padding:4px!important;margin:0!important;border:1px solid var(--uhl-line,var(--line))!important;border-radius:14px;background:var(--uhl-menu,var(--card,transparent));min-height:0!important}
+.pf-league-tabs .pf-lt{display:inline-flex!important;align-items:center;gap:9px!important;height:42px;min-height:0!important;padding:0 16px 0 10px!important;border:0!important;border-radius:10px;font-size:14px!important;font-weight:700!important;color:var(--uhl-muted,var(--muted))!important;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
+.pf-league-tabs .pf-lt img{width:26px!important;height:26px!important;object-fit:contain;border-radius:6px;margin:0!important}
+.pf-league-tabs a.pf-lt:not(.on):hover{background:var(--uhl-soft,rgba(127,127,127,.08));color:var(--uhl-ink,var(--text))!important}
+.pf-league-tabs .pf-lt.on{background:#0B1F3A;color:#fff!important;box-shadow:0 4px 14px rgba(11,31,58,.22)}
+.pf-league-tabs .pf-lt.on.pro{background:#123726;box-shadow:0 4px 14px rgba(18,55,38,.25)}
+.pf-league-tabs .pf-lt.off{opacity:.45;cursor:default}
+.pf-league-tabs .ua-link{margin-left:12px!important}
+@media (max-width:520px){.pf-league-tabs{display:flex!important;align-self:stretch}.pf-league-tabs .pf-lt{flex:1;justify-content:center}}
+.acc-hero.pf-pro{background:linear-gradient(160deg,#0b261a,#14402b)!important}
+.acc-hero.pf-pro .acc-k{color:#e9c979!important}
+/* Game Centre recap: a roomier side column on wide screens so series results and headings don't wrap */
+@media (min-width:1280px){body .gc-result-layout{grid-template-columns:minmax(300px,360px) minmax(0,1fr)!important}}
 </style>
 
 <script>window.UHL_LIVE = true;</script>
@@ -1735,6 +1768,7 @@ class Component extends DCLogic {
 <script src="matchups.js"></script>
 <script src="home.js"></script>
 <script src="staff-discord.js"></script>
+<script src="demo-seasons.js"></script>
 <script src="staff-panel.js"></script>
 </body>
 </html>

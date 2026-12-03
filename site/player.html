@@ -1555,6 +1555,39 @@ aside .lc-live{display:flex;flex-direction:column}
 .hc-t.fin .hc-r small{visibility:hidden}
 .hc-r small{white-space:nowrap}
 @media (max-width:640px){.hc-grid{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -16px;padding:0 16px}.hc-grid::-webkit-scrollbar{display:none}.hc-t{flex:0 0 41%;scroll-snap-align:start}}
+/* Page width scales with the screen at every size (a small margin each side, up to 1920px),
+   instead of sitting in a fixed 1240px column with empty bands on laptops and wide monitors. */
+:root{--uhl-gut:clamp(16px,2.5vw,48px);--uhl-max:min(1920px,calc(100vw - 2 * var(--uhl-gut)))}
+.uhl-top-in,.uhl-sub-in,.uhl-foot-in,.uhl-foot-base,
+.ua.lg-wide,.ua.home-wide,.ua.ua-wide2,.acc-in,.acc-body,.hm-in,.lc-legacy,
+#dc-root [style*="max-width:1240px"],#dc-root [style*="max-width: 1240px"],
+#dc-root [style*="max-width:1180px"],#dc-root [style*="max-width: 1180px"],
+#dc-root [style*="max-width:1232px"],#dc-root [style*="max-width: 1232px"],
+.wrap{max-width:var(--uhl-max)!important}
+/* page bodies fill the row instead of shrinking to their content */
+.acc-body,.ua.lg-wide,.ua.home-wide,.ua.ua-wide2{width:100%;box-sizing:border-box}
+/* hero buttons on team and profile pages sit in a row, not a stack */
+@media (min-width:641px){.acc-hero .acc-id>.acc-links{flex-direction:row!important;flex-wrap:wrap;justify-content:flex-end;align-items:center;align-self:center}}
+/* reading pages (news, rules, apply, notifications) stay a comfortable reading width */
+@media (min-width:1100px){.ua:not(.lg-wide):not(.home-wide):not(.ua-wide2):not(.acc-wide){max-width:min(1240px,var(--uhl-max))!important}}
+.tm-roster{table-layout:fixed;width:100%;min-width:640px}
+.tm-roster th:nth-child(1){width:34%}.tm-roster th:nth-child(2){width:10%}
+.tm-roster th:nth-child(n+3):nth-child(-n+7){width:7.5%}.tm-roster th:nth-child(8){width:18.5%}
+.tm-roster td:first-child{min-width:0}.tm-roster td{overflow:hidden;text-overflow:ellipsis}
+/* League tabs on profiles and career pages: a clear two-way switch */
+.pf-league-tabs{display:inline-flex!important;align-self:flex-start;gap:4px!important;padding:4px!important;margin:0!important;border:1px solid var(--uhl-line,var(--line))!important;border-radius:14px;background:var(--uhl-menu,var(--card,transparent));min-height:0!important}
+.pf-league-tabs .pf-lt{display:inline-flex!important;align-items:center;gap:9px!important;height:42px;min-height:0!important;padding:0 16px 0 10px!important;border:0!important;border-radius:10px;font-size:14px!important;font-weight:700!important;color:var(--uhl-muted,var(--muted))!important;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
+.pf-league-tabs .pf-lt img{width:26px!important;height:26px!important;object-fit:contain;border-radius:6px;margin:0!important}
+.pf-league-tabs a.pf-lt:not(.on):hover{background:var(--uhl-soft,rgba(127,127,127,.08));color:var(--uhl-ink,var(--text))!important}
+.pf-league-tabs .pf-lt.on{background:#0B1F3A;color:#fff!important;box-shadow:0 4px 14px rgba(11,31,58,.22)}
+.pf-league-tabs .pf-lt.on.pro{background:#123726;box-shadow:0 4px 14px rgba(18,55,38,.25)}
+.pf-league-tabs .pf-lt.off{opacity:.45;cursor:default}
+.pf-league-tabs .ua-link{margin-left:12px!important}
+@media (max-width:520px){.pf-league-tabs{display:flex!important;align-self:stretch}.pf-league-tabs .pf-lt{flex:1;justify-content:center}}
+.acc-hero.pf-pro{background:linear-gradient(160deg,#0b261a,#14402b)!important}
+.acc-hero.pf-pro .acc-k{color:#e9c979!important}
+/* Game Centre recap: a roomier side column on wide screens so series results and headings don't wrap */
+@media (min-width:1280px){body .gc-result-layout{grid-template-columns:minmax(300px,360px) minmax(0,1fr)!important}}
 </style>
 
 <script>window.UHL_LIVE = true;</script>
@@ -1615,8 +1648,8 @@ aside .lc-live{display:flex;flex-direction:column}
   <main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 56px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
     <div style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
       <sc-if value="{{hasLinked}}">
-        <nav aria-label="League career" style="display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap">
-          <sc-for list="{{leagueNav}}" as="l"><a href="{{l.href}}" style="display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 14px;font-size:13px;font-weight:{{l.weight}};color:{{l.fg}};border-bottom:2px solid {{l.line}};white-space:nowrap"><img src="{{l.logo}}" alt="" style="width:22px;height:22px;object-fit:contain;border-radius:4px">{{l.label}}</a></sc-for>
+        <nav class="pf-league-tabs" aria-label="League career" style="display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap">
+          <sc-for list="{{leagueNav}}" as="l"><a href="{{l.href}}" class="{{l.cls}}" style="display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 14px;font-size:13px;font-weight:{{l.weight}};color:{{l.fg}};border-bottom:2px solid {{l.line}};white-space:nowrap"><img src="{{l.logo}}" alt="" style="width:22px;height:22px;object-fit:contain;border-radius:4px">{{l.label}}</a></sc-for>
         </nav>
       </sc-if>
 
@@ -1704,6 +1737,7 @@ aside .lc-live{display:flex;flex-direction:column}
         <span style="font-size: 12px; color: var(--muted)">Seasons 1 to 5 from MyStatsOnline, Seasons 6 and 7 from the league bot. Season 8 has rosters only. Records read W-L-OTL.</span>
       </section>
 
+      <sc-if value="{{nhlTab}}">
       <section id="records" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Archive records held</h2><span style="font-size: 12px; color: var(--muted)">{{recNote}}</span></div>
         <sc-if value="{{noRecs}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">Not in the top 10 of any league record or the top 5 of any franchise record yet.</span></sc-if>
@@ -1723,7 +1757,9 @@ aside .lc-live{display:flex;flex-direction:column}
           </sc-for>
         </div>
       </section>
+      </sc-if>
 
+      <sc-if value="{{nhlTab}}">
       <section id="contracts" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Archived contracts &amp; roster history</h2><span style="font-size: 12px; color: var(--muted)">{{earnLine}}</span></div>
         <sc-if value="{{noContracts}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">Not on any recorded end of season roster. This player shows up in the stat sheets only.</span></sc-if>
@@ -1752,6 +1788,7 @@ aside .lc-live{display:flex;flex-direction:column}
           </sc-for>
         </div>
       </section>
+      </sc-if>
 
       <section id="timeline" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2>Career timeline</h2><span style="font-size: 12px; color: var(--muted)">{{tlCount}} · moves, awards, titles and discipline</span></div>
@@ -1785,6 +1822,7 @@ aside .lc-live{display:flex;flex-direction:column}
         <span style="font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: 4px">{{acctNote}}</span>
       </section>
 
+      <sc-if value="{{nhlTab}}">
       <section id="awards" style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
         <div style="display: flex; justify-content: space-between; align-items: center"><h2>UHL NHL trophy case</h2><span style="font-size: 12px; color: var(--muted)">{{awardCount}}</span></div>
         <sc-if value="{{noAwards}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--muted)">No awards or stat titles on record yet.</span></sc-if>
@@ -1799,6 +1837,7 @@ aside .lc-live{display:flex;flex-direction:column}
         </div>
         <span style="font-size: 11px; color: var(--muted)">Gold cards are Cup wins and league awards from the record book. Blue cards are stat titles worked out from the regular season stats.</span>
       </section>
+      </sc-if>
 
       <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
         <h2>Career highs</h2>
@@ -1811,6 +1850,7 @@ aside .lc-live{display:flex;flex-direction:column}
         </sc-for>
       </section>
 
+      <sc-if value="{{nhlTab}}">
       <section style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
         <h2>Longest running teammates</h2>
         <span style="font-size: 12px; color: var(--muted); margin-top: -4px">Most seasons on the same end of season roster</span>
@@ -1823,6 +1863,7 @@ aside .lc-live{display:flex;flex-direction:column}
           </div>
         </sc-for>
       </section>
+      </sc-if>
     </aside>
   </main>
   </div>
@@ -1883,7 +1924,7 @@ class Component extends DCLogic {
     const st = (pro?[]:(p.st||[])).concat(current.rows||[]);
     const claim = (window.UHLClaims||{})[key];
     const hasLinked = !!claim;
-    const leagueNav = [{label:'UHL NHL',logo:'logo.jpg',href:'player.html#'+encodeURIComponent(key),active:!pro},{label:'UHL Pro League',logo:'proleague-logo.webp',href:'player.html?league=pro#'+encodeURIComponent(key),active:pro}].map(x=>Object.assign(x,{line:x.active?(pro?'#40966b':'var(--accent)'):'transparent',fg:x.active?'var(--text)':'var(--muted)',weight:x.active?750:550}));
+    const leagueNav = [{label:'UHL NHL',logo:'logo.jpg',href:'player.html#'+encodeURIComponent(key),active:!pro},{label:'UHL Pro League',logo:'proleague-logo.webp',href:'player.html?league=pro#'+encodeURIComponent(key),active:pro}].map(x=>Object.assign(x,{line:x.active?(pro?'#40966b':'var(--accent)'):'transparent',fg:x.active?'var(--text)':'var(--muted)',weight:x.active?750:550,cls:'pf-lt'+(x.active?' on':'')+(x.label==='UHL Pro League'?' pro':'')}));
     const lgOf = (sid) => meta[sid] ? meta[sid].league : sid.endsWith('AHL') ? 'AHL' : 'NHL';
     const short = (sid) => meta[sid] ? meta[sid].name : sid === '8-AHL' ? 'S8' : 'S' + sid;
     const longL = (sid) => meta[sid] ? meta[sid].name : sid === '8-AHL' ? 'Season 8 AHL' : 'Season ' + sid;
@@ -2150,7 +2191,7 @@ class Component extends DCLogic {
       { val: allSeasons.length, label: 'SEASONS' }
     ];
     return Object.assign(base, {
-      jumps: [['stats', 'Stats'], ['accounts', 'Accounts'], ['records', 'Records'], ['contracts', 'Contracts'], ['timeline', 'Timeline'], ['awards', 'Awards']].map(([id, label]) => ({ label, go: () => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })),
+      jumps: [['stats', 'Stats'], ['accounts', 'Accounts'], ['records', 'Records'], ['contracts', 'Contracts'], ['timeline', 'Timeline'], ['awards', 'Awards']].filter(([id]) => !pro || ['records', 'contracts', 'awards'].indexOf(id) < 0).map(([id, label]) => ({ label, go: () => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })),
       recGroups, noRecs: recsHeld.length === 0, recNote: holds ? holds + (holds === 1 ? ' record held outright or shared' : ' records held outright or shared') + ' · ' + recsHeld.length + ' top marks' : recsHeld.length + ' top marks',
       accounts, acctTag, acctFg: (ea || cl) ? 'var(--good)' : 'var(--muted)', acctNote: cl ? 'Claimed and verified by staff. Discord, gamertag and platform come from ' + p.n + '\'s UHL account.' : ea ? 'Platform and EA ID come from the league bot game logs. Discord and Twitch show once ' + p.n + ' claims this profile from My account.' : 'Accounts show once ' + p.n + ' claims this profile from My account. Older seasons did not record platforms or EA IDs.',
       loading: false, loaded: true,
@@ -2159,7 +2200,7 @@ class Component extends DCLogic {
       facts: [last ? last[1] + ' · ' + lgOf(last[0]) : (st.length ? st.at(-1)[2] + ' · NHL' : ''), p.s.length ? 'UHL since ' + longL(p.s[0][0]) : '', allSeasons.length ? 'Last seen ' + longL(allSeasons.at(-1)) : ''].filter(Boolean),
       hasAka: p.aka.length > 0, aka: p.aka.join(', '),
       hasDraftLine: !!firstDraft, draftLine: firstDraft ? 'Drafted ' + longL(firstDraft[0]) + ' · Pick ' + firstDraft[1] + ' by the ' + firstDraft[2] + (p.d.length > 1 ? ' · drafted ' + p.d.length + ' times' : '') : '',
-      hasLinked, leagueNav, noRecordText: pro?'No Pro League record yet.':'No win-loss record on file. Earlier seasons did not track every skater record.', career, records, noRecord: records.length === 0, recordNote: pro?'Pro League record in games played · W-L-OTL':'Combined career record · W-L-OTL',
+      hasLinked, leagueNav, nhlTab: !pro, noRecordText: pro?'No Pro League record yet.':'No win-loss record on file. Earlier seasons did not track every skater record.', career, records, noRecord: records.length === 0, recordNote: pro?'Pro League record in games played · W-L-OTL':'Combined career record · W-L-OTL',
       showKindTabs: skR.length > 0 && glR.length > 0,
       kindTabs: [tab(kind, 'S', 'Skater', 'kind'), tab(kind, 'G', 'Goalie', 'kind')],
       typeTabs: [tab(type, 'R', 'Regular season', 'type'), tab(type, 'P', 'Playoffs', 'type')],
@@ -2196,6 +2237,7 @@ class Component extends DCLogic {
 <script src="matchups.js"></script>
 <script src="home.js"></script>
 <script src="staff-discord.js"></script>
+<script src="demo-seasons.js"></script>
 <script src="staff-panel.js"></script>
 </body>
 </html>
