@@ -118,7 +118,7 @@ async function refresh(){
  V=selected?await rpc('plg_view',{p_event:Number(selected)}):null;
  O=V?await rpc('plg_operations',{p_event:V.event.id}):{players:[],transactions:[]};
  R=V?await rpc('plg_competition_view',{p_event:V.event.id}):{ranks:[],byes:[]};
- S=V&&['stats','team'].includes(view)?await rpc('plg_event_stats',{p_event:V.event.id}):[];
+ S=V&&['stats','team','overview'].includes(view)?await rpc('plg_event_stats',{p_event:V.event.id}):[];
  if(V&&!staffPage)V.games=V.games.filter(function(g){return g.visible&&['published','complete'].includes(V.event.status);});
  }
  C=await rpc('plg_content_list')||[];
@@ -188,7 +188,7 @@ function pageTitle(t,sub){return '<div class="sp-title"><div><span class="plg-la
 function empty(t,msg){return card(t,'<p class="ua-sub">'+esc(msg)+'</p>');}
 function gridTable(headers,rows,teamLinks){return '<div class="plg-table-wrap"><table class="plg-table"><thead><tr>'+headers.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(x,i){var t=teamLinks&&i===0&&V&&V.teams.find(function(t){return t.name===x;});return '<td>'+(t&&power&&power.rule?rankTeamLink(t):esc(x==null?'—':String(x)))+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
 function teamName(id){var t=V&&V.teams.find(function(t){return String(t.id)===String(id);});return t?(t.name||'Unnamed team'):'—';}
-function rosterCards(manage){if(!V)return empty('Teams','No Pro League event has been announced.');var mine=V.teams.find(function(t){return String(t.id)===String(V.my_team);});var teams=V.teams.filter(function(t){return t.status!=='draft'&&(!mine||String(t.id)!==String(mine.id));});return (manage?offers():'')+(mine?teamCard(mine,manage):'')+(teams.length?'<div class="plg-grid">'+teams.map(function(t){return teamCard(t,false);}).join('')+'</div>':(!mine?empty('Teams','No teams have been announced.'):''));}
+function rosterCards(manage,mineOnly){if(!V)return empty('Teams','No Pro League event has been announced.');var mine=V.teams.find(function(t){return String(t.id)===String(V.my_team);});var teams=V.teams.filter(function(t){return t.status!=='draft'&&(!mine||String(t.id)!==String(mine.id));});if(mineOnly)return (manage?offers():'')+(mine?teamCard(mine,manage):'');return (manage?offers():'')+(mine?teamCard(mine,manage):'')+(teams.length?'<div class="plg-grid">'+teams.map(function(t){return teamCard(t,false);}).join('')+'</div>':(!mine?empty('Teams','No teams have been announced.'):''));}
 function playerList(free){var p=(O.players||[]).filter(function(p){return !free||!p.team_id;});return p.length?card(free?'Free agents':'Registered players',gridTable(['Player','Position','Team','Role'],p.map(function(p){return [p.name,p.pos,teamName(p.team_id),p.role];}))):empty(free?'Free agents':'Players','No registered players to display.');}
 function txList(){var rows=O.transactions||[];return rows.length?card('Transactions',gridTable(['Date','Transaction','Player','Team'],rows.map(function(t){return [date(t.at),t.kind,t.player,t.team];}))):empty('Transactions','No transactions have been recorded.');}
 function standings(){if(!V)return empty('Standings','Standings will appear when the first event begins.');var c=cfg(V.event),rows=(R.ranks||[]).map(function(r){var t=V.teams.find(function(t){return String(t.id)===String(r.team_id);})||{};return Object.assign({},r,{name:t.name||'Team',group:t.group_no||0});}).sort(function(a,b){return a.group-b.group||b.pts-a.pts||(c.tiebreak==='opponent_strength'?b.strength-a.strength:c.tiebreak==='wins'?b.gw-a.gw:(b.gf-b.ga)-(a.gf-a.ga))||b.gw-a.gw||String(a.name).localeCompare(String(b.name));});if(!rows.length)return empty('Standings','No confirmed teams yet.');
@@ -206,7 +206,8 @@ function scheduleControls(){
 function publishedContent(kind){var rows=C.filter(function(c){return c.kind===kind&&c.published;});return rows.length?rows.map(function(c){return card(c.title,'<div class="plg-copy">'+esc(c.body)+'</div>');}).join(''):empty(titles[kind]||'Rulebook','No Pro League '+(kind==='rules'?'rules':kind)+' have been published yet.');}
 function publicView(){
  if(view==='rankings')return powerPublic();
- if(view==='overview')return headline()+eventSelect()+(demoMode?rosterCards(false)+matchups():overview()+(V?rosterCards(true)+matchups():''));
+ if(view==='overview'&&V&&window.UHLProViews&&(demoMode||['published','complete'].includes(V.event.status)))return window.UHLProViews.render('home',{demo:demoMode,V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,accent:window.UHLTeamAccent,hero:headline()});
+ if(view==='overview')return headline()+eventSelect()+(demoMode?rosterCards(false)+matchups():overview()+(V?rosterCards(true,true)+matchups():''));
  if(['news','media','rules'].includes(view))return pageTitle(titles[view])+publishedContent(view);
  if(view==='history')return pageTitle('Season archive')+card('Completed seasons',E.filter(function(e){return e.status==='complete';}).map(function(e){return '<div class="plg-row"><strong>'+esc(e.name)+'</strong>'+badge(e.status)+'</div>';}).join('')||'<p class="ua-sub">No completed seasons yet.</p>');
  var PV=window.UHLProViews;if(PV&&PV.handles(view))return PV.render(view,{demo:demoMode,V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,formatName:V?formatNames[cfg(V.event).format]:'',accent:window.UHLTeamAccent});

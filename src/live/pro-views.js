@@ -115,6 +115,19 @@
   }
 
   // ---------- schedule ----------
+  var Zt = function () { return window.UHLTime; };
+  function dayKey(d) { var Z = Zt(); return new Date(d).toLocaleDateString('en-US', { timeZone: Z ? Z.zone() : undefined, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase(); }
+  function clock(d) { var Z = Zt(); return Z ? Z.time(d) : new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+  function byDay(list) { var by = []; list.forEach(function (g) { var k = dayKey(g.starts_at), last = by[by.length - 1]; if (!last || last.k !== k) by.push(last = { k: k, g: [] }); last.g.push(g); }); return by; }
+  function side(t, cls) { var home = cls.indexOf('h') === 0; return '<span class="gm-side ' + cls + '">' + (home ? '' : logo(t, 30)) + '<span class="gm-nm"><span class="full">' + esc(t ? t.name : 'TBD') + '</span><span class="ab">' + esc(t ? (t.abbr || t.name) : 'TBD') + '</span></span>' + (home ? logo(t, 30) : '') + '</span>'; }
+  function gameRow(g) {
+    var a = teamById(g.away_id), h = teamById(g.home_id), done = g.finalized_at && g.home_score != null, aw = done && g.away_score > g.home_score, hw = done && g.home_score > g.away_score;
+    return '<a class="gm-row" href="' + gameHref(g) + '"><span class="gm-time">' + esc(clock(g.starts_at)) + '</span>' + side(a, 'a' + (aw ? ' win' : '')) + '<span class="gm-mid">' + (done ? '<b class="gm-score">' + g.away_score + '<i>–</i>' + g.home_score + '</b><small>FINAL' + (g.overtime ? ' / OT' : '') + '</small>' : '<b class="gm-vs">at</b><small>' + (g.visible === false ? 'DRAFT' : 'UPCOMING') + '</small>') + '</span>' + side(h, 'h' + (hw ? ' win' : '')) + '<span class="gm-go">' + (done ? 'Box score' : 'Preview') + '</span></a>';
+  }
+  function dayBlock(d, label) {
+    var fin = d.g.every(function (g) { return g.finalized_at; });
+    return '<section class="gm-day"><div class="gm-dh"><span>' + esc(label ? label + ' · ' + d.k : d.k) + '</span><span>' + d.g.length + ' game' + (d.g.length === 1 ? '' : 's') + (fin ? ' · final' : '') + '</span></div>' + d.g.map(gameRow).join('') + '</section>';
+  }
   function schedule(title) {
     if (!X.V) return nothing(title, 'The schedule shows up once the first event is set.');
     var list = games();
@@ -122,20 +135,46 @@
     var T = teams(), f = X.pvTeam || '';
     var tools = '<label class="gm-pick"><span>Team</span><select id="pv-team" aria-label="Team"><option value="">All teams</option>' + T.map(function (t) { return '<option value="' + esc(t.id) + '"' + (String(f) === String(t.id) ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></label>';
     if (f) list = list.filter(function (g) { return String(g.home_id) === String(f) || String(g.away_id) === String(f); });
-    var Z = window.UHLTime, day = function (d) { return new Date(d).toLocaleDateString('en-US', { timeZone: Z ? Z.zone() : undefined, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase(); };
-    var time = function (d) { return Z ? Z.time(d) : new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
-    var by = []; list.forEach(function (g) { var k = day(g.starts_at), last = by[by.length - 1]; if (!last || last.k !== k) by.push(last = { k: k, g: [] }); last.g.push(g); });
-    var side = function (t, cls) { return '<span class="gm-side ' + cls + '">' + (cls.indexOf('h') === 0 ? '' : logo(t, 30)) + '<span class="gm-nm"><span class="full">' + esc(t ? t.name : 'TBD') + '</span><span class="ab">' + esc(t ? (t.abbr || t.name) : 'TBD') + '</span></span>' + (cls.indexOf('h') === 0 ? logo(t, 30) : '') + '</span>'; };
-    var played = finals().length;
-    return top(title, 'Every game by night, in your time zone. Finals link to the box score.', tools) + '<p class="gm-count">' + list.length + ' games shown · ' + played + ' of ' + games().length + ' played</p>' +
-      by.map(function (d) {
-        var fin = d.g.every(function (g) { return g.finalized_at; });
-        return '<section class="gm-day"><div class="gm-dh"><span>' + esc(d.k) + '</span><span>' + d.g.length + ' game' + (d.g.length === 1 ? '' : 's') + (fin ? ' · final' : '') + '</span></div>' + d.g.map(function (g) {
-          var a = teamById(g.away_id), h = teamById(g.home_id), done = g.finalized_at && g.home_score != null, aw = done && g.away_score > g.home_score, hw = done && g.home_score > g.away_score;
-          return '<a class="gm-row" href="' + gameHref(g) + '"><span class="gm-time">' + esc(time(g.starts_at)) + '</span>' + side(a, 'a' + (aw ? ' win' : '')) + '<span class="gm-mid">' + (done ? '<b class="gm-score">' + g.away_score + '<i>–</i>' + g.home_score + '</b><small>FINAL' + (g.overtime ? ' / OT' : '') + '</small>' : '<b class="gm-vs">at</b><small>' + (g.visible === false ? 'DRAFT' : 'UPCOMING') + '</small>') + '</span>' + side(h, 'h' + (hw ? ' win' : '')) + '<span class="gm-go">' + (done ? 'Box score' : 'Preview') + '</span></a>';
-        }).join('') + '</section>';
-      }).join('');
+    return top(title, 'Every game by night, in your time zone. Finals link to the box score.', tools) + '<p class="gm-count">' + list.length + ' games shown · ' + finals().length + ' of ' + games().length + ' played</p>' +
+      byDay(list).map(function (d) { return dayBlock(d); }).join('');
   }
+
+  // ---------- event home: where things stand, no rosters ----------
+  function home(hero) {
+    if (!X.V) return '';
+    var e = ev(), T = teams(), R = records(), all = games(), done = finals();
+    var order = T.slice().sort(function (a, b) { var x = R[a.id] || {}, y = R[b.id] || {}; return (y.pts || 0) - (x.pts || 0) || ((y.gf || 0) - (y.ga || 0)) - ((x.gf || 0) - (x.ga || 0)) || (y.w || 0) - (x.w || 0) || String(a.name).localeCompare(String(b.name)); });
+    var base = 'proleague.html?event=' + encodeURIComponent(e.id) + '&view=';
+    var more = function (v, txt) { return '<a class="ua-link pv-more" href="' + base + v + '">' + txt + ' →</a>'; };
+    // my team strip
+    var mine = X.V.my_team && teamById(X.V.my_team), strip = '';
+    if (mine) {
+      var r = R[mine.id] || {}, place = order.indexOf(mine) + 1, nx = all.filter(function (g) { return !g.finalized_at && (String(g.home_id) === String(mine.id) || String(g.away_id) === String(mine.id)); })[0];
+      var opp = nx && teamById(String(nx.home_id) === String(mine.id) ? nx.away_id : nx.home_id);
+      strip = '<a class="pv-mine" href="' + teamHref(mine) + '" style="border-left-color:' + accent(mine) + '">' + logo(mine, 40) + '<span><small>YOUR TEAM</small><strong>' + esc(mine.name) + '</strong></span><span><small>RECORD</small><b>' + (r.w || 0) + '-' + (r.l || 0) + '-' + (r.otl || 0) + '</b></span><span><small>PLACE</small><b>' + (r.gp ? ordinal(place) : '–') + '</b></span><span class="pv-next"><small>NEXT GAME</small><b>' + (nx ? (String(nx.home_id) === String(mine.id) ? 'vs ' : 'at ') + esc(opp ? opp.name : 'TBD') + '</b><em>' + esc(dayKey(nx.starts_at).replace(/, \d{4}$/, '') + ' · ' + clock(nx.starts_at)) + '</em>' : '<b>None scheduled</b>') + '</span></a>';
+    }
+    // schedule: next game night and the most recent results
+    var days = byDay(all), nextDay = days.filter(function (d) { return d.g.some(function (g) { return !g.finalized_at; }); })[0], lastDay = days.filter(function (d) { return d.g.every(function (g) { return g.finalized_at; }); }).pop();
+    var sched = (nextDay ? dayBlock(nextDay, 'UP NEXT') : '') + (lastDay ? dayBlock(lastDay, 'LATEST RESULTS') : '');
+    if (!sched) sched = '<section class="ua-card"><p class="ua-sub" style="margin:0">The schedule shows here once it is published.</p></section>';
+    // standings snapshot
+    var stand = '<section class="ua-card gm-st pv-mini"><div class="pv-ch"><h2>Standings</h2>' + more('standings', 'Full standings') + '</div><div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>#</th><th class="l">Team</th><th>GP</th><th>W</th><th>L</th><th>OTL</th><th class="hi">PTS</th><th>DIFF</th><th>STRK</th></tr></thead><tbody>' +
+      order.map(function (t, i) { var x = R[t.id] || {}, d = (x.gf || 0) - (x.ga || 0); return '<tr><td>' + (i + 1) + '</td><td class="l">' + teamLink(t, 24) + '</td><td>' + (x.gp || 0) + '</td><td>' + (x.w || 0) + '</td><td>' + (x.l || 0) + '</td><td>' + (x.otl || 0) + '</td><td class="hi">' + (x.pts || 0) + '</td><td class="' + (d > 0 ? 'up' : d < 0 ? 'dn' : '') + '">' + (d > 0 ? '+' : '') + d + '</td><td class="' + (/^W/.test(x.streak) ? 'up' : /^L/.test(x.streak) ? 'dn' : '') + '">' + esc(x.streak || '–') + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
+    // leaders
+    var rows = (X.S || []).filter(function (r) { return r.kind === 'regular'; }), sk = rows.filter(function (r) { return r.role === 'S'; }), gl = rows.filter(function (r) { return r.role === 'G'; });
+    var lead = function (list, f, label, fmt) {
+      var x = list.slice().sort(function (a, b) { return f(b) - f(a); })[0]; if (!x) return '';
+      var t = teamByName(x.team); return '<div class="gm-lead"><span class="gm-bar" style="background:' + (t ? accent(t) : 'var(--plg-accent)') + '"></span><span class="gm-lk"><small>' + label + '</small><b>' + esc(x.name) + '</b><em>' + esc(t ? (t.abbr || t.name) : x.team || '') + '</em></span><strong>' + fmt(x) + '</strong></div>';
+    };
+    var svp = function (r) { return r.sa ? 1 - r.ga / r.sa : 0; };
+    var leaders = lead(sk, function (r) { return r.points; }, 'POINTS', function (r) { return r.points; }) + lead(sk, function (r) { return r.goals; }, 'GOALS', function (r) { return r.goals; }) + lead(sk, function (r) { return r.assists; }, 'ASSISTS', function (r) { return r.assists; }) +
+      lead(gl, function (r) { return r.wins; }, 'GOALIE WINS', function (r) { return r.wins; }) + lead(gl.filter(function (r) { return r.sa >= 20; }), svp, 'SAVE %', function (r) { return '.' + String(Math.round(svp(r) * 1000)).padStart(3, '0'); });
+    var leadCard = '<section class="ua-card pv-mini"><div class="pv-ch"><h2>Leaders</h2>' + more('stats', 'All stats') + '</div>' + (leaders ? '<div class="pv-leads">' + leaders + '</div>' : '<p class="ua-sub" style="margin:0">Leaders show up after the first finalized box score.</p>') + '</section>';
+    var sub = T.length + ' teams · ' + done.length + ' of ' + all.length + ' games played';
+    return top(e.name || 'Pro League', sub, '<a class="ua-btn ghost" href="' + base + 'schedule">Schedule</a><a class="ua-btn ghost" href="' + base + 'teams">Teams</a>') + strip +
+      '<div class="pv-home"><div class="pv-col">' + '<div class="pv-ch"><h2>Schedule</h2>' + more('schedule', 'Full schedule') + '</div>' + sched + leadCard + '</div><div class="pv-col">' + stand + '</div></div>';
+  }
+  function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function wireSchedule(host, rerender) {
     var s = host.querySelector('#pv-team'); if (s) s.onchange = function () { X.pvTeam = s.value; rerender(); };
   }
@@ -206,7 +245,7 @@
   }
 
   // ---------- entry point ----------
-  var VIEWS = { rosters: 1, teams: 1, standings: 1, schedule: 1, matchups: 1, stats: 1, team: 1 };
+  var VIEWS = { rosters: 1, teams: 1, standings: 1, schedule: 1, matchups: 1, stats: 1, team: 1, home: 1 };
   window.UHLProViews = {
     handles: function (view) { return !!VIEWS[view]; },
     render: function (view, ctx) {
@@ -220,6 +259,7 @@
       if (view === 'matchups') return schedule('Matchups');
       if (view === 'stats') return stats();
       if (view === 'team') return teamPage(q.get('team'));
+      if (view === 'home') return home(X.hero);
       return '';
     },
     wire: function (view, host, rerender) {

@@ -62,10 +62,16 @@
     function L(c){var v=c.map(function(x){x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);});return .2126*v[0]+.7152*v[1]+.0722*v[2];}
     function ratio(a,b){a=L(a);b=L(b);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);}
     function hex(c){return '#'+c.map(function(x){return Math.round(x).toString(16).padStart(2,'0');}).join('');}
-    var base=rgb(primary),sec=secondary?rgb(secondary):null;
-    if(sec&&Math.max.apply(null,base)-Math.min.apply(null,base)<30&&Math.max.apply(null,sec)-Math.min.apply(null,sec)>30)base=sec;
-    function adjust(bg,to){for(var i=0;i<=100;i+=2){var c=base.map(function(x){return Math.round(x+(to-x)*i/100);});if(ratio(c,bg)>=4.5)return hex(c);}return hex([to,to,to]);}
-    return 'light-dark('+adjust([255,255,255],0)+','+adjust([14,24,40],255)+')';
+    // Bars and borders: keep the club's own hue. Lighten or darken in HSL so navy stays blue, not grey;
+    // a black or grey primary hands over to a colourful secondary when the club has one, otherwise it goes silver.
+    function sat(c){var mx=Math.max.apply(null,c),mn=Math.min.apply(null,c);return mx-mn;}
+    function toHsl(c){var r=c[0]/255,g=c[1]/255,b=c[2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s2=0,d=mx-mn;if(d){s2=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;}return [h,s2,l];}
+    function fromHsl(h,s2,l){function f(n){var k=(n+h*12)%12,a=s2*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));}return [f(0),f(8),f(4)];}
+    function fit(c,bg,up,need){var hsl=toHsl(c);for(var i=0;i<=60;i++){var l=up?hsl[2]+(1-hsl[2])*i/60:hsl[2]*(1-i/60),x=fromHsl(hsl[0],hsl[1],l);if(ratio(x,bg)>=need)return x;}return up?[200,200,200]:[60,60,60];}
+    var base=rgb(primary),sec=secondary?rgb(secondary):null,W=[255,255,255],D=[14,24,40];
+    if(sec&&sat(base)<30&&sat(sec)>30)base=sec;
+    var gray=sat(base)<30,light=fit(base,W,false,3),dark=ratio(base,D)>=3?base:known==='Edmonton Oilers'&&sec?sec:fit(base,D,true,gray?7:3.6);
+    return 'light-dark('+hex(light)+','+hex(dark)+')';
   }
 
   function logoSvg(key, px) {
