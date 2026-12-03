@@ -124,7 +124,7 @@
     var tools = s ? pick('gm-team', 'Team', [['', 'All teams']].concat(G.tlist.map(function (t) { return [t.id, t.name]; })), S.team) +
       pick('gm-view', 'Games', [['all', 'All games'], ['up', 'Upcoming'], ['res', 'Results']], S.view) +
       pick('gm-week', 'Week', [['', 'All weeks']].concat(Array.from(new Set(G.games.map(function (g) { return g.week; }).filter(Boolean))).sort(function (a, b) { return a - b; }).map(function (w) { return [w, 'Week ' + w]; })), S.week) + zonePick() : '';
-    var top = (s ? lg.seasonBar(function () { G.sid = null; schedulePage(); }) : '') + header('UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : ''), 'Schedule and scores', 'Every game, by night, in your time zone. Finals link to the box score.', tools);
+    var top = (lg.L.seasons.length ? lg.seasonBar(function () { G.sid = null; schedulePage(); }) : '') + header('UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : ''), 'Schedule and scores', 'Every game, by night, in your time zone. Finals link to the box score.', tools);
     if (!s) { host.innerHTML = top; var box = document.createElement('div'); host.appendChild(box); return lg.noSeason(box, 'Schedules'); }
     if (!G.games.length) { host.innerHTML = top + comingCard(s, 'Games and scores'); wireSched(); return; }
     var list = G.games.filter(function (g) {
@@ -180,7 +180,7 @@
   async function standingsPage() {
     var c = await begin(); if (!c) return;
     var host = c.host, s = c.s, lg = c.lg;
-    var top = (s ? lg.seasonBar(function () { G.sid = null; standingsPage(); }) : '') + header('UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : ''), 'Standings', 'Two points for a win, one for an overtime or shootout loss.');
+    var top = (lg.L.seasons.length ? lg.seasonBar(function () { G.sid = null; standingsPage(); }) : '') + header('UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : ''), 'Standings', 'Two points for a win, one for an overtime or shootout loss.');
     if (!s) { host.innerHTML = top; var box = document.createElement('div'); host.appendChild(box); return lg.noSeason(box, 'Standings'); }
     if (!G.games.length) { host.innerHTML = top + comingCard(s, 'Standings'); return; }
     var rows = table(G.games, G.tlist), played = G.games.filter(function (g) { return g.kind === 'regular' && g.status === 'final'; }).length, total = G.games.filter(function (g) { return g.kind === 'regular' && g.status !== 'cancelled'; }).length;
@@ -231,7 +231,7 @@
   async function statsPage() {
     var c = await begin(); if (!c) return;
     var host = c.host, s = c.s, lg = c.lg;
-    var top = (s ? lg.seasonBar(function () { G.sid = null; SX.key = ''; statsPage(); }) : '') + header('UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : '') + ' · ' + (SX.kind === 'playoff' ? 'PLAYOFFS' : 'REGULAR SEASON'), 'League stats', 'Skater and goalie leaders from every reported box score.',
+    var top = (lg.L.seasons.length ? lg.seasonBar(function () { G.sid = null; SX.key = ''; statsPage(); }) : '') + header('UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : '') + ' · ' + (SX.kind === 'playoff' ? 'PLAYOFFS' : 'REGULAR SEASON'), 'League stats', 'Skater and goalie leaders from every reported box score.',
       '<span class="rc-seg wide" role="group" aria-label="Season part">' + [['regular', 'Regular season'], ['playoff', 'Playoffs']].map(function (x) { return '<button type="button" data-sk="' + x[0] + '" aria-pressed="' + (SX.kind === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>');
     if (!s) { host.innerHTML = top; var box = document.createElement('div'); host.appendChild(box); return lg.noSeason(box, 'Stats'); }
     if (!G.games.length) { host.innerHTML = top + comingCard(s, 'Stats'); wireStats(host); return; }
