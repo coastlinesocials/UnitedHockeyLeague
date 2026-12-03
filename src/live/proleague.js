@@ -86,6 +86,7 @@ function date(x){var T=window.UHLTime;if(!T)return new Date(x).toLocaleString(un
 function tz(z){return {'America/Toronto':'ET','America/Vancouver':'PT','America/Chicago':'CT'}[z]||z;}
 function time(t){var a=t.split(':'),h=Number(a[0]);return (h%12||12)+':'+a[1]+(h>=12?' PM':' AM');}
 function field(n,html){return '<label class="ua-field"><span class="plg-label">'+esc(n)+'</span>'+html+'</label>';}
+function proTeamHref(t){return 'proleague.html?view=team&event='+encodeURIComponent(V?V.event.id:selected)+'&team='+encodeURIComponent(t.id);}
 function card(title,html){return '<section class="ua-card"><h2>'+esc(title)+'</h2>'+html+'</section>';}
 function badge(s){return '<span class="plg-status">'+esc(s.replace(/_/g,' '))+'</span>';}
 function button(label,action,value,ghost){return '<button class="ua-btn'+(ghost?' ghost':'')+'" type="button" data-plg="'+action+'" data-value="'+esc(value==null?'':value)+'">'+esc(label)+'</button>';}
@@ -117,7 +118,7 @@ async function refresh(){
  V=selected?await rpc('plg_view',{p_event:Number(selected)}):null;
  O=V?await rpc('plg_operations',{p_event:V.event.id}):{players:[],transactions:[]};
  R=V?await rpc('plg_competition_view',{p_event:V.event.id}):{ranks:[],byes:[]};
- S=V&&view==='stats'?await rpc('plg_event_stats',{p_event:V.event.id}):[];
+ S=V&&['stats','team'].includes(view)?await rpc('plg_event_stats',{p_event:V.event.id}):[];
  if(V&&!staffPage)V.games=V.games.filter(function(g){return g.visible&&['published','complete'].includes(V.event.status);});
  }
  C=await rpc('plg_content_list')||[];
@@ -139,11 +140,11 @@ function overview(){
  (open&&V.registered&&!V.my_team?button('Create my team','create',''):''));
 }
 function teamCard(t,manage){var e=V.event,open=available(e),mine=String(t.id)===String(V.my_team),owner=mine&&V.my_role==='owner',mg=mine&&['owner','gm','agm'].includes(V.my_role);var ready=t.status!=='draft'&&t.roster.length>=e.roster_min;
- var html='<div class="plg-teamhead">'+crest(t)+'<div><h3>'+esc(t.name||'Your new team')+rankMark(t)+'</h3><p class="ua-sub">'+esc(t.club_name||'EA club name required')+'</p></div>'+badge(t.status)+'</div><div class="plg-progress"><i style="width:'+Math.min(100,t.roster.length/e.roster_min*100)+'%;background:'+(window.UHLTeamAccent?window.UHLTeamAccent(t):'var(--plg-accent)')+'"></i></div><p class="ua-fine">'+t.roster.length+' / '+e.roster_min+' required · '+(ready?'Minimum reached':'Not yet ready')+'</p>'+
+ var html='<div class="plg-teamhead">'+crest(t)+'<div><h3>'+(t.id&&t.status!=='draft'?'<a class="ua-link" href="'+esc(proTeamHref(t))+'">'+esc(t.name||'Your new team')+'</a>':esc(t.name||'Your new team'))+rankMark(t)+'</h3><p class="ua-sub">'+esc(t.club_name||'EA club name required')+'</p></div>'+badge(t.status)+'</div><div class="plg-progress"><i style="width:'+Math.min(100,t.roster.length/e.roster_min*100)+'%;background:'+(window.UHLTeamAccent?window.UHLTeamAccent(t):'var(--plg-accent)')+'"></i></div><p class="ua-fine">'+t.roster.length+' / '+e.roster_min+' required · '+(ready?'Minimum reached':'Not yet ready')+'</p>'+
  t.roster.map(function(p){return '<div class="plg-row plg-person"><span>'+profile(p)+' <small>'+esc(p.pos||'')+'</small></span><span>'+esc(p.role.toUpperCase())+'</span>'+(manage&&owner&&open&&p.role!=='owner'?button('Release','release',p.id,true):'')+'</div>';}).join('');
  if(manage&&owner&&open)html+='<form id="plg-team-form" class="ua-appform">'+field('Team name','<input type="text" name="name" required maxlength="60" value="'+esc(t.name||'')+'">')+field('Abbreviation','<input type="text" name="abbr" required minlength="2" maxlength="4" value="'+esc(t.abbr||'')+'">')+field('EA club name (required)','<input type="text" name="club" required maxlength="60" value="'+esc(t.club_name||'')+'">')+field('Optional logo (PNG, JPEG or WebP, maximum 2 MB)','<input type="file" name="logo" accept="image/png,image/jpeg,image/webp">')+'<button class="ua-btn" type="submit">Save team details</button></form>';
  if(manage&&mg&&open&&t.status==='ready')html+='<form id="plg-offer" class="ua-appform"><h3>Recruit players</h3>'+field('Find registered free agent','<input type="text" id="plg-filter" placeholder="Search player or position"><select name="player" required><option value="">Select a player</option>'+opt(V.free_agents.map(function(p){return [p.id,p.name+' · '+(p.pos||'')];}))+'</select>')+field('Offer role','<select name="role">'+opt([['player','Player']].concat(owner&&e.allow_management?[['gm','General manager'],['agm','Assistant GM']]:[]))+'</select>')+'<button type="submit" class="ua-btn">Send offer</button></form>';
- return card(manage?'My team':'Team',html);
+ return manage?card('My team',html):'<section class="ua-card">'+html+'</section>';
 }
 function offers(){
  if(!V||!U.user||!V.offers.length)return '';
@@ -208,6 +209,7 @@ function publicView(){
  if(view==='overview')return headline()+eventSelect()+(demoMode?rosterCards(false)+matchups():overview()+(V?rosterCards(true)+matchups():''));
  if(['news','media','rules'].includes(view))return pageTitle(titles[view])+publishedContent(view);
  if(view==='history')return pageTitle('Season archive')+card('Completed seasons',E.filter(function(e){return e.status==='complete';}).map(function(e){return '<div class="plg-row"><strong>'+esc(e.name)+'</strong>'+badge(e.status)+'</div>';}).join('')||'<p class="ua-sub">No completed seasons yet.</p>');
+ var PV=window.UHLProViews;if(PV&&PV.handles(view)&&!demoMode)return PV.render(view,{V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,formatName:V?formatNames[cfg(V.event).format]:'',accent:window.UHLTeamAccent});
  var content=pageTitle(titles[view]||'Pro League')+eventSelect();
  if(['matchups','schedule'].includes(view))return content+matchups();
  if(view==='standings')return content+standings();
@@ -244,6 +246,7 @@ function render(){
  else host.innerHTML='<div class="sp">'+staffSidebar()+'<main class="sp-main">'+n+staffTool()+'</main></div>';
  }else host.innerHTML=n+(demoMode?window.UHLDemoPreview.notice():'')+publicView();
  wire();
+ if(!staffPage&&window.UHLProViews&&window.UHLProViews.handles(view)&&!demoMode)window.UHLProViews.wire(view,host,render);
  if(staffPage&&staffView==='rankings'&&access==='admin')wirePower();
  if(staffPage&&access==='admin'&&staffView==='demo'&&window.UHLDemoOpen)window.UHLDemoOpen(host.querySelector('#plg-demo-host'),'plg');
 }
