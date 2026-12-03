@@ -4,6 +4,7 @@ import { transactionEmbeds, customEmbed, applyAutomationStyle } from './embeds.j
 import { processAdmin } from './admin.js';
 import { provisionManagement } from './management.js';
 import { reconcileTeams } from './teams.js';
+import { reconcileProLeague } from './plg.js';
 import { reconcileRegistration, deliverLeagueEvent } from './automation.js';
 import { config } from './config.js';
 import { deliverCampaign } from './campaign.js';
@@ -33,7 +34,7 @@ export function startControl(guild: Guild, db: SupabaseClient) {
       if(settingsError)throw new Error('Automation settings: '+settingsError.code);
       if(!syncing && Date.now()-lastSync>120000){
         syncing=true;lastSync=Date.now();
-        void reconcileTeams(guild,db,settings.team_sync).catch(e=>console.error('Team reconciliation:',e instanceof Error?e.message:'Error')).then(()=>reconcileRegistration(guild,db,settings.registration_sync)).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).finally(()=>{syncing=false;});
+        void reconcileTeams(guild,db,settings.team_sync).catch(e=>console.error('Team reconciliation:',e instanceof Error?e.message:'Error')).then(()=>reconcileRegistration(guild,db,settings.registration_sync)).catch(e=>console.error('Registration:',e instanceof Error?e.message:'Error')).then(()=>reconcileProLeague(guild,db,settings.plg_sync===true)).catch(e=>console.error('Pro League:',e instanceof Error?e.message:'Error')).finally(()=>{syncing=false;});
       }
       if(!config.dryRun&&Date.now()-lastReminderScan>60000){
         lastReminderScan=Date.now();
