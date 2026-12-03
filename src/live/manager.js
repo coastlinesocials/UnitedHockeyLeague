@@ -36,12 +36,11 @@
       var se = await sb.from('seasons').select('id, name, is_test, published, roster_max, salary_cap').order('created_at', { ascending: false });
       M.seasons = se.data || [];
       var dp=window.UHLDemoPreview;if(dp)M.seasons=M.seasons.concat((await dp.list('sixes')).map(function(d){return {id:'demo-'+d.id,name:d.name,is_test:true,is_demo:true,published:true,roster_max:15};}));
-      var ws = null; try { ws = sessionStorage.getItem('uhl-mgr-season'); } catch (e) {}
-      if (!sid || ws) sid = (M.seasons.filter(function (s) { return s.id === ws; })[0] || M.seasons.filter(function (s) { return s.id === sid; })[0] || M.seasons[0] || {}).id;
-      var requested=new URLSearchParams(location.search).get('season');
-      if(requested&&M.seasons.some(function(s){return s.id===requested;})){
-        sid=requested;try{sessionStorage.setItem('uhl-mgr-season',sid);if(!query.get('game')&&!requestedTeam)history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
-      }
+      var requested=query.get('season'),normal=M.seasons.filter(function(s){return !s.is_test&&!s.is_demo;});
+      var pick=M.seasons.find(function(s){return String(s.id)===requested;})||normal.find(function(s){return s.id===sid;})||normal[0];
+      sid=pick?pick.id:null;
+      try{sessionStorage.removeItem('uhl-mgr-season');}catch(e){}
+
     }
     if (!sid) return;
     var dp=window.UHLDemoPreview;if(isStaff()&&dp&&dp.id(sid)){
@@ -237,14 +236,16 @@
   }
 
   function tutorialHelp(){var topics={roster:['roster-compliance','Roster and cap guide'],bids:['bidding','Bidding guide'],trades:['trades','Trade guide'],waivers:['waivers','Waiver guide'],lineups:['lineup-scheduling','Lineup guide'],games:['game-reporting','Game reporting guide'],draft:['draft-management','Draft guide'],mgmt:['team-management','Management guide']};var t=topics[M.tab];return t?'<div class="ua-actions"><a class="ua-link" href="help.html#'+t[0]+'">'+t[1]+' ↗</a>'+(M.tab==='roster'?'<a class="ua-link" href="help.html#injured-reserve">IR guide ↗</a>':'')+'<a class="ua-link" href="help.html?category=management">All management tutorials</a></div>':'';}
+  function managerSeasonPick(){if(!isStaff()||!M.seasons||!M.seasons.length)return '';var normal=M.seasons.some(function(s){return !s.is_test&&!s.is_demo;});return '<select id="mg-season" aria-label="Season">'+(normal?'':'<option value=""'+(!M.season?' selected':'')+'>Normal view · No live season</option>')+M.seasons.map(function(s){return '<option value="'+esc(s.id)+'"'+(M.season&&String(s.id)===String(M.season.id)?' selected':'')+'>'+(s.is_demo?'DEMO · ':s.is_test?'TEST · ':'')+esc(s.name)+'</option>';}).join('')+'</select>';}
+  function wireManagerSeason(){var sp=$('mg-season');if(sp)sp.onchange=async function(){try{sessionStorage.removeItem('uhl-mgr-season');sessionStorage.removeItem('uhl-mgr-team');var url=new URL(location.href);if(sp.value)url.searchParams.set('season',sp.value);else url.searchParams.delete('season');url.searchParams.delete('team');url.searchParams.delete('game');history.replaceState(null,'',url);}catch(e){}M.team=null;M.tab='roster';await loadBase();await loadTab();render();};}
   function render() {
     var host = U.appHost(); host.classList.add('lg-wide');
     if (!U.user) { host.innerHTML = U.loginCard('Manager hub', 'For owners, GMs and AGMs. Log in with Discord to run your team.'); $('ua-login').onclick = U.login; return; }
     if(M.season&&M.season.is_demo&&!M.team){host.innerHTML=window.UHLDemoPreview.notice()+'<section class="ua-card"><h2>No demo teams</h2><a class="ua-btn" href="admin.html">Create populated demo</a><button class="ua-btn ghost" id="mg-demo-exit">Return to real season</button></section>';host.querySelector('#mg-demo-exit').onclick=async function(){try{sessionStorage.removeItem('uhl-mgr-season');sessionStorage.removeItem('uhl-mgr-team');history.replaceState(null,'',location.pathname);}catch(e){}M.tab='roster';await loadBase();await loadTab();render();};return;}
-    if (!M.team || !M.season) { host.innerHTML = '<div class="rc-top"><span class="rc-tl"><span class="rc-k">MY UHL</span><h1>Manager hub</h1></span></div><section class="ua-card"><h2>For team management</h2><p class="ua-sub">Owners, GMs and AGMs run their team here: roster requests, the draft, bidding and trades. Once you\'re named to a team, it opens up for you.</p><div class="ua-actions"><a class="ua-btn" href="apply.html">Apply to own or GM</a></div></section>'; return; }
+    if (!M.team || !M.season) { host.innerHTML = managerSeasonPick()+'<div class="rc-top"><span class="rc-tl"><span class="rc-k">MY UHL</span><h1>Manager hub</h1></span></div><section class="ua-card"><h2>For team management</h2><p class="ua-sub">Owners, GMs and AGMs run their team here: roster requests, the draft, bidding and trades. Once you\'re named to a team, it opens up for you.</p><div class="ua-actions"><a class="ua-btn" href="apply.html">Apply to own or GM</a></div></section>'; wireManagerSeason();return; }
     var t = M.by[M.team] || {}, role = (M.mine.filter(function (x) { return x.team_id === M.team; })[0] || {}).role;
     var teamPick = (M.mine.length > 1 || isStaff()) ? '<select id="mg-team" aria-label="Team">' + (isStaff() ? M.teams : M.mine.map(function (x) { return { id: x.team_id, name: x.team_name + (x.season_id !== M.season.id ? ' (' + x.season_name + ')' : '') }; })).map(function (x) { return '<option value="' + x.id + '"' + (x.id === M.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' : '';
-    var seasonPick = isStaff() && M.seasons && M.seasons.length ? '<select id="mg-season" aria-label="Season">' + M.seasons.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === M.season.id ? ' selected' : '') + '>' + (s.is_demo?'DEMO · ':s.is_test ? 'TEST · ' : '') + esc(s.name) + '</option>'; }).join('') + '</select>' : '';
+    var seasonPick=managerSeasonPick();
     var tabs = M.season.is_demo?[['lineups','Lineups']]:[['roster', 'Roster']].concat(EXT().map(function (x) { return [x.id, x.label]; }), [['draft', 'Draft'], ['bids', 'Bidding'], ['waivers', 'Waivers'], ['trades', 'Trades'], ['mgmt', 'Management']]);
     var body = ext(M.tab) ? ext(M.tab).view(M, ctx) : M.tab === 'draft' ? draftView() : M.tab === 'bids' ? bidsView() : M.tab === 'waivers' ? waiversView() : M.tab === 'trades' ? tradesView() : M.tab === 'mgmt' ? mgmtView() : rosterView();
     host.innerHTML = (M.season.is_demo?window.UHLDemoPreview.notice():M.season.is_test ? '<div class="lg-test"><b>TEST</b><span>Test season. Only staff and test teams see this.</span></div>' : '') +
@@ -260,7 +261,7 @@
     if (ext(M.tab) && ext(M.tab).wire) ext(M.tab).wire(host, M, ctx);
     host.querySelectorAll('[data-mtab]').forEach(function (b) { b.onclick = async function () { M.tab = b.getAttribute('data-mtab'); M.q = ''; M.pos = ''; try { history.replaceState(null, '', '#' + M.tab); } catch (e) {} await loadTab(); render(); }; });
     var tp = $('mg-team'); if (tp) tp.onchange = async function () { M.team = M.season.is_demo?tp.value:Number(tp.value); M.other = null; M.give = {}; M.get = {}; try { sessionStorage.setItem('uhl-mgr-team', M.team); } catch (e) {} var mt = M.mine.filter(function (x) { return x.team_id === M.team; })[0]; if (mt && mt.season_id !== M.season.id) { try { sessionStorage.setItem('uhl-mgr-season', mt.season_id); } catch (e) {} await loadBase(); } await loadTab(); render(); };
-    var sp = $('mg-season'); if (sp) sp.onchange = async function () { try { sessionStorage.setItem('uhl-mgr-season', sp.value); sessionStorage.removeItem('uhl-mgr-team');var url=new URL(location.href);url.searchParams.delete('season');url.searchParams.delete('team');url.searchParams.delete('game');history.replaceState(null,'',url); } catch (e) {} M.team = null; await loadBase(); await loadTab(); render(); };
+    wireManagerSeason();
     var q = $('mg-q'), tm; if (q) q.oninput = function () { clearTimeout(tm); tm = setTimeout(function () { M.q = q.value; var pos = q.selectionStart; render(); var n = $('mg-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); };
     var ps = $('mg-pos'); if (ps) ps.onchange = function () { M.pos = ps.value; render(); };
     // roster requests
