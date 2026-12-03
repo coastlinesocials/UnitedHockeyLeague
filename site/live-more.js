@@ -7,7 +7,7 @@
   var LEAD = ['lead', 'founder', 'commish'], SUPPORT = ['lead', 'founder', 'commish', 'staff'], POSTERS = ['lead', 'founder', 'commish', 'media'], ALL = ['lead', 'founder', 'commish', 'staff', 'media'];
   var day = function (d) { return new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
   var when = function (d) { return window.UHLTime ? window.UHLTime.when(d) : new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
-  var who = function (p) { p = p || {}; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + esc(U.displayName(p,p.id,!!U.role)) + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
+  var who = function (p, editId) { p = p || {}; var name = esc(U.displayName(p,p.id,!!U.role)); if (editId && SUPPORT.indexOf(U.role) >= 0 && typeof window.UHLOpenPlayer === 'function') name = '<button type="button" class="ua-link" id="ua-ticket-player" style="border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;text-align:left" title="Open editable player profile">' + name + '</button>'; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + name + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
   var paras = function (s) { return esc(s || '').split(/\n{2,}/).map(function (x) { return '<p>' + x.replace(/\n/g, '<br>') + '</p>'; }).join(''); };
   var linkify = function (u) { return /^https?:\/\//i.test(u || '') ? u : ''; };
   var host = function () { return U.appHost(); };
@@ -335,8 +335,10 @@
   function renderTickets(el, rerender) {
     if (S.tOpen) {
       var t = S.tickets.filter(function (x) { return x.id === S.tOpen; })[0];
-      el.innerHTML = tabMsg() + '<div><button class="ua-btn ghost small" type="button" id="ua-tback">All tickets</button></div><section class="ua-card"><div>' + who(t.profiles) + '</div>' + thread(t, S.tMsgs, true) +
+      el.innerHTML = tabMsg() + '<div><button class="ua-btn ghost small" type="button" id="ua-tback">All tickets</button></div><section class="ua-card"><div>' + who(t.profiles, t.user_id) + '</div>' + thread(t, S.tMsgs, true) +
         '<div class="ua-field"><label for="ua-tcat2">Category</label><select id="ua-tcat2">' + CATS.map(function (c) { return '<option value="' + c[0] + '"' + (t.category === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div></section>';
+      var playerLink = $('ua-ticket-player');
+      if (playerLink) playerLink.onclick = async function () { playerLink.disabled = true; try { await window.UHLOpenPlayer(t.user_id); } catch (e) { S.err = e.message || String(e); rerender(); } finally { playerLink.disabled = false; } };
       $('ua-tback').onclick = function () { S.tOpen = null; rerender(); };
       var refresh = async function () { await loadTickets(); S.tMsgs = await loadThread(t.id); rerender(); };
       $('ua-send').onclick = function () { sendReply(t, refresh); };
