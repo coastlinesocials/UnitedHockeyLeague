@@ -117,10 +117,10 @@ async function refresh(){
  try{
  access=U.user?await rpc('plg_staff_access'):null;
  E=await rpc('plg_list')||[];
- if(!staffPage){E=E.filter(function(e){return e.status!=='draft';});if(access&&window.UHLDemoPreview)E=E.concat((await window.UHLDemoPreview.list('plg')).map(function(d){return {id:'demo-'+d.id,name:d.name,status:'demo'};}));if(selected===null){try{selected=new URLSearchParams(location.search).get('event')||sessionStorage.getItem('uhl-plg-demo-event');}catch(e){}}}
- if(!E.some(function(e){return String(e.id)===String(selected);}))selected=E.length?E[0].id:null;
+ if(!staffPage){E=E.filter(function(e){return e.status!=='draft';});if(access&&window.UHLDemoPreview)E=E.concat((await window.UHLDemoPreview.list('plg')).map(function(d){return {id:'demo-'+d.id,name:d.name,status:'demo'};}));if(selected===null){try{selected=new URLSearchParams(location.search).get('event');sessionStorage.removeItem('uhl-plg-demo-event');}catch(e){}}}
+ if(!E.some(function(e){return String(e.id)===String(selected);})) {var normal=E.find(function(e){return staffPage||e.status!=='demo';});selected=normal?normal.id:null;}
  demoMode=!staffPage&&!!(window.UHLDemoPreview&&window.UHLDemoPreview.id(selected));
- if(!staffPage){try{if(demoMode)sessionStorage.setItem('uhl-plg-demo-event',selected);else sessionStorage.removeItem('uhl-plg-demo-event');}catch(e){}}
+ if(!staffPage){try{sessionStorage.removeItem('uhl-plg-demo-event');}catch(e){}}
  if(demoMode){
   V=null;O={players:[],transactions:[]};R={ranks:[],byes:[]};S=[];
   var dp=window.UHLDemoPreview,d=await dp.get(dp.id(selected),'plg'),data=d.data,teams=dp.teams(d),key=function(i){return 'demo-'+d.id+'-'+i;};
@@ -147,7 +147,7 @@ async function refresh(){
  }catch(e){notice=e.message;error=true;}
  render();
 }
-function eventSelect(){return E.length?field('Event','<select id="plg-event">'+opt(E.map(function(e){return [e.id,e.name+' · '+e.status];}),selected)+'</select>'):'';}
+function eventSelect(){var rows=E.map(function(e){return [e.id,(e.status==='demo'?'DEMO · ':'')+e.name+' · '+e.status];});if(!staffPage&&!E.some(function(e){return e.status!=='demo';}))rows.unshift(['','Normal view · No live event']);return rows.length?field('Event','<select id="plg-event">'+opt(rows,selected==null?'':selected)+'</select>'):'';}
 function status(e){return e.status==='open'&&Date.now()>=Date.parse(e.registration_deadline)?'deadline reached':e.status;}
 function available(e){return e.status==='open'&&Date.now()<Date.parse(e.registration_deadline);}
 function overview(){
@@ -265,7 +265,7 @@ function historicalCards(){
 function publicView(){
  if(view==='rankings')return powerPublic();
  if(view==='overview'&&V&&window.UHLProViews&&(demoMode||['published','complete'].includes(V.event.status)))return window.UHLProViews.render('home',{demo:demoMode,V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,accent:window.UHLTeamAccent,hero:headline()});
- if(view==='overview')return headline()+eventSelect()+(demoMode?rosterCards(false)+matchups():overview()+(V?rosterCards(true,true)+matchups():''));
+ if(view==='overview')return headline()+eventSelect()+'<div class="ua-actions"><a class="ua-btn ghost" href="proleague.html?view=history">Historical season archive</a></div>'+(demoMode?rosterCards(false)+matchups():overview()+(V?rosterCards(true,true)+matchups():''));
  if(['news','media','rules'].includes(view))return pageTitle(titles[view])+publishedContent(view);
  if(view==='history')return pageTitle('Season archive')+historicalCards()+card('Completed UHL seasons',E.filter(function(e){return e.status==='complete';}).map(function(e){return '<div class="plg-row"><strong>'+esc(e.name)+'</strong>'+badge(e.status)+'</div>';}).join('')||'<p class="ua-sub">No completed seasons yet.</p>');
  var PV=window.UHLProViews;if(PV&&PV.handles(view))return PV.render(view,{demo:demoMode,V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,formatName:V?formatNames[cfg(V.event).format]:'',accent:window.UHLTeamAccent});
@@ -338,7 +338,7 @@ function wire(){
  bind('#plg-custom-match',function(f){var a=f.elements;return rpc('plg_manual_match',{p_event:V.event.id,p_home:Number(a.home.value),p_away:Number(a.away.value),p_date:a.date.value,p_slot:Number(a.slot.value)});},'Matchup added.');
  host.querySelectorAll('[data-boxscore]').forEach(function(b){b.onclick=function(){showBoxscore(b.dataset.boxscore).catch(function(e){notice=e.message;error=true;render();});};});
  var login=$('#ua-login');if(login)login.onclick=U.login;
- var picker=$('#plg-event');if(picker)picker.onchange=function(){selected=String(picker.value).startsWith('demo-')?picker.value:Number(picker.value);try{if(!staffPage){if(String(selected).startsWith('demo-'))sessionStorage.setItem('uhl-plg-demo-event',selected);else sessionStorage.removeItem('uhl-plg-demo-event');var url=new URL(location.href);url.searchParams.delete('event');history.replaceState(null,'',url);}}catch(e){}refresh();};
+ var picker=$('#plg-event');if(picker)picker.onchange=function(){selected=picker.value?(String(picker.value).startsWith('demo-')?picker.value:Number(picker.value)):null;try{if(!staffPage){sessionStorage.removeItem('uhl-plg-demo-event');var url=new URL(location.href);if(selected!=null)url.searchParams.set('event',selected);else url.searchParams.delete('event');history.replaceState(null,'',url);}}catch(e){}refresh();};
  bind('#plg-join',function(f){return rpc('plg_join',Object.assign(base(),{p_position:f.elements.position.value}));},'Registered for event.');
  bind('#plg-team-form',async function(f){var logo=f.elements.logo.files[0],path=null;if(logo){if(logo.size>2097152||!['image/png','image/jpeg','image/webp'].includes(logo.type))throw Error('Choose a PNG, JPEG or WebP up to 2 MB.');var ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[logo.type];path=U.user.id+'/'+V.my_team+'/'+crypto.randomUUID()+'.'+ext;var r=await sb.storage.from('plg-logos').upload(path,logo,{contentType:logo.type});if(r.error)throw Error(r.error.message);}try{await rpc('plg_save_team',Object.assign(base(),{p_team:V.my_team,p_name:f.elements.name.value,p_abbr:f.elements.abbr.value,p_club:f.elements.club.value,p_logo:path}));}catch(err){if(path)await sb.storage.from('plg-logos').remove([path]);throw err;}},'Team details saved.');
  var filter=$('#plg-filter');if(filter)filter.oninput=function(){var q=filter.value.toLowerCase().trim();$('#plg-offer').elements.player.innerHTML='<option value="">Select a player</option>'+opt(V.free_agents.filter(function(p){return (p.name+' '+p.pos).toLowerCase().includes(q);}).map(function(p){return [p.id,p.name+' · '+p.pos];}));};
