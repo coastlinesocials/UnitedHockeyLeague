@@ -161,9 +161,14 @@
     }).join('') + '</section>';
   }
 
-  function leagueSelector(id,legacyId,pro) {
-    var nhl=legacyId?'player.html#'+encodeURIComponent(legacyId):'profile.html#'+encodeURIComponent(id);
-    return '<section class="ua-card pf-leagues" aria-label="Select league"><span class="ua-fine" style="font-weight:800;letter-spacing:.09em">LEAGUE CAREER</span><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="ua-btn '+(pro?'ghost':'')+'" href="'+nhl+'" '+(!pro?'aria-current="page"':'')+'>UHL NHL</a><a class="ua-btn '+(pro?'':'ghost')+'" style="'+(pro?'background:#173c29;color:#f1d187;border-color:#173c29':'border-color:#39764f')+'" href="profile.html?league=pro#'+encodeURIComponent(id)+'" '+(pro?'aria-current="page"':'')+'>UHL Pro League</a></div></section>';
+  function leagueSelector(id,legacyId,pro,demo) {
+    var nhl=legacyId?'player.html#'+encodeURIComponent(legacyId):'profile.html#'+encodeURIComponent(id),pl='profile.html?league=pro#'+encodeURIComponent(id);
+    var item=function(label,href,active,available){
+      var style='display:inline-flex;align-items:center;min-height:34px;padding:5px 14px 6px;box-sizing:border-box;white-space:nowrap;font-size:13px;line-height:1.35;text-decoration:none;border-bottom:2px solid '+(active?(pro?'#40966b':'var(--uhl-accent)'):'transparent')+';color:'+(active?'var(--uhl-ink)':'var(--uhl-muted)')+';font-weight:'+(active?'750':'550')+';'+(available?'':'opacity:.55;cursor:default;');
+      return available?'<a style="'+style+'" href="'+esc(href)+'"'+(active?' aria-current="page"':'')+'>'+label+'</a>':'<span style="'+style+'" aria-disabled="true" title="This fictional player belongs to the other demo league">'+label+'</span>';
+    };
+    var back=demo?'<a class="ua-link" style="font-size:12px;margin-left:auto;padding:6px 0" href="'+(pro?'proleague.html?view=rosters&event=demo-':'rosters.html?season=demo-')+demo.id+'">Demo rosters</a>':'';
+    return '<nav class="pf-league-tabs" aria-label="League career" style="display:flex;align-items:center;flex-wrap:wrap;column-gap:4px;border-bottom:1px solid var(--uhl-line);min-height:34px;margin:0;padding:0">'+item('UHL NHL',nhl,!pro,!demo||!pro)+item('UHL Pro League',pl,pro,!demo||pro)+back+'</nav>';
   }
   async function proCareer(id) {
     var r=await sb.rpc('plg_player_career',{p_user:id});
@@ -266,7 +271,7 @@
       '</aside></div>';
     setTimeout(function () { host.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-copy'), done = function () { b.textContent = 'Copied'; }; try { navigator.clipboard.writeText(v).then(done, done); } catch (e) { done(); } }; }); }, 0);
     if(pro)body=CH.tiles+'<div class="pf-grid"><div class="pf-main lc-main">'+(C?CH.main:'<section class="ua-card"><h2>Pro League statistics</h2><p class="ua-sub">No finalized Pro League player box scores yet.</p></section>')+proHistory(pc.history)+'</div><aside class="pf-side">'+accountsCard(p)+CH.side+'</aside></div>';
-    var select=demo?'<section class="ua-card pf-leagues"><span class="ua-fine" style="font-weight:800;letter-spacing:.09em">LEAGUE CAREER · '+(pro?'UHL PRO LEAGUE':'UHL NHL')+'</span><div class="ua-actions"><a class="ua-btn ghost" href="'+(pro?'proleague.html?view=rosters&event=demo-':'rosters.html?season=demo-')+d.id+'">Back to demo rosters</a></div><p class="ua-fine">Current results come from demo box scores. Earlier seasons are illustrative fictional history.</p></section>':leagueSelector(id,legacyId,pro);
+    var select=leagueSelector(id,legacyId,pro,demo?d:null);
     host.innerHTML=(demo?dp.notice():'')+hero.replace('acc-hero','acc-hero pf-hero')+'<div class="acc-body pf-body">'+select+body+'</div>';
     var redraw = function () { var box = host.querySelector('#lc-stats'), y = window.scrollY; if (!box) return; var t = document.createElement('div'); t.innerHTML = careerHtml(C).main; box.replaceWith(t.querySelector('#lc-stats')); window.scrollTo(0, y); wireCareer(host, redraw); };
     wireCareer(host, redraw);
