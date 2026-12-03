@@ -1440,4 +1440,8 @@ body .ua,body .ua.sp-wide,body .ua.sp-wide.plg-staff{max-width:var(--uhl-max)!im
 .ua-btn.su-pro-btn:hover{background:#18492f}
 /* buttons placed straight in a staff panel column keep their own width */
 .sp-main>.ua-btn,.sp-main>a.ua-btn{align-self:flex-start}
+/* the UHL logo is transparent now: show the whole crest, no circle behind it */
+.uhl-mark{background:transparent!important;border:0!important;border-radius:0!important;overflow:visible!important;width:44px!important;height:44px!important}
+.uhl-mark img{width:44px!important;height:44px!important;object-fit:contain!important}
+.uhl-mark.sm,.uhl-mark.sm img{width:40px!important;height:40px!important}
 </style>

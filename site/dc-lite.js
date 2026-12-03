@@ -232,7 +232,7 @@
       navItems.map(function (n) { return '<div class="uhl-dg"><span>' + n[0] + '</span>' + (n[2] || [[n[0], n[1]]]).map(function (c) { return '<a href="' + c[1] + '"' + (c[1] === here() ? ' aria-current="page"' : '') + '>' + esc(c[0]) + '</a>'; }).join('') + '</div>'; }).join('') +
       '<div class="uhl-dg"><span>My UHL</span>' + MINE.map(function (c) { return '<a href="' + c[1] + '">' + c[0] + '</a>'; }).join('') + '<a href="#" id="uhl-theme2">Switch light or dark mode</a></div>';
     top.innerHTML = '<div class="uhl-top-in">' +
-      (proPage ? '<a class="uhl-brand" href="proleague.html" aria-label="Pro League home"><span class="uhl-mark"><img src="proleague-logo.webp" alt=""></span><span class="uhl-word"><b>PRO LEAGUE</b><small>United Hockey League</small></span></a>' : '<a class="uhl-brand" href="index.html" aria-label="UHL home"><span class="uhl-mark"><img src="logo.jpg" alt=""></span><span class="uhl-word"><b>UHL</b><small>United Hockey League</small></span></a>') +
+      (proPage ? '<a class="uhl-brand" href="proleague.html" aria-label="Pro League home"><span class="uhl-mark"><img src="proleague-logo.webp" alt=""></span><span class="uhl-word"><b>PRO LEAGUE</b><small>United Hockey League</small></span></a>' : '<a class="uhl-brand" href="index.html" aria-label="UHL home"><span class="uhl-mark"><img src="logo.png" alt=""></span><span class="uhl-word"><b>UHL</b><small>United Hockey League</small></span></a>') +
       '<nav class="uhl-nav" aria-label="Main">' + (leagueBtn + nav) + '</nav>' +
       '<div class="uhl-act">' +
         (LIVE ? '' : '<div class="uhl-ni"><button type="button" class="uhl-ib uhl-bell" data-dd="ddbell" aria-expanded="false" aria-label="Notifications">' + ICON.bell + '<i' + (unread() ? '' : ' hidden') + '>' + unread() + '</i></button>' +
@@ -245,7 +245,7 @@
     document.body.insertBefore(top, document.body.firstChild);
     var foot = document.createElement('footer');
     foot.id = 'uhl-foot';
-    foot.innerHTML = '<div class="uhl-foot-in"><div class="uhl-fb"><span class="uhl-mark sm"><img src="logo.jpg" alt=""></span><div><b>United Hockey League</b><small>EA NHL 6v6 esports since Season 1. Xbox and PlayStation.</small></div></div>' +
+    foot.innerHTML = '<div class="uhl-foot-in"><div class="uhl-fb"><span class="uhl-mark sm"><img src="logo.png" alt=""></span><div><b>United Hockey League</b><small>EA NHL 6v6 esports since Season 1. Xbox and PlayStation.</small></div></div>' +
       '<div class="uhl-fc"><span>' + esc(curLeague()[1]) + '</span>' + SECTIONS.map(function (x) { return '<a href="' + x[1] + '">' + x[0] + '</a>'; }).join('') + '</div>' +
       NAV.filter(function (n) { return n[2]; }).map(function (n) { return '<div class="uhl-fc"><span>' + n[0] + '</span>' + n[2].map(function (c) { return '<a href="' + c[1] + '">' + c[0] + '</a>'; }).join('') + '</div>'; }).join('') +
       '<div class="uhl-fc"><span>My UHL</span>' + MINE.map(function (c) { return '<a href="' + c[1] + '">' + c[0] + '</a>'; }).join('') + '</div></div>' +

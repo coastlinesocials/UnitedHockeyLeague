@@ -371,7 +371,7 @@ class Component extends DCLogic {
     const st = (pro?[]:(p.st||[])).concat(current.rows||[]);
     const claim = (window.UHLClaims||{})[key];
     const hasLinked = !!claim;
-    const leagueNav = [{label:'UHL NHL',logo:'logo.jpg',href:'player.html#'+encodeURIComponent(key),active:!pro},{label:'UHL Pro League',logo:'proleague-logo.webp',href:'player.html?league=pro#'+encodeURIComponent(key),active:pro}].map(x=>Object.assign(x,{line:x.active?(pro?'#40966b':'var(--accent)'):'transparent',fg:x.active?'var(--text)':'var(--muted)',weight:x.active?750:550,cls:'pf-lt'+(x.active?' on':'')+(x.label==='UHL Pro League'?' pro':'')}));
+    const leagueNav = [{label:'UHL NHL',logo:'logo.png',href:'player.html#'+encodeURIComponent(key),active:!pro},{label:'UHL Pro League',logo:'proleague-logo.webp',href:'player.html?league=pro#'+encodeURIComponent(key),active:pro}].map(x=>Object.assign(x,{line:x.active?(pro?'#40966b':'var(--accent)'):'transparent',fg:x.active?'var(--text)':'var(--muted)',weight:x.active?750:550,cls:'pf-lt'+(x.active?' on':'')+(x.label==='UHL Pro League'?' pro':'')}));
     const lgOf = (sid) => meta[sid] ? meta[sid].league : sid.endsWith('AHL') ? 'AHL' : 'NHL';
     const short = (sid) => meta[sid] ? meta[sid].name : sid === '8-AHL' ? 'S8' : 'S' + sid;
     const longL = (sid) => meta[sid] ? meta[sid].name : sid === '8-AHL' ? 'Season 8 AHL' : 'Season ' + sid;

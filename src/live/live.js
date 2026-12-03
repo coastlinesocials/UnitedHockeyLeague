@@ -106,7 +106,7 @@
       if (s) {
         var su = await sb.from('signups').select('status').eq('season_id', s.id).eq('user_id', UHL.user.id).maybeSingle();
         var st = su.data && su.data.status !== 'withdrawn' ? su.data.status : null;
-        items.push({ key: 'nhl', league: 'UHL NHL', logo: 'logo.jpg', name: s.name, done: !!st, status: st ? (STATUS[st] || st).toLowerCase().replace(/^\w/, function (c) { return c.toUpperCase(); }) : 'Not signed up yet' });
+        items.push({ key: 'nhl', league: 'UHL NHL', logo: 'logo.png', name: s.name, done: !!st, status: st ? (STATUS[st] || st).toLowerCase().replace(/^\w/, function (c) { return c.toUpperCase(); }) : 'Not signed up yet' });
       }
     } catch (e) {}
     try {
@@ -491,7 +491,7 @@
   function signupList() {
     var s = acct.season, su = acct.signup, active = su && su.status !== 'withdrawn';
     var list = (UHL.signups || []).filter(function (x) { return x.key !== 'nhl'; });
-    if (s) list.unshift({ key: 'nhl', league: 'UHL NHL', logo: 'logo.jpg', name: s.name, done: !!active, status: active ? (STATUS[su.status] || su.status).toLowerCase().replace(/^\w/, function (c) { return c.toUpperCase(); }) : 'Not signed up yet' });
+    if (s) list.unshift({ key: 'nhl', league: 'UHL NHL', logo: 'logo.png', name: s.name, done: !!active, status: active ? (STATUS[su.status] || su.status).toLowerCase().replace(/^\w/, function (c) { return c.toUpperCase(); }) : 'Not signed up yet' });
     return list;
   }
   function signupsArea(p, s, su, active, pick) {

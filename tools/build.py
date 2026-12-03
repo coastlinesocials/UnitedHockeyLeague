@@ -71,7 +71,7 @@ def emit(src_text, out_path, title, live):
     props, code = m.group(1), m.group(2)
     for k, v in PAGES.items():
         xdc = xdc.replace(f'href="{k}.dc.html"', f'href="{v}"')
-    xdc = xdc.replace('href="GameFinal.dc.html"', 'href="game.html"').replace('/_blob/2974fa283730fef68f60e935f6104bff', 'logo.jpg')
+    xdc = xdc.replace('href="GameFinal.dc.html"', 'href="game.html"').replace('/_blob/2974fa283730fef68f60e935f6104bff', 'logo.png')
     hm = re.search(r'\n\s*<header.*?</header>\n', xdc, re.S)
     if hm:
         groups = [g for g in re.findall(r'<div role="group" aria-label="[^"]*".*?</div>', hm.group(0), re.S) if '<button' in g]
@@ -92,7 +92,7 @@ def emit(src_text, out_path, title, live):
         logo = 'proleague-logo.webp' if pro else 'logo.jpg'
         meta = {'og:type': 'website', 'og:site_name': 'United Hockey League', 'og:title': title, 'og:description': summary, 'og:url': origin + ('' if filename == 'index.html' else filename), 'og:image': origin + logo, 'og:image:type': 'image/webp' if pro else 'image/jpeg', 'og:image:alt': 'Green and gold UHL Pro League crest' if pro else 'United Hockey League logo'}
         twitter = {'twitter:card': 'summary', 'twitter:title': title, 'twitter:description': summary, 'twitter:image': origin + logo}
-        desc = f'<meta name="description" content="{e(summary)}">\n<link rel="icon" href="{logo}">\n'
+        desc = f'<meta name="description" content="{e(summary)}">\n<link rel="icon" href="{"proleague-logo.webp" if pro else "logo.png"}">\n'
         desc += ''.join(f'<meta property="{k}" content="{e(v)}">\n' for k,v in meta.items())
         desc += ''.join(f'<meta name="{k}" content="{e(v)}">\n' for k,v in twitter.items())
     doc = f'''<!doctype html>

@@ -176,7 +176,7 @@
     var nhl=legacyId?'player.html#'+encodeURIComponent(legacyId):'profile.html#'+encodeURIComponent(id),pl=legacyId?'player.html?league=pro#'+encodeURIComponent(legacyId):'profile.html?league=pro#'+encodeURIComponent(id);
     var item=function(label,href,active,available){
       var cls='pf-lt'+(active?' on':'')+(label==='UHL Pro League'?' pro':'')+(available?'':' off');
-      var mark='<img src="'+(label==='UHL NHL'?'logo.jpg':'proleague-logo.webp')+'" alt="">';
+      var mark='<img src="'+(label==='UHL NHL'?'logo.png':'proleague-logo.webp')+'" alt="">';
       return available?'<a class="'+cls+'" href="'+esc(href)+'"'+(active?' aria-current="page"':'')+'>'+mark+label+'</a>':'<span class="'+cls+'" aria-disabled="true" title="This fictional player belongs to the other demo league">'+mark+label+'</span>';
     };
     var back=demo?'<a class="ua-link" style="font-size:12px;margin-left:auto;padding:6px 0" href="'+(pro?'proleague.html?view=rosters&event=demo-':'rosters.html?season=demo-')+demo.id+'">Demo rosters</a>':'';
