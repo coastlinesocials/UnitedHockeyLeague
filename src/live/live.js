@@ -95,6 +95,30 @@
   UHL.displayName=displayName;
 
   // ---------- header account menu ----------
+
+  // ---------- signups: everything a player can sign up for, for the menu and My account ----------
+  async function loadSignupMenu() {
+    if (!UHL.user) { UHL.signups = null; return; }
+    var items = [];
+    try {
+      var sr = await sb.from('seasons').select('id, name, league').eq('signups_open', true).order('created_at', { ascending: false }).limit(1);
+      var s = sr.data && sr.data[0];
+      if (s) {
+        var su = await sb.from('signups').select('status').eq('season_id', s.id).eq('user_id', UHL.user.id).maybeSingle();
+        var st = su.data && su.data.status !== 'withdrawn' ? su.data.status : null;
+        items.push({ key: 'nhl', league: 'UHL NHL', logo: 'logo.jpg', name: s.name, done: !!st, status: st ? (STATUS[st] || st).toLowerCase().replace(/^\w/, function (c) { return c.toUpperCase(); }) : 'Not signed up yet' });
+      }
+    } catch (e) {}
+    try {
+      var pl = await sb.rpc('plg_list');
+      var open = (pl.data || []).filter(function (e) { return e.status === 'open'; });
+      for (var i = 0; i < open.length; i++) {
+        var e = open[i], v = await sb.rpc('plg_view', { p_event: e.id }), d = v.data || {};
+        items.push({ key: 'pro-' + e.id, league: 'UHL Pro League', logo: 'proleague-logo.webp', name: e.name, done: !!d.registered, status: d.registered ? (d.my_team ? 'Registered · on a team' : 'Registered') : 'Not registered yet', event: e, view: d });
+      }
+    } catch (e) {}
+    UHL.signups = items;
+  }
   function renderAuth() {
     document.body.classList.toggle('uhl-is-staff', !!UHL.role);
     var host = $('uhl-auth');
@@ -105,13 +129,15 @@
     } else {
       var p = UHL.profile || {};
       var name = displayName(p,UHL.user.id,true);
-      var items = [['My account', 'account.html', 'Your profile and Season 9 signup'], ['Apply', 'apply.html', 'Own, GM or join the staff'], ['Help and tickets', 'support.html', 'Questions, disputes and bug reports']];
+      var SU = UHL.signups || [], todo = SU.filter(function (x) { return !x.done; });
+      var suSub = !UHL.signups ? 'Seasons and events you can join' : todo.length ? (todo.length === 1 ? todo[0].name + ' is open: sign up now' : todo.length + ' signups open: sign up now') : SU.length ? SU.map(function (x) { return x.name + ': ' + x.status.toLowerCase(); }).join(' · ') : 'No signups open right now';
+      var items = [['Signups', 'account.html?tab=signups', suSub, todo.length], ['My account', 'account.html?tab=profile', 'Your profile, links and history'], ['Apply', 'apply.html', 'Own, GM or join the staff'], ['Help and tickets', 'support.html', 'Questions, disputes and bug reports']];
       if (UHL.mgmt) items.splice(1, 0, ['Manager hub', 'manager.html', 'Run your team: roster, draft, bids, trades']);
       if (UHL.role) items.push(['Staff panel', 'admin.html', ROLE_NAME[UHL.role] || 'League staff']);
       host.innerHTML = '<button type="button" class="uhl-me" data-dd="ddme" aria-expanded="false">' +
-        (p.avatar_url ? '<img class="uhl-av" src="' + esc(p.avatar_url) + '" alt="">' : '<b class="uhl-av uhl-av-i" aria-hidden="true">' + esc(name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'ME') + '</b>') + '<span>' + esc(name) + '</span>' +
+        (p.avatar_url ? '<img class="uhl-av" src="' + esc(p.avatar_url) + '" alt="">' : '<b class="uhl-av uhl-av-i" aria-hidden="true">' + esc(name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'ME') + '</b>') + '<span>' + esc(name) + '</span>' + (todo.length ? '<i class="uhl-me-dot" title="Signups are open"></i>' : '') +
         '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' +
-        '<div class="uhl-dd right" id="ddme" hidden>' + items.map(function (c) { return '<a href="' + c[1] + '"><strong>' + esc(c[0]) + '</strong><span>' + esc(c[2]) + '</span></a>'; }).join('') +
+        '<div class="uhl-dd right" id="ddme" hidden>' + items.map(function (c) { return '<a href="' + c[1] + '"' + (c[3] ? ' class="uhl-dd-hot"' : '') + '><strong>' + esc(c[0]) + (c[3] ? ' <i class="uhl-dd-open">OPEN</i>' : '') + '</strong><span>' + esc(c[2]) + '</span></a>'; }).join('') +
         '<a href="#" id="uhl-logout"><strong>Log out</strong><span>' + esc(p.discord_name || '') + '</span></a></div>';
       $('uhl-logout').onclick = async function (e) { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
     }
@@ -121,7 +147,7 @@
       var g = dr.querySelector('.uhl-dg-auth');
       if (!g) { g = document.createElement('div'); g.className = 'uhl-dg uhl-dg-auth'; dr.insertBefore(g, dr.firstChild); }
       g.innerHTML = UHL.user
-        ? '<span>Signed in as ' + esc(displayName(UHL.profile,UHL.user.id,true)) + '</span><a href="account.html">My account</a><a href="apply.html">Apply</a><a href="support.html">Help and tickets</a>' + (UHL.role ? '<a href="admin.html">Staff panel</a>' : '') + '<a href="#" class="uhl-dlo">Log out</a>'
+        ? '<span>Signed in as ' + esc(displayName(UHL.profile,UHL.user.id,true)) + '</span><a href="account.html?tab=signups">Signups' + ((UHL.signups || []).some(function (x) { return !x.done; }) ? ' <i class="uhl-dd-open">OPEN</i>' : '') + '</a><a href="account.html?tab=profile">My account</a><a href="apply.html">Apply</a><a href="support.html">Help and tickets</a>' + (UHL.role ? '<a href="admin.html">Staff panel</a>' : '') + '<a href="#" class="uhl-dlo">Log out</a>'
         : '<span>My UHL</span><a href="#" class="uhl-dli">Log in with Discord</a>';
       var li = g.querySelector('.uhl-dli'); if (li) li.onclick = function (e) { e.preventDefault(); login(); };
       var lo = g.querySelector('.uhl-dlo'); if (lo) lo.onclick = async function (e) { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
@@ -279,6 +305,7 @@
   }
 
   async function loadAccount() {
+    try { await loadSignupMenu(); renderAuth(); } catch (e) {}
     var sres = await sb.from('seasons').select('*').eq('signups_open', true).order('created_at', { ascending: false }).limit(1);
     acct.season = sres.data && sres.data[0] ? sres.data[0] : null;
     acct.signup = null;
@@ -351,6 +378,9 @@
   var COUNTRIES = ['Canada', 'United States', 'United Kingdom', 'Other'];
   function acctTab() {
     if (acct.tab) return acct.tab;
+    var qt = new URLSearchParams(location.search).get('tab');
+    if (qt === 'signups' || qt === 'signup') return (acct.tab = 'signup');
+    if (qt === 'profile' || qt === 'help') return (acct.tab = qt);
     try { var v = sessionStorage.getItem('uhl-acct-tab'); if (v) return v; } catch (e) {}
     if (new URLSearchParams(location.search).get('claim')) return 'profile';
     var su = acct.signup; return (acct.season && (!su || su.status === 'withdrawn')) ? 'signup' : 'profile';
@@ -369,12 +399,14 @@
     var plat = p.platform === 'xbox' ? 'Xbox' : p.platform === 'playstation' ? 'PlayStation' : 'Platform not set';
     var sub = [plat, p.primary_pos ? p.primary_pos + (p.secondary_pos && p.secondary_pos.length ? ' (also ' + p.secondary_pos.join(', ') + ')' : '') : '', active ? s.name + ': ' + (STATUS[su.status] || su.status).toLowerCase() : ''].filter(Boolean).join(' · ');
     var linked = (hist.linked || [])[0];
-    var tabs = [['profile', 'Profile'], ['signup', s ? s.name + ' signup' : 'Season signup'], ['help', 'Applications and tickets']];
+    var SUL = UHL.signups || [], suTodo = SUL.some(function (x) { return !x.done && x.key !== 'nhl'; }) || (s && !active);
+    var tabs = [['profile', 'Profile'], ['signup', 'Signups'], ['help', 'Applications and tickets']];
     var hero = '<section class="acc-hero"><div class="acc-in"><div class="acc-id">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<b>' + esc((p.gamertag || p.discord_name || 'U').slice(0, 2).toUpperCase()) + '</b>') +
       '<span><span class="acc-k">MY ACCOUNT</span><h1>' + esc(displayName(p,UHL.user.id,true)) + '</h1><span class="acc-sub">' + esc(sub) + '</span></span>' +
       (linked ? '<a class="acc-career" href="player.html#' + esc(linked.id) + '">View my UHL career <span aria-hidden="true">→</span></a>' : '<span class="acc-links"><a class="acc-career" href="profile.html#' + esc(UHL.user.id) + '">View my profile <span aria-hidden="true">→</span></a><a class="acc-pub" href="#" data-atab-link="profile">Played before? Link your history</a></span>') + '</div>' +
-      '<nav class="acc-tabs" aria-label="My account">' + tabs.map(function (x) { return '<button type="button" data-atab="' + x[0] + '" aria-current="' + (tab === x[0] ? 'page' : 'false') + '">' + esc(x[1]) + (x[0] === 'signup' && s && !active ? '<i>!</i>' : '') + '</button>'; }).join('') + '</nav></div></section>';
-    var body = tab === 'signup' ? signupTab(p, s, su, active) : tab === 'help' ? '<div id="acc-help"><section class="ua-card"><p class="ua-sub">Loading...</p></section></div>' : profileTab(p);
+      '<nav class="acc-tabs" aria-label="My account">' + tabs.map(function (x) { return '<button type="button" data-atab="' + x[0] + '" aria-current="' + (tab === x[0] ? 'page' : 'false') + '">' + esc(x[1]) + (x[0] === 'signup' && suTodo ? '<i>!</i>' : '') + '</button>'; }).join('') + '</nav></div></section>';
+    var pick = signupPick();
+    var body = tab === 'signup' ? signupsArea(p, s, su, active, pick) : tab === 'help' ? '<div id="acc-help"><section class="ua-card"><p class="ua-sub">Loading...</p></section></div>' : profileTab(p);
     var banNote = UHL.banned ? '<div class="ua-note bad">Your account is suspended from the UHL, so you can\'t sign up or apply right now. If you think this is a mistake, <a href="support.html">open a ticket</a> to appeal.</div>' : '';
     host.innerHTML = hero + '<div class="acc-body">' + banNote + offersCard() + body + (tab==='profile'&&acct.recruitment!==null&&acct.recruitment!==undefined?'<section class="ua-card"><h2>Discord recruitment reminders</h2><label class="ua-check"><input type="checkbox" id="ua-recruitment"'+(acct.recruitment?' checked':'')+'> Receive optional UHL season recruitment DMs</label><p class="ua-sub" id="ua-recruitment-result">You can turn these off at any time. Transaction notifications are separate.</p></section>':'') + '</div>';
     var recruitment=$('ua-recruitment');if(recruitment)recruitment.onchange=async function(){recruitment.disabled=true;var r=await sb.rpc('discord_my_recruitment_preference',{p_allowed:recruitment.checked});if(r.error){recruitment.checked=!!acct.recruitment;$('ua-recruitment-result').textContent=r.error.message;}else{acct.recruitment=r.data;$('ua-recruitment-result').textContent='Preference saved.';}recruitment.disabled=false;};
@@ -382,7 +414,8 @@
     var al = host.querySelector('[data-atab-link]'); if (al) al.onclick = function (e) { e.preventDefault(); acct.tab = 'profile'; renderAccount(); var hh = $('ua-hist'); if (hh) hh.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
     host.querySelectorAll('[data-atab]').forEach(function (b) { b.onclick = function () { acct.tab = b.getAttribute('data-atab'); acct.msg = ''; acct.err = ''; try { sessionStorage.setItem('uhl-acct-tab', acct.tab); } catch (e) {} renderAccount(); }; });
     if (tab === 'profile') { wireHistory(renderAccount); wireDetails(); if (new URLSearchParams(location.search).get('claim') && $('ua-hist') && !acct.scrolled) { acct.scrolled = 1; $('ua-hist').scrollIntoView({ block: 'start' }); } }
-    if (tab === 'signup' && s) {
+    host.querySelectorAll('[data-supick]').forEach(function (b) { b.onclick = function () { acct.pick = b.getAttribute('data-supick'); acct.msg = ''; acct.err = ''; try { history.replaceState(null, '', 'account.html?tab=signups' + (acct.pick === 'nhl' ? '' : '&pick=' + acct.pick)); } catch (e) {} renderAccount(); }; });
+    if (tab === 'signup' && s && pick === 'nhl') {
       var f = $('ua-form');
       wirePickers(f, ''); wirePositions();
       f.addEventListener('submit', function (e) { e.preventDefault(); saveAccount(); });
@@ -440,6 +473,41 @@
       await loadMe(); renderAuth(); renderAccount();
       var m2 = $('ua-dmsg'); if (m2) m2.innerHTML = '<div class="ua-note">Saved.</div>';
     };
+  }
+
+  // which signup is showing: the link's pick, then the last choice, then the first one still to do
+  function signupPick() {
+    var list = signupList();
+    if (!acct.pick) { var q = new URLSearchParams(location.search).get('pick'); if (q) acct.pick = q; }
+    if (acct.pick && list.some(function (x) { return x.key === acct.pick; })) return acct.pick;
+    var first = list.filter(function (x) { return !x.done; })[0] || list[0];
+    return first ? first.key : 'nhl';
+  }
+  // the season loaded on My account is the source of truth for the UHL NHL card
+  function signupList() {
+    var s = acct.season, su = acct.signup, active = su && su.status !== 'withdrawn';
+    var list = (UHL.signups || []).filter(function (x) { return x.key !== 'nhl'; });
+    if (s) list.unshift({ key: 'nhl', league: 'UHL NHL', logo: 'logo.jpg', name: s.name, done: !!active, status: active ? (STATUS[su.status] || su.status).toLowerCase().replace(/^\w/, function (c) { return c.toUpperCase(); }) : 'Not signed up yet' });
+    return list;
+  }
+  function signupsArea(p, s, su, active, pick) {
+    var list = signupList();
+    if (!list.length) return '<section class="ua-card su-none"><h2>No signups are open right now</h2><p class="ua-sub">New seasons and Pro League events show up here as soon as they open. We announce them in the Discord too.</p></section>';
+    var cards = '<div class="su-pick" role="tablist" aria-label="Choose a signup">' + list.map(function (x) {
+      return '<button type="button" role="tab" class="su-card' + (x.key === pick ? ' on' : '') + (x.key.indexOf('pro-') === 0 ? ' pro' : '') + '" data-supick="' + esc(x.key) + '" aria-selected="' + (x.key === pick) + '"><img src="' + x.logo + '" alt=""><span><small>' + esc(x.league.toUpperCase()) + '</small><strong>' + esc(x.name) + '</strong><em class="' + (x.done ? 'ok' : 'todo') + '">' + esc(x.done ? x.status : 'Open · ' + x.status.toLowerCase()) + '</em></span></button>';
+    }).join('') + '</div>';
+    var cur = list.filter(function (x) { return x.key === pick; })[0];
+    var inner = !cur || cur.key === 'nhl' ? signupTab(p, s, su, active) : proSignup(cur);
+    return '<div class="su-head"><h2>Signups</h2><p class="ua-sub">Everything you can sign up for, in one place. Pick one to see or change your signup.</p></div>' + cards + inner;
+  }
+  function proSignup(x) {
+    var e = x.event || {}, d = x.view || {};
+    var when = function (v) { return v ? new Date(v).toLocaleString(undefined, { timeZone: window.UHLTime ? UHLTime.zone() : undefined, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + (window.UHLTime ? ' ' + UHLTime.label(v) : '') : 'To be announced'; };
+    var facts = [['Registration closes', when(e.registration_deadline)], ['First games', e.first_game_date ? new Date(e.first_game_date + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }) : 'To be announced'], ['Teams so far', d.team_count != null ? String(d.team_count) : '–'], ['Players registered', d.player_count != null ? String(d.player_count) : '–']];
+    return '<section class="ua-card su-pro"><div class="su-pro-h"><img src="proleague-logo.webp" alt=""><span><span class="acc-k">UHL PRO LEAGUE</span><h2>' + esc(x.name) + '</h2></span>' + (x.done ? '<span class="ua-badge ok">' + esc(x.status.toUpperCase()) + '</span>' : '') + '</div>' +
+      '<p class="ua-sub">' + (x.done ? 'You\'re registered. Build or join a team, and answer offers, on the Pro League page.' : 'Pro League events run separately from the UHL NHL season, with open rosters and your own team. Registration and teams are handled on the Pro League page.') + '</p>' +
+      '<dl class="su-facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>' +
+      '<div class="ua-actions"><a class="ua-btn su-pro-btn" href="proleague.html?event=' + encodeURIComponent(e.id) + '">' + (x.done ? 'Go to my Pro League page' : 'Register for ' + esc(x.name)) + ' <span aria-hidden="true">→</span></a><a class="ua-btn ghost" href="proleague.html?event=' + encodeURIComponent(e.id) + '&view=rules">Read the rules</a></div></section>';
   }
 
   function signupTab(p, s, su, active) {
@@ -779,6 +847,7 @@
     if (!sb) { var h0 = $('uhl-auth'); if (h0) h0.innerHTML = ''; return; }
     try { await loadMe(); } catch (e) { console.error(e); }
     renderAuth();
+    if (UHL.user && page() !== 'account.html') loadSignupMenu().then(renderAuth, function () {});
     // Approximate IP region for game-server recommendations; no raw IP is stored by this feature.
     // Refresh once per browser session, before rendering game recommendations.
     if (UHL.user) {

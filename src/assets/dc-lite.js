@@ -364,9 +364,10 @@
   function drawBack() {
     var bar = document.getElementById('uhl-back'); if (!bar) return;
     var t = trailGet(), prev = t.length > 1 ? t[t.length - 2] : null;
-    if (!prev) { bar.hidden = true; return; }
+    // Home is a starting point, not somewhere you drill into, so it never shows a back button
+    if (!prev || here() === 'index.html') { bar.hidden = true; return; }
     bar.hidden = false;
-    var a = bar.querySelector('a'); a.setAttribute('href', prev.u); a.querySelector('span').textContent = 'Back' + (prev.t ? ' to ' + prev.t : '');
+    var a = bar.querySelector('a'); a.setAttribute('href', prev.u); a.querySelector('span').innerHTML = prev.t ? 'Back to <b>' + String(prev.t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }) + '</b>' : 'Back';
   }
   function buildBack() {
     if (document.getElementById('uhl-back')) return;

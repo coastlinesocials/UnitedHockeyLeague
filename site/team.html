@@ -1552,7 +1552,7 @@ aside .lc-live{display:flex;flex-direction:column}
 /* Page width scales with the screen at every size (a small margin each side, up to 1920px),
    instead of sitting in a fixed 1240px column with empty bands on laptops and wide monitors. */
 :root{--uhl-gut:clamp(16px,2.5vw,48px);--uhl-max:min(1920px,calc(100vw - 2 * var(--uhl-gut)))}
-.uhl-top-in,.uhl-sub-in,.uhl-foot-in,.uhl-foot-base,
+.uhl-top-in,.uhl-sub-in,.uhl-foot-in,.uhl-foot-base,.uhl-back-in,
 .ua.lg-wide,.ua.home-wide,.ua.ua-wide2,.acc-in,.acc-body,.hm-in,.lc-legacy,
 #dc-root [style*="max-width:1240px"],#dc-root [style*="max-width: 1240px"],
 #dc-root [style*="max-width:1180px"],#dc-root [style*="max-width: 1180px"],
@@ -1562,8 +1562,10 @@ aside .lc-live{display:flex;flex-direction:column}
 .acc-body,.ua.lg-wide,.ua.home-wide,.ua.ua-wide2{width:100%;box-sizing:border-box}
 /* hero buttons on team and profile pages sit in a row, not a stack */
 @media (min-width:641px){.acc-hero .acc-id>.acc-links{flex-direction:row!important;flex-wrap:wrap;justify-content:flex-end;align-items:center;align-self:center}}
-/* reading pages (news, rules, apply, notifications) stay a comfortable reading width */
-@media (min-width:1100px){.ua:not(.lg-wide):not(.home-wide):not(.ua-wide2):not(.acc-wide){max-width:min(1240px,var(--uhl-max))!important}}
+/* every other page body (news, timeline, apply, notifications, staff panels) lines up with the header too */
+body .ua,body .ua.sp-wide,body .ua.sp-wide.plg-staff{max-width:var(--uhl-max)!important;margin-left:auto!important;margin-right:auto!important;width:100%;box-sizing:border-box}
+/* long text stays readable inside the wider pages */
+.ua-post-body,.ua .post-body,.ua article p{max-width:80ch}
 .tm-roster{table-layout:fixed;width:100%;min-width:640px}
 .tm-roster th:nth-child(1){width:34%}.tm-roster th:nth-child(2){width:10%}
 .tm-roster th:nth-child(n+3):nth-child(-n+7){width:7.5%}.tm-roster th:nth-child(8){width:18.5%}
@@ -1582,6 +1584,47 @@ aside .lc-live{display:flex;flex-direction:column}
 .acc-hero.pf-pro .acc-k{color:#e9c979!important}
 /* Game Centre recap: a roomier side column on wide screens so series results and headings don't wrap */
 @media (min-width:1280px){body .gc-result-layout{grid-template-columns:minmax(300px,360px) minmax(0,1fr)!important}}
+/* Back button: a clear pill lined up with the page, not a loose text link on a band */
+#uhl-back{background:transparent!important;border:0!important}
+.uhl-back-in{padding:14px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))!important;box-sizing:border-box}
+.uhl-back-in a{display:inline-flex!important;align-items:center;gap:8px!important;height:36px;padding:0 14px 0 10px!important;border-radius:999px!important;border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink)!important;font-size:13px!important;font-weight:600!important;box-shadow:0 1px 3px rgba(7,21,40,.06);transition:border-color .15s,box-shadow .15s}
+.uhl-back-in a svg{color:var(--uhl-accent);flex-shrink:0}
+.uhl-back-in a b{font-weight:800;color:var(--uhl-accent)}
+.uhl-back-in a:hover{background:var(--uhl-menu)!important;border-color:var(--uhl-accent);box-shadow:0 2px 8px rgba(34,102,176,.15)}
+.uhl-back-in a:focus-visible{outline:3px solid rgba(91,180,240,.5);outline-offset:2px}
+/* Signups: account menu item and the Signups tab picker */
+.uhl-dd a.uhl-dd-hot{background:rgba(91,180,240,.1);border-radius:10px}
+.uhl-dd-open{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.1em;padding:2px 6px;border-radius:5px;background:#17824F;color:#fff;vertical-align:1px;margin-left:4px}
+.uhl-me{position:relative}
+.uhl-me-dot{position:absolute;top:5px;left:28px;width:9px;height:9px;border-radius:50%;background:#2ECC71;box-shadow:0 0 0 2px var(--uhl-accent,#2266B0)}
+.su-head{display:flex;flex-direction:column;gap:4px}
+.su-head h2{margin:0}
+.su-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px}
+.su-card{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;border-radius:16px;border:1.5px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.su-card:hover{border-color:var(--uhl-accent)}
+.su-card.on{border-color:var(--uhl-accent);box-shadow:0 0 0 3px rgba(91,180,240,.22)}
+.su-card.pro.on{border-color:#40966b;box-shadow:0 0 0 3px rgba(64,150,107,.22)}
+.su-card img{width:44px;height:44px;object-fit:contain;border-radius:10px;flex-shrink:0}
+.su-card>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.su-card small{font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--uhl-muted)}
+.su-card strong{font:800 22px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.su-card em{font-style:normal;font-size:12.5px;font-weight:700}
+.su-card em.ok{color:var(--ua-good)}
+.su-card em.todo{color:var(--uhl-accent)}
+.su-pro{gap:14px!important}
+.su-pro-h{display:flex;align-items:center;gap:14px}
+.su-pro-h img{width:52px;height:52px;object-fit:contain}
+.su-pro-h>span{display:flex;flex-direction:column;gap:2px;flex:1}
+.su-pro-h .acc-k{color:#40966b}
+.su-pro-h h2{margin:0}
+.su-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0}
+.su-facts div{padding:12px 14px;border-radius:12px;background:var(--uhl-soft)}
+.su-facts dt{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--uhl-muted)}
+.su-facts dd{margin:4px 0 0;font-weight:700}
+.ua-btn.su-pro-btn{background:#123726;color:#f5ead2}
+.ua-btn.su-pro-btn:hover{background:#18492f}
+/* buttons placed straight in a staff panel column keep their own width */
+.sp-main>.ua-btn,.sp-main>a.ua-btn{align-self:flex-start}
 </style>
 
 <script>window.UHL_LIVE = true;</script>
