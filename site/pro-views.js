@@ -244,8 +244,59 @@
       '<div class="acc-body pv-body"><div class="pf-grid"><div class="pf-main tm-main"><section class="ua-card"><h2>Roster</h2><div class="lg-meta"><span><b>' + roster.length + '</b> of ' + (e.roster_max || e.roster_min || '?') + ' players</span></div>' + (body || '<p class="ua-sub" style="margin:0">No players yet.</p>') + '</section>' + recent + '</div><aside class="pf-side">' + mgmt + stat + upcoming + '</aside></div></div>';
   }
 
+  // ---------- season archive: imported PCL seasons plus finished UHL Pro events ----------
+  function archive() {
+    var H = X.history || [], A = X.arch || (X.arch = { s: null, tier: 0, tab: 'standings' });
+    var done = (X.E || []).filter(function (e) { return e.status === 'complete'; });
+    if (A.s == null) { var want = Number(new URLSearchParams(location.search).get('s')); A.s = H.some(function (h) { return h.season === want; }) ? want : H.length ? H[H.length - 1].season : null; }
+    var S = H.filter(function (h) { return h.season === A.s; })[0];
+    var chips = H.map(function (h) { var n = h.tiers.reduce(function (k, t) { return k + t.standings.length; }, 0); return '<button type="button" class="pa-chip" data-pas="' + h.season + '" aria-pressed="' + (h === S) + '"><b>PCL S' + h.season + '</b><small>' + h.tiers.length + ' tiers · ' + n + ' teams</small></button>'; }).join('') +
+      done.map(function (e) { return '<a class="pa-chip" href="proleague.html?view=standings&event=' + encodeURIComponent(e.id) + '"><b>' + esc(e.name) + '</b><small>UHL Pro League</small></a>'; }).join('');
+    if (!S) {
+      return '<section class="pa-hero"><div class="pa-in"><span class="pa-k">PRO LEAGUE ARCHIVE</span><h1>Season archive</h1>' + (chips ? '<div class="pa-chips">' + chips + '</div>' : '') + '</div></section><div class="pa-body"><section class="ua-card"><p class="ua-sub" style="margin:0">' + (X.historyError ? 'The archive could not be loaded right now. Try again in a moment.' : 'Past seasons show here once they are added.') + '</p></section></div>';
+    }
+    var tier = S.tiers[A.tier] ? A.tier : 0, T = S.tiers[tier], total = S.tiers.reduce(function (k, t) { return k + t.standings.length; }, 0);
+    var tabs = [['standings', 'Standings'], ['rosters', 'Rosters'], ['playoffs', 'Playoff bracket'], ['about', 'About this archive']];
+    var hero = '<section class="pa-hero"><div class="pa-in"><span class="pa-k">PRO LEAGUE ARCHIVE · PRO LEVEL CHAMPIONS LEAGUE · ' + S.tiers.length + ' TIERS · ' + total + ' TEAMS</span><h1>PCL Season ' + S.season + '</h1><div class="pa-chips">' + chips + '</div>' +
+      '<nav class="pa-tabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-pat="' + t[0] + '" aria-selected="' + (A.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</nav></div></section>';
+    var tierSeg = A.tab === 'about' ? '' : '<div class="pa-bar"><span class="rc-seg" role="group" aria-label="Tier">' + S.tiers.map(function (t, i) { return '<button type="button" data-patier="' + i + '" aria-pressed="' + (i === tier) + '">Tier ' + esc(t.tier) + '</button>'; }).join('') + '</span><span class="pa-note">Imported from the original PCL sheets. Not official UHL stats and worth no ranking points.</span></div>';
+    var clean = function (n) { return String(n || '').replace(/^\s*\d+\.\s+/, ''); };
+    var mark = function (n) { n = clean(n); var m = String(n).match(/^(.*?)\s*([\^*&]+)$/); return m ? esc(m[1]) + '<sup class="pa-sym">' + esc(m[2]) + '</sup>' : esc(n); };
+    var body = '';
+    if (A.tab === 'standings') {
+      var rows = T.standings.map(function (r) { var v = r.values.map(Number); return { team: r.team, pts: v[0], w: v[1], l: v[2], otl: v[3], gf: v[4], ga: v[5], gd: v[6] }; });
+      var gpAll = rows.reduce(function (k, r) { return k + r.w + r.l + r.otl; }, 0) / 2, lead = rows[0] || {}, off = rows.slice().sort(function (a, b) { return b.gf - a.gf; })[0] || {}, def = rows.filter(function (r) { return r.w + r.l + r.otl >= 10; }).sort(function (a, b) { return a.ga - b.ga; })[0] || {};
+      var hasSym = rows.some(function (r) { return /[\^*&]$/.test(r.team); });
+      body = '<div class="gm-tiles"><div class="gm-tile"><span>TOP OF THE TABLE</span><b>' + mark(lead.team || '–') + '</b><small>' + (lead.pts || 0) + ' pts · ' + (lead.w || 0) + '-' + (lead.l || 0) + '-' + (lead.otl || 0) + '</small></div><div class="gm-tile"><span>BEST OFFENSE</span><b>' + mark(off.team || '–') + '</b><small>' + (off.gf || 0) + ' goals for</small></div><div class="gm-tile"><span>BEST DEFENSE</span><b>' + mark(def.team || '–') + '</b><small>' + (def.ga || 0) + ' goals against (10+ games)</small></div><div class="gm-tile"><span>TIER ' + esc(T.tier) + '</span><b>' + rows.length + ' teams</b><small>about ' + Math.round(gpAll) + ' games played</small></div></div>' +
+        '<section class="ua-card gm-st"><div class="gm-scroll"><table class="gm-tbl"><thead><tr><th>#</th><th class="l">Team</th><th>GP</th><th>W</th><th>L</th><th>OTL</th><th class="hi">PTS</th><th>P%</th><th>GF</th><th>GA</th><th>DIFF</th></tr></thead><tbody>' +
+        rows.map(function (r, i) { var gp = r.w + r.l + r.otl; return '<tr><td>' + (i + 1) + '</td><td class="l"><span class="pa-team">' + mark(r.team) + '</span></td><td>' + gp + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + r.otl + '</td><td class="hi">' + r.pts + '</td><td>' + (gp ? (r.pts / (gp * 2)).toFixed(3).replace(/^0/, '') : '–') + '</td><td>' + r.gf + '</td><td>' + r.ga + '</td><td class="' + (r.gd > 0 ? 'up' : r.gd < 0 ? 'dn' : '') + '">' + (r.gd > 0 ? '+' : '') + r.gd + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
+        '<p class="gm-legend">Teams are in the order of the original sheet, which is not always the final finish.' + (hasSym ? ' Symbols next to team names (^, **, &) are copied from the sheet as they were.' : '') + '</p>';
+    } else if (A.tab === 'rosters') {
+      var players = T.rosters.reduce(function (k, r) { return k + r.players.length; }, 0);
+      body = '<div class="rc-stats"><div><b>' + T.rosters.length + '</b><span>TEAMS</span></div><div><b>' + players + '</b><span>LISTED PLAYERS</span></div></div><div class="pa-grid">' + T.rosters.map(function (r) {
+        var own = r.players.filter(function (p) { return p.role === 'O'; }), rest = r.players.filter(function (p) { return p.role !== 'O'; });
+        return '<section class="pa-team-card"><strong>' + esc(clean(r.team)) + '</strong>' + (own.length ? '<div class="pa-own"><span>OWNER</span>' + own.map(function (p) { return esc(p.name); }).join(', ') + '</div>' : '') + '<small>' + r.players.length + ' listed players</small><details><summary>Show roster</summary><ul>' + own.concat(rest).map(function (p) { return '<li>' + esc(p.name) + (p.role === 'O' ? ' <b class="rc-r owner">OWN</b>' : p.role ? ' <b class="rc-r gm">' + esc(p.role) + '</b>' : '') + '</li>'; }).join('') + '</ul></details></section>';
+      }).join('') + '</div><p class="gm-legend">Names as listed on the original rosters. Games played and UHL accounts are not matched.</p>';
+    } else if (A.tab === 'playoffs') {
+      var rowsP = T.playoffs.filter(function (r) { return r.cells.some(function (c) { return String(c).trim(); }); });
+      var title = rowsP.length && rowsP[0].cells.filter(function (c) { return String(c).trim(); }).length === 1 ? rowsP.shift().cells.join('').trim() : 'Tier ' + T.tier + ' playoffs';
+      var cell = function (c) { c = String(c || '').trim(); if (!c) return '<td></td>'; var seed = /^\(\d+\)|\(\d+\)$/.test(c), round = /^(R16|QF|SF|Finals?|Seeded|Pick Em)\b/i.test(c) || /@/.test(c) || /^Best of/i.test(c), score = /\d+\s*-\s*\d+/.test(c), open = /^(G\d|Game \d|n\/a)$/i.test(c); return '<td class="' + (seed ? 'pa-seed' : round ? 'pa-round' : score ? 'pa-score' : open ? 'pa-open' : 'pa-txt') + '">' + esc(c) + '</td>'; };
+      body = '<section class="ua-card"><h2>' + esc(title) + '</h2><p class="ua-sub">The bracket exactly as it was recorded: seeds, round dates and game scores. Blank or unfinished games stay as they were in the sheet.</p><div class="gm-scroll"><table class="pa-bracket"><thead><tr><th>Round of 16</th><th>Quarterfinal</th><th>Semifinal</th><th>Final</th><th>Semifinal</th><th>Quarterfinal</th><th>Round of 16</th></tr></thead><tbody>' +
+        rowsP.map(function (r) { return '<tr>' + r.cells.map(cell).join('') + '</tr>'; }).join('') + '</tbody></table></div></section>';
+    } else {
+      body = '<section class="ua-card"><h2>About this archive</h2><p class="ua-sub">These seasons come from the Pro Level Champions League sheets and were copied in as they were. They sit apart from UHL Pro League events: they are not official UHL career stats and do not count toward power rankings.</p><ul class="pa-notes">' + (S.notes || []).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' + (S.source_tabs ? '<p class="ua-fine">Sheet tabs used: ' + esc(Object.values(S.source_tabs).join(' · ')) + '</p>' : '') + '</section>';
+    }
+    return hero + '<div class="pa-body">' + tierSeg + body + '</div>';
+  }
+  function wireArchive(host, rerender) {
+    var A = X.arch || (X.arch = {});
+    host.querySelectorAll('[data-pas]').forEach(function (b) { b.onclick = function () { A.s = Number(b.getAttribute('data-pas')); A.tier = 0; try { var u = new URL(location.href); u.searchParams.set('s', A.s); history.replaceState(null, '', u); } catch (e) {} rerender(); }; });
+    host.querySelectorAll('[data-pat]').forEach(function (b) { b.onclick = function () { A.tab = b.getAttribute('data-pat'); rerender(); }; });
+    host.querySelectorAll('[data-patier]').forEach(function (b) { b.onclick = function () { A.tier = Number(b.getAttribute('data-patier')); rerender(); }; });
+  }
+
   // ---------- entry point ----------
-  var VIEWS = { rosters: 1, teams: 1, standings: 1, schedule: 1, matchups: 1, stats: 1, team: 1, home: 1 };
+  var VIEWS = { rosters: 1, teams: 1, standings: 1, schedule: 1, matchups: 1, stats: 1, team: 1, home: 1, history: 1 };
   window.UHLProViews = {
     handles: function (view) { return !!VIEWS[view]; },
     render: function (view, ctx) {
@@ -260,6 +311,7 @@
       if (view === 'stats') return stats();
       if (view === 'team') return teamPage(q.get('team'));
       if (view === 'home') return home(X.hero);
+      if (view === 'history') return archive();
       return '';
     },
     wire: function (view, host, rerender) {
@@ -267,6 +319,7 @@
       if (view === 'rosters') wireRosters(host);
       if (view === 'schedule' || view === 'matchups') wireSchedule(host, rerender);
       if (view === 'stats') wireStats(host, rerender);
+      if (view === 'history') { host.classList.remove('ua-wide2'); host.classList.add('acc-wide'); wireArchive(host, rerender); }
     },
     teamHref: function (t) { return X.V ? teamHref(t) : '#'; }
   };

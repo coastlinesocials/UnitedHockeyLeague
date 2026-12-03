@@ -267,6 +267,7 @@ function publicView(){
  if(view==='overview'&&V&&window.UHLProViews&&(demoMode||['published','complete'].includes(V.event.status)))return window.UHLProViews.render('home',{demo:demoMode,V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,accent:window.UHLTeamAccent,hero:headline()});
  if(view==='overview')return headline()+eventSelect()+'<div class="ua-actions"><a class="ua-btn ghost" href="proleague.html?view=history">Historical season archive</a></div>'+(demoMode?rosterCards(false)+matchups():overview()+(V?rosterCards(true,true)+matchups():''));
  if(['news','media','rules'].includes(view))return pageTitle(titles[view])+publishedContent(view);
+ if(view==='history'&&window.UHLProViews)return window.UHLProViews.render('history',{E:E,history:historicalArchive,historyError:historicalError});
  if(view==='history')return pageTitle('Season archive')+historicalCards()+card('Completed UHL seasons',E.filter(function(e){return e.status==='complete';}).map(function(e){return '<div class="plg-row"><strong>'+esc(e.name)+'</strong>'+badge(e.status)+'</div>';}).join('')||'<p class="ua-sub">No completed seasons yet.</p>');
  var PV=window.UHLProViews;if(PV&&PV.handles(view))return PV.render(view,{demo:demoMode,V:V,R:R,S:S,E:E,selected:selected,crest:crest,cfg:cfg,formatName:V?formatNames[cfg(V.event).format]:'',accent:window.UHLTeamAccent});
  var content=pageTitle(titles[view]||'Pro League')+eventSelect();
