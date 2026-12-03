@@ -175,8 +175,8 @@ function financialForm(existing){
 }
 function readFinance(f){
  var a=f.elements,paid=a.fin_type.value==='paid';
- function minor(el){var s=el.value.trim();if(!/^\\d+(?:\\.\\d{1,2})?$/.test(s))throw Error('Use nonnegative amounts with up to two decimals.');return Math.round(Number(s)*100);}
- var raw=a.fin_split.value.trim(),parts=raw?raw.split(',').map(function(s){s=s.trim();if(!/^\\d+(?:\\.\\d{1,2})?$/.test(s))throw Error('Enter valid percentages separated by commas.');var n=Math.round(Number(s)*100);if(n<1||n>10000)throw Error('Each percentage must be positive and at most 100.');return n;}):[];
+ function minor(el){var s=el.value.trim();if(!/^\d+(?:\.\d{1,2})?$/.test(s))throw Error('Use nonnegative amounts with up to two decimals.');return Math.round(Number(s)*100);}
+ var raw=a.fin_split.value.trim(),parts=raw?raw.split(',').map(function(s){s=s.trim();if(!/^\d+(?:\.\d{1,2})?$/.test(s))throw Error('Enter valid percentages separated by commas.');var n=Math.round(Number(s)*100);if(n<1||n>10000)throw Error('Each percentage must be positive and at most 100.');return n;}):[];
  var funding=minor(a.fin_funding),entry=paid?minor(a.fin_entry):0,min=Number(a.fin_min.value);
  if(!Number.isInteger(min)||min<2||min>Number(a.limit.value))throw Error('Minimum teams must not exceed maximum teams.');
  if((paid||funding>0||parts.length)&&parts.reduce(function(n,p){return n+p;},0)!==10000)throw Error('Prize percentages must total 100%.');
