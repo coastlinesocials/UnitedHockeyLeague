@@ -1,5 +1,12 @@
 # UHL Development Roadmap
 
+## December 4 staff workflow follow-up
+
+### Ticket system and player identity workflow
+
+- On the staff ticket detail view, make the submitting player's name a clickable link that opens the associated UHL player profile in a new browser tab or window, leaving the ticket open. Resolve by the linked account ID rather than the displayed Gamertag so name changes do not break the link. Authorized staff should be able to reach the existing name editing workflow directly from the profile; retain current edit permissions.
+- Coordinate with the proposed Discord nickname synchronization so an approved website Gamertag or PSN ID change updates the linked member's server nickname. Both features are pending implementation.
+
 ## December 3 financial model decision — supersedes fixed-prize assumptions
 
 Owner approved a variable prize pool funded by net actual team entry collections, rather than a fixed promised amount. Published payout percentages by placement must total 100% (or no prizes for an unfunded free event). Gross entries less redeemed credit discounts, actual refunds/chargebacks and payment/payout costs, plus confirmed additional funding, determine distributable proceeds. Do not subtract credits again from cash already collected net of discounts; avoid duplicate refund/chargeback accounting. Credits reduce the prize pool unless separately funded. Any guaranteed minimum is optional and requires explicitly committed funding; do not advertise an estimate as guaranteed. No live payment acceptance or prize distribution before PayPal approval and applicable requirements are satisfied.
