@@ -32,11 +32,12 @@
   }
 
   // records, streaks, places and per game team stats from regular season finals
-  function team() {
+  function team() { M.T = recs('regular'); M.TP = recs('preseason'); }
+  function recs(kind) {
     var T = {};
     Object.keys(M.teams).forEach(function (id) { T[id] = { w: 0, l: 0, otl: 0, gf: 0, ga: 0, gp: 0, res: [], sog: 0, hits: 0, sa: 0, sga: 0 }; });
     M.games.forEach(function (g) {
-      if (g.status !== 'final' || g.kind === 'playoff' || g.home_score == null) return;
+      if (g.status !== 'final' || g.kind !== kind || g.home_score == null) return;
       var h = T[g.home_id], a = T[g.away_id]; if (!h || !a) return;
       var hw = g.home_score > g.away_score, ot = g.decided === 'ot' || g.decided === 'so';
       h.gp++; a.gp++; h.gf += g.home_score; h.ga += g.away_score; a.gf += g.away_score; a.ga += g.home_score;
@@ -55,19 +56,22 @@
       groups[c].sort(function (a, b) { var x = T[a], y = T[b]; return y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.w - x.w; })
         .forEach(function (id, i) { T[id].place = ord(i + 1) + (c === 'League' ? '' : ' in ' + c); });
     });
-    M.T = T;
+    return T;
   }
+  // preseason games group together ahead of week 1
+  function wkOf(g) { return g.kind === 'preseason' ? -1 : (g.week || 0); }
+  function recOf(g) { return g.kind === 'preseason' ? M.TP : M.T; }
 
-  function weeks() { return Array.from(new Set(M.games.map(function (g) { return g.week || 0; }))).sort(function (a, b) { return a - b; }); }
+  function weeks() { return Array.from(new Set(M.games.map(wkOf))).sort(function (a, b) { return a - b; }); }
   function nightsOf(week) {
-    var by = {}; M.games.filter(function (g) { return (g.week || 0) === week; }).forEach(function (g) { (by[etDay(g.starts_at)] = by[etDay(g.starts_at)] || []).push(g); });
+    var by = {}; M.games.filter(function (g) { return wkOf(g) === week; }).forEach(function (g) { (by[etDay(g.starts_at)] = by[etDay(g.starts_at)] || []).push(g); });
     return Object.keys(by).sort().map(function (d) { return [d, by[d]]; });
   }
   // default: tonight, else the next game night, else the last one played
   function pickDefault() {
     var today = etDay(Date.now());
     var next = M.games.filter(function (g) { return etDay(g.starts_at) >= today; })[0] || M.games[M.games.length - 1];
-    M.week = next.week || 0; M.night = etDay(next.starts_at);
+    M.week = wkOf(next); M.night = etDay(next.starts_at);
   }
 
   function series(g) {
@@ -93,7 +97,7 @@
   }
 
   function tape(g) {
-    var A = M.T[g.away_id], H = M.T[g.home_id];
+    var A = recOf(g)[g.away_id], H = recOf(g)[g.home_id];
     var pg = function (t, k) { return t.gp ? t[k] / t.gp : null; };
     var rows = [
       ['Goals per game', pg(A, 'gf'), pg(H, 'gf'), 2, true],
@@ -113,7 +117,7 @@
   }
 
   function side(g, home) {
-    var id = home ? g.home_id : g.away_id, t = M.teams[id] || {}, s = M.T[id] || {};
+    var id = home ? g.home_id : g.away_id, t = M.teams[id] || {}, s = recOf(g)[id] || {};
     var lu = M.lineups[g.id + ':' + id], within = Date.parse(g.starts_at) - Date.now() < 864e5;
     var lineup = g.status === 'final' ? '' : lu ? '<span class="mu-lu ok">Lineup set</span>' : within ? '<span class="mu-lu no">Lineup not set yet</span>' : '';
     return '<div class="mu-side' + (home ? ' h' : '') + '"><a class="mu-team" href="team.html?id=' + id + '">' + logo(t.name || '', 52) + '<span><span class="mu-k">' + (home ? 'HOME' : 'AWAY') + '</span><strong>' + esc(t.name || 'Team') + '</strong><small>' + esc(s.w + '-' + s.l + '-' + s.otl + (s.gp ? ' · ' + s.place : '') + (s.streak ? ' · ' + s.streak : '')) + '</small></span></a>' + watch(id) + lineup + '</div>';
@@ -151,7 +155,7 @@
     var lg = LG(); if (!lg) return;
     if (!lg.L.sid) await lg.loadSeasons();
     var s = lg.season();
-    var top = function (sub, tools) { return (lg.L.seasons.length ? lg.seasonBar(function () { M.sid = null; M.week = null; page(); }) : '') + '<div class="rc-top"><span class="rc-tl"><span class="rc-k">UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : '') + (M.week ? ' · WEEK ' + M.week + (weeks().length ? ' OF ' + weeks()[weeks().length - 1] : '') : '') + '</span><h1>Matchups</h1><span class="rc-sub">' + sub + '</span></span>' + (tools ? '<span class="rc-tools">' + tools + '</span>' : '') + '</div>'; };
+    var top = function (sub, tools) { return (lg.L.seasons.length ? lg.seasonBar(function () { M.sid = null; M.week = null; page(); }) : '') + '<div class="rc-top"><span class="rc-tl"><span class="rc-k">UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : '') + (M.week === -1 ? ' · PRESEASON' : M.week ? ' · WEEK ' + M.week + (weeks().length ? ' OF ' + weeks()[weeks().length - 1] : '') : '') + '</span><h1>Matchups</h1><span class="rc-sub">' + sub + '</span></span>' + (tools ? '<span class="rc-tools">' + tools + '</span>' : '') + '</div>'; };
     if (!s) { host.innerHTML = top('Game night previews, lineups and results.'); var box = document.createElement('div'); host.appendChild(box); return lg.noSeason(box, 'Matchups'); }
     if (M.sid !== s.id) { host.innerHTML = top('Loading game nights…'); await load(s.id); M.week = null; }
     if (!M.games.length) {
@@ -173,7 +177,7 @@
     var cur = nights.filter(function (n) { return n[0] === M.night; })[0][1];
     await lineups(cur.map(function (g) { return g.id; }));
     var today = etDay(Date.now());
-    var tools = '<span class="mu-wk"><button type="button" class="mu-arr" id="mu-prev" aria-label="Previous week"' + (wi <= 0 ? ' disabled' : '') + '>‹</button><b>' + (M.week ? W + ' ' + M.week : 'Unscheduled ' + W.toLowerCase()) + '</b><button type="button" class="mu-arr" id="mu-next" aria-label="Next week"' + (wi >= ws.length - 1 ? ' disabled' : '') + '>›</button></span>';
+    var tools = '<span class="mu-wk"><button type="button" class="mu-arr" id="mu-prev" aria-label="Previous week"' + (wi <= 0 ? ' disabled' : '') + '>‹</button><b>' + (M.week === -1 ? 'Preseason' : M.week ? W + ' ' + M.week : 'Unscheduled ' + W.toLowerCase()) + '</b><button type="button" class="mu-arr" id="mu-next" aria-label="Next week"' + (wi >= ws.length - 1 ? ' disabled' : '') + '>›</button></span>';
     var strip = '<div class="mu-nights" role="tablist" aria-label="Game night">' + nights.map(function (n) {
       var d = n[0], gs = n[1], done = gs.every(function (g) { return g.status === 'final' || g.status === 'postponed'; });
       var tag = d === today ? (done ? 'TONIGHT · FINALS' : 'TONIGHT') : done ? 'FINALS' : d < today ? 'RESULTS PENDING' : 'UPCOMING';

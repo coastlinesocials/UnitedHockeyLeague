@@ -240,7 +240,7 @@
     var rec = {};
     teams.forEach(function (x) { rec[x.id] = { w: 0, l: 0, otl: 0, gf: 0, ga: 0, gp: 0, res: [] }; });
     games.forEach(function (g) {
-      if (g.status !== 'final' || g.kind === 'playoff' || g.home_score == null || !rec[g.home_id] || !rec[g.away_id]) return;
+      if (g.status !== 'final' || g.kind !== 'regular' || g.home_score == null || !rec[g.home_id] || !rec[g.away_id]) return;
       var h = rec[g.home_id], a = rec[g.away_id], hw = g.home_score > g.away_score, ot = g.decided === 'ot' || g.decided === 'so';
       h.gp++; a.gp++; h.gf += g.home_score; h.ga += g.away_score; a.gf += g.away_score; a.ga += g.home_score;
       (hw ? h : a).w++; (hw ? h : a).res.push('W'); (hw ? a : h)[ot ? 'otl' : 'l']++; (hw ? a : h).res.push(ot ? 'OT' : 'L');

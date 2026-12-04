@@ -57,7 +57,7 @@
     if(!C)return {rows:[],meta:{}};
     C.rows.forEach(function(x){
       var gm=x.games,se=C.SN[gm.season_id]||{},t=C.TN[x.team_id]||{};
-      if(se.is_test||gm.status==='cancelled')return;
+      if(se.is_test||gm.status==='cancelled'||gm.kind==='preseason')return;
       var sid=prefix+String(gm.season_id),kind=gm.kind==='playoff'?'P':'R',role=x.pos==='G'?'G':'S',key=JSON.stringify([sid,kind,x.team_id,role]);
       meta[sid]={name:se.name||'Season',created_at:se.created_at||'',league:prefix==='pro-'?'PRO':'NHL'};
       (by[key]||(by[key]={sid:sid,kind:kind,role:role,team:t.name||'Team',list:[]})).list.push(x);
@@ -113,6 +113,10 @@
   var CS = { kind: 'regular', role: null };
   function careerHtml(C, legacy) {
     if (!C) return { tiles: '', main: '', side: '' };
+    // preseason games show in their own Season stats tab and never count in career totals, records or game highs
+    var pre = C.rows.filter(function (x) { return x.games.kind === 'preseason'; });
+    C = Object.assign({}, C, { rows: C.rows.filter(function (x) { return x.games.kind !== 'preseason'; }) });
+    if (CS.kind === 'preseason' && !pre.length) CS.kind = 'regular';
     var role = CS.role || (C.goalie ? 'G' : 'S');
     var all = careerAgg(C.rows), sk = careerAgg(C.rows.filter(function (x) { return x.pos !== 'G'; })), gl = careerAgg(C.rows.filter(function (x) { return x.pos === 'G'; }));
     var tile = function (v, k) { return '<div class="lc-t"><b>' + v + '</b><span>' + k + '</span></div>'; };
@@ -123,7 +127,7 @@
     var reg = C.rows.filter(function (x) { return x.games.kind !== 'playoff'; }), po = C.rows.filter(function (x) { return x.games.kind === 'playoff'; });
     var wlCard = '<section class="ua-card"><div class="ua-status"><h2>Win-loss record</h2><span class="ua-fine" style="margin-left:auto">Team record in games played · W-L-OTL</span></div><div class="lc-wls">' + wl('REGULAR SEASON', reg) + wl('PLAYOFFS', po) + wl('ALL GAMES', C.rows) + '</div></section>';
     // season stats
-    var list = C.rows.filter(function (x) { return (CS.kind === 'playoff' ? x.games.kind === 'playoff' : x.games.kind !== 'playoff') && (role === 'G' ? x.pos === 'G' : x.pos !== 'G'); });
+    var list = (CS.kind === 'preseason' ? pre : C.rows).filter(function (x) { return (CS.kind === 'playoff' ? x.games.kind === 'playoff' : x.games.kind !== 'playoff') && (role === 'G' ? x.pos === 'G' : x.pos !== 'G'); });
     var by = {}; list.forEach(function (x) { var k = x.games.season_id + ':' + x.team_id; (by[k] = by[k] || []).push(x); });
     var keys = Object.keys(by).sort(function (a, b) { return Date.parse((C.SN[b.split(':')[0]] || {}).created_at || 0) - Date.parse((C.SN[a.split(':')[0]] || {}).created_at || 0); });
     var head = role === 'G' ? '<th class="lg-num">GP</th><th class="lg-num">W</th><th class="lg-num">L</th><th class="lg-num">OTL</th><th class="lg-num">SA</th><th class="lg-num">GA</th><th class="lg-num">GAA</th><th class="lg-num">SV%</th><th class="lg-num">SO</th>' : '<th class="lg-num">GP</th><th class="lg-num">Record</th><th class="lg-num">G</th><th class="lg-num">A</th><th class="lg-num">P</th><th class="lg-num">+/-</th><th class="lg-num">PIM</th><th class="lg-num">Hits</th><th class="lg-num">Shots</th><th class="lg-num">SH%</th>';
@@ -135,8 +139,8 @@
       var p = k.split(':'), se = C.SN[p[0]] || {}, t = C.TN[p[1]] || {};
       var teamHtml=(window.UHLLogo?'<span class="lg-logo">'+window.UHLLogo(t.name||'',18)+'</span> ':'')+esc(t.name||'');var teamHref=C.pro?'proleague.html?view=teams'+(C.demo?'&event=demo-'+C.demoId:''):'team.html?id='+esc(p[1]);
       return '<tr><td><b>'+esc(se.name||p[0])+'</b>'+(se.is_test?' <small>'+(C.demo?'demo':'test')+'</small>':'')+'</td><td>'+(t.archive?teamHtml:'<a class="ua-link" href="'+teamHref+'">'+teamHtml+'</a>')+'</td>'+line(careerAgg(by[k]))+'</tr>';
-    }).join('') + (keys.length > 1 ? '<tr class="lc-tot"><td colspan="2"><b>Total</b></td>' + line(careerAgg(list)) + '</tr>' : '') + '</tbody></table></div>' : '<p class="ua-sub" style="margin:0">No ' + (CS.kind === 'playoff' ? 'playoff' : 'regular season') + ' games ' + (role === 'G' ? 'in net' : 'as a skater') + ' yet.</p>';
-    var stats = '<section class="ua-card" id="lc-stats"><div class="ua-status"><h2>Season stats</h2><span class="lc-segs">' + (hasBoth ? seg('role', [['S', 'Skater'], ['G', 'Goalie']], role) : '') + seg('kind', [['regular', 'Regular season'], ['playoff', 'Playoffs']], CS.kind) + '</span></div>' + table + '<p class="ua-fine" style="margin:0">' + (C.demo?'Current demo box scores and illustrative archived seasons.':'From box scores reported on the new site.') + (legacy ? ' Seasons 1 to 8 are below.' : '') + '</p></section>';
+    }).join('') + (keys.length > 1 ? '<tr class="lc-tot"><td colspan="2"><b>Total</b></td>' + line(careerAgg(list)) + '</tr>' : '') + '</tbody></table></div>' : '<p class="ua-sub" style="margin:0">No ' + (CS.kind === 'playoff' ? 'playoff' : CS.kind === 'preseason' ? 'preseason' : 'regular season') + ' games ' + (role === 'G' ? 'in net' : 'as a skater') + ' yet.</p>';
+    var stats = '<section class="ua-card" id="lc-stats"><div class="ua-status"><h2>Season stats</h2><span class="lc-segs">' + (hasBoth ? seg('role', [['S', 'Skater'], ['G', 'Goalie']], role) : '') + seg('kind', [['regular', 'Regular season'], ['playoff', 'Playoffs']].concat(pre.length ? [['preseason', 'Preseason']] : []), CS.kind) + '</span></div>' + table + '<p class="ua-fine" style="margin:0">' + (C.demo?'Current demo box scores and illustrative archived seasons.':'From box scores reported on the new site.') + (legacy ? ' Seasons 1 to 8 are below.' : '') + '</p></section>';
     // single game highs
     var best = function (f, label, filt) { var c = C.rows.filter(filt || function (x) { return x.pos !== 'G'; }).map(function (x) { return [f(x), x]; }).filter(function (z) { return z[0] > 0; }).sort(function (a, b) { return b[0] - a[0] || Date.parse(b[1].games.starts_at) - Date.parse(a[1].games.starts_at); })[0]; if (!c) return ''; var x = c[1], o = C.TN[x.team_id === x.games.home_id ? x.games.away_id : x.games.home_id];
       var info='<b>'+c[0]+'</b><span><strong>'+label+'</strong><small>'+new Date(x.games.starts_at).toLocaleDateString(undefined,{month:'short',day:'numeric'})+(o?' vs '+esc(o.abbr):'')+(x.archive?' · sample':'')+'</small></span>';return x.archive?'<div class="lc-hi">'+info+'</div>':'<a class="lc-hi" href="'+(C.pro?(C.demo?'game.html?league=pro&id='+encodeURIComponent(x.game_id):'proleague.html?view=schedule'):'game.html?id='+x.game_id)+'">'+info+'</a>'; };

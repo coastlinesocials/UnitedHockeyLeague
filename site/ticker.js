@@ -42,7 +42,7 @@
     var rec = {};
     var add = function (id) { return rec[id] || (rec[id] = [0, 0, 0]); };
     games.forEach(function (g) {
-      if (g.status !== 'final' || g.kind === 'playoff' || g.home_score == null) return;
+      if (g.status !== 'final' || g.kind !== 'regular' || g.home_score == null) return;
       var hw = g.home_score > g.away_score, ot = g.decided === 'ot' || g.decided === 'so';
       add(hw ? g.home_id : g.away_id)[0]++;
       add(hw ? g.away_id : g.home_id)[ot ? 2 : 1]++;

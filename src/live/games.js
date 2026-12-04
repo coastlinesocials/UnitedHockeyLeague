@@ -125,7 +125,7 @@
     var aw = fin && g.away_score > g.home_score, hw = fin && g.home_score > g.away_score, st = status(g);
     var mid = fin ? '<b class="gm-score">' + g.away_score + '<i>–</i>' + g.home_score + '</b>' : '<b class="gm-at">' + (g.status === 'scheduled' ? 'AT' : '') + '</b>';
     return '<a class="gm-row' + (g.status === 'cancelled' ? ' off' : '') + '" href="game.html?id=' + g.id + '">' +
-      '<span class="gm-time">' + esc(timeLabel(g.starts_at)) + (g.kind === 'playoff' ? '<small class="gm-po">' + esc(g.note && g.note !== 'Not needed' ? g.note.toUpperCase() : 'PLAYOFFS') + '</small>' : '') + '</span>' +
+      '<span class="gm-time">' + esc(timeLabel(g.starts_at)) + (g.kind === 'playoff' ? '<small class="gm-po">' + esc(g.note && g.note !== 'Not needed' ? g.note.toUpperCase() : 'PLAYOFFS') + '</small>' : g.kind === 'preseason' ? '<small class="gm-po pre">PRESEASON</small>' : '') + '</span>' +
       '<span class="gm-side a' + (aw ? ' win' : '') + '">' + logo(a.name, 30) + '<span class="gm-nm"><span class="full">' + esc(a.name || '') + '</span><span class="ab">' + esc(a.abbr || '') + '</span></span></span>' +
       '<span class="gm-mid">' + mid + (st ? '<small class="' + (st === 'AWAITING RESULT' || st === 'POSTPONED' ? 'warn' : '') + '">' + st + '</small>' : '') + '</span>' +
       '<span class="gm-side h' + (hw ? ' win' : '') + '"><span class="gm-nm"><span class="full">' + esc(h.name || '') + '</span><span class="ab">' + esc(h.abbr || '') + '</span></span>' + logo(h.name, 30) + '</span>' +
@@ -169,11 +169,11 @@
   }
 
   // ---------- Standings ----------
-  function table(games, teams) {
+  function table(games, teams, kind) {
     var T = {};
     teams.forEach(function (t) { T[t.id] = { t: t, gp: 0, w: 0, l: 0, otl: 0, pts: 0, rw: 0, gf: 0, ga: 0, hw: 0, hl: 0, ho: 0, aw: 0, al: 0, ao: 0, res: [], left: 0 }; });
     games.forEach(function (g) {
-      if (g.kind !== 'regular') return;
+      if (g.kind !== (kind || 'regular')) return;
       var H = T[g.home_id], A = T[g.away_id]; if (!H || !A) return;
       if (g.status !== 'final') { if (g.status !== 'cancelled') { H.left++; A.left++; } return; }
       [[H, g.home_score, g.away_score, true], [A, g.away_score, g.home_score, false]].forEach(function (x) {
@@ -190,7 +190,7 @@
   }
   function l10(r) { var x = r.res.slice(-10); return x.filter(function (v) { return v === 'W'; }).length + '-' + x.filter(function (v) { return v === 'L'; }).length + '-' + x.filter(function (v) { return v === 'O'; }).length; }
   function streak(r) { if (!r.res.length) return ''; var last = r.res[r.res.length - 1], n = 0; for (var i = r.res.length - 1; i >= 0 && r.res[i] === last; i--) n++; return (last === 'O' ? 'OT' : last) + n; }
-  var ST = { group: location.hash === '#playoffs' ? 'po' : 'league' };
+  var ST = { group: location.hash === '#playoffs' ? 'po' : location.hash === '#preseason' ? 'pre' : 'league' };
   async function standingsPage() {
     var c = await begin(); if (!c) return;
     var host = c.host, s = c.s, lg = c.lg;
@@ -198,7 +198,8 @@
     if (!s) { host.innerHTML = top; var box = document.createElement('div'); host.appendChild(box); return lg.noSeason(box, 'Standings'); }
     var rows = table(G.games, G.tlist), played = G.games.filter(function (g) { return g.kind === 'regular' && g.status === 'final'; }).length, total = G.games.filter(function (g) { return g.kind === 'regular' && g.status !== 'cancelled'; }).length;
     if (!rows.length) { host.innerHTML = top + '<section class="ua-card"><h2>Standings</h2><p class="ua-sub">Standings appear once teams are added to this season.</p></section>'; return; }
-    var hasConf = G.tlist.some(function (t) { return t.conference; }), hasDiv = G.tlist.some(function (t) { return t.division; });
+    var hasConf = G.tlist.some(function (t) { return t.conference; }), hasDiv = G.tlist.some(function (t) { return t.division; }), hasPre = G.games.some(function (g) { return g.kind === 'preseason' && g.status !== 'cancelled'; });
+    if (ST.group === 'pre' && !hasPre) ST.group = 'league';
     var tile = function (k, v, sub) { return '<div class="gm-tile"><span>' + k + '</span><b>' + v + '</b><small>' + sub + '</small></div>'; };
     var best = function (fn) { return rows.filter(function (r) { return r.gp; }).sort(fn)[0]; };
     var off = best(function (a, b) { return b.gf - a.gf; }), def = best(function (a, b) { return a.ga / a.gp - b.ga / b.gp; });
@@ -215,12 +216,13 @@
     var body = '';
     if (ST.group === 'conf' && hasConf) { var cs = Array.from(new Set(G.tlist.map(function (t) { return t.conference || 'Other'; }))); body = cs.map(function (cn) { return tbl(rows.filter(function (r) { return (r.t.conference || 'Other') === cn; }), cn + ' Conference', false); }).join(''); }
     else if (ST.group === 'div' && hasDiv) { var ds = Array.from(new Set(G.tlist.map(function (t) { return t.division || 'Other'; }))); body = ds.map(function (dn) { return tbl(rows.filter(function (r) { return (r.t.division || 'Other') === dn; }), dn + ' Division', false); }).join(''); }
+    else if (ST.group === 'pre' && hasPre) body = '<p class="ua-sub" style="margin:0">Preseason results are kept separate: they don\'t count toward the regular season standings, stats or playoff seeding.</p>' + tbl(table(G.games, G.tlist, 'preseason'), 'Preseason standings', false);
     else if (ST.group === 'po' && (G.series || []).length) body = '<section class="ua-card"><div class="ua-status"><h2>Playoff bracket</h2>' + (s.playoffs_published === false && isStaff() ? '<span class="ua-badge off" style="margin-left:auto">NOT PUBLISHED</span>' : '') + '</div>' + bracket(G.series, G.teams) + '<p class="ua-fine" style="margin:0">Higher seed has home ice. Playoff games are on the <a class="ua-link" href="schedule.html">schedule</a>.</p></section>';
     else body = tbl(rows, 'League standings', true);
-    var groups = [['league', 'League']].concat(hasConf ? [['conf', 'Conference']] : [], hasDiv ? [['div', 'Division']] : [], (G.series || []).length ? [['po', 'Playoffs']] : []);
-    host.innerHTML = top + draftBanner(s) + (groups.length > 1 ? '<nav class="mg-tabs" role="tablist">' + groups.map(function (g) { return '<button type="button" role="tab" data-stg="' + g[0] + '" aria-selected="' + (ST.group === g[0]) + '">' + g[1] + '</button>'; }).join('') + '</nav>' : '') + (ST.group === 'po' ? '' : tiles) + body +
+    var groups = [['league', 'League']].concat(hasConf ? [['conf', 'Conference']] : [], hasDiv ? [['div', 'Division']] : [], (G.series || []).length ? [['po', 'Playoffs']] : [], hasPre ? [['pre', 'Preseason']] : []);
+    host.innerHTML = top + draftBanner(s) + (groups.length > 1 ? '<nav class="mg-tabs" role="tablist">' + groups.map(function (g) { return '<button type="button" role="tab" data-stg="' + g[0] + '" aria-selected="' + (ST.group === g[0]) + '">' + g[1] + '</button>'; }).join('') + '</nav>' : '') + (ST.group === 'po' || ST.group === 'pre' ? '' : tiles) + body +
       '<p class="gm-legend">P% points percentage · RW regulation wins · L10 last 10 games · LEFT games left · Ties go to points, then regulation wins, then goal difference</p>';
-    host.querySelectorAll('[data-stg]').forEach(function (b) { b.onclick = function () { ST.group = b.getAttribute('data-stg'); try { history.replaceState(null, '', ST.group === 'po' ? '#playoffs' : location.pathname); } catch (e) {} standingsPage(); }; });
+    host.querySelectorAll('[data-stg]').forEach(function (b) { b.onclick = function () { ST.group = b.getAttribute('data-stg'); try { history.replaceState(null, '', ST.group === 'po' ? '#playoffs' : ST.group === 'pre' ? '#preseason' : location.pathname); } catch (e) {} standingsPage(); }; });
   }
 
   // ---------- Stats ----------
@@ -245,8 +247,8 @@
   async function statsPage() {
     var c = await begin(); if (!c) return;
     var host = c.host, s = c.s, lg = c.lg;
-    var top = (lg.L.seasons.length ? lg.seasonBar(function () { G.sid = null; SX.key = ''; statsPage(); }) : '') + header('UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : '') + ' · ' + (SX.kind === 'playoff' ? 'PLAYOFFS' : 'REGULAR SEASON'), 'League stats', 'Skater and goalie leaders from every reported box score.',
-      '<span class="rc-seg wide" role="group" aria-label="Season part">' + [['regular', 'Regular season'], ['playoff', 'Playoffs']].map(function (x) { return '<button type="button" data-sk="' + x[0] + '" aria-pressed="' + (SX.kind === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>');
+    var top = (lg.L.seasons.length ? lg.seasonBar(function () { G.sid = null; SX.key = ''; statsPage(); }) : '') + header('UHL · NHL' + (s ? ' · ' + esc(s.name.toUpperCase()) : '') + ' · ' + (SX.kind === 'playoff' ? 'PLAYOFFS' : SX.kind === 'preseason' ? 'PRESEASON' : 'REGULAR SEASON'), 'League stats', 'Skater and goalie leaders from every reported box score.',
+      '<span class="rc-seg wide" role="group" aria-label="Season part">' + [['regular', 'Regular season'], ['playoff', 'Playoffs']].concat(G.games.some(function (g) { return g.kind === 'preseason'; }) ? [['preseason', 'Preseason']] : []).map(function (x) { return '<button type="button" data-sk="' + x[0] + '" aria-pressed="' + (SX.kind === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>');
     if (!s) { host.innerHTML = top; var box = document.createElement('div'); host.appendChild(box); return lg.noSeason(box, 'Stats'); }
     if (!G.games.length) { host.innerHTML = top + comingCard(s, 'Stats'); wireStats(host); return; }
     var key = s.id + '|' + SX.kind;
@@ -391,8 +393,8 @@
       sb.from('game_players').select('*, profiles(id, gamertag, avatar_url, jersey, discord_name)').eq('game_id', id),
       sb.from('game_lineups').select('*, profiles!game_lineups_user_id_fkey(id, gamertag, jersey, discord_name)').eq('game_id', id),
       fetchAll(function () { return sb.from('games').select('id, kind, week, starts_at, home_id, away_id, status, home_score, away_score, decided, forfeit').eq('season_id', sid).order('starts_at').order('id'); }),
-      sb.rpc('player_stats', { sid: sid, k: g.kind === 'playoff' ? 'playoff' : 'regular' }),
-      fetchAll(function () { return sb.from('game_players').select('team_id, game_id, sog, hits, pim, g, games!inner(season_id, status, kind)').eq('games.season_id', sid).eq('games.status', 'final').eq('games.kind', 'regular').in('team_id', [A, H]); })
+      sb.rpc('player_stats', { sid: sid, k: g.kind || 'regular' }),
+      fetchAll(function () { return sb.from('game_players').select('team_id, game_id, sog, hits, pim, g, games!inner(season_id, status, kind)').eq('games.season_id', sid).eq('games.status', 'final').eq('games.kind', g.kind === 'preseason' ? 'preseason' : 'regular').in('team_id', [A, H]); })
     ]);
     var tl = res[0].data || [], tm = {}; tl.forEach(function (t) { tm[t.id] = t; });
     var s = res[1].data || {}, box = res[2].data || [], lus = res[3].data || [], all = res[4], ps = res[5].data || [], tbox = res[6];
@@ -406,11 +408,11 @@
     var mine = false, managingTeams=[]; if (pro) { managingTeams=C.mine||[]; mine=managingTeams.length>0; } else if (U.user&&!demo) { var ms = await sb.from('team_staff').select('team_id').eq('user_id', U.user.id).in('team_id', [H, A]); managingTeams=(ms.data||[]).map(function(x){return x.team_id;});mine=managingTeams.length>0; }
     var staff = pro ? !!C.staff : !demo&&isStaff();
     // records and standings
-    var rows = table(all, tl), rank = {}, rec = {}; rows.forEach(function (x, i) { rank[x.t.id] = i + 1; rec[x.t.id] = x.w + '-' + x.l + '-' + x.otl; });
+    var rows = table(all, tl, g.kind === 'preseason' ? 'preseason' : 'regular'), rank = {}, rec = {}; rows.forEach(function (x, i) { rank[x.t.id] = i + 1; rec[x.t.id] = x.w + '-' + x.l + '-' + x.otl; });
     var recLine = function (tid) { return g.kind === 'playoff' ? '' : (rec[tid] || '0-0-0') + (rank[tid] ? ' · ' + ord(rank[tid]) : ''); };
     var gameNo = all.filter(function (x) { return x.kind === g.kind; }).map(function (x) { return x.id; }).indexOf(g.id) + 1;
     // season series between these two teams
-    var series = all.filter(function (x) { return (x.home_id === H && x.away_id === A) || (x.home_id === A && x.away_id === H); });
+    var series = all.filter(function (x) { return ((x.kind === 'preseason') === (g.kind === 'preseason')) && ((x.home_id === H && x.away_id === A) || (x.home_id === A && x.away_id === H)); });
     var sw = {}; sw[A] = 0; sw[H] = 0; series.forEach(function (x) { if (x.status === 'final') sw[x.home_score > x.away_score ? x.home_id : x.away_id]++; });
     var seriesChip = sw[A] === sw[H] ? (sw[A] ? 'Season series tied ' + sw[A] + '–' + sw[H] : 'First meeting this season') : 'Season series: ' + esc((sw[A] > sw[H] ? a : h).abbr || '') + ' leads ' + Math.max(sw[A], sw[H]) + '–' + Math.min(sw[A], sw[H]);
     if (series.filter(function (x) { return x.status === 'final'; }).length === 0 && series.length > 1) seriesChip = series.length + ' meetings this season';
@@ -439,7 +441,7 @@
     var reportLine = fin ? (demo?'Fictional demo result':pro?'Final · entered by Pro League staff':g.forfeit ? 'Forfeit recorded' : g.disputed ? 'Disputed · staff are reviewing it' : g.locked && !g.reported_team ? 'Set by staff' : g.confirmed ? 'Confirmed by both teams' : 'Reported by ' + esc((tm[g.reported_team] || {}).abbr || 'staff') + (g.reported_at ? ' · ' + esc(timeLabel(g.reported_at)) : '')) : '';
     var mid = fin ? '<div class="gc-score"><b>' + g.away_score + '</b><span>' + (g.forfeit ? 'FORFEIT' : g.decided === 'ot' ? 'FINAL/OT' : g.decided === 'so' ? 'FINAL/SO' : 'FINAL') + '</span><b>' + g.home_score + '</b></div><small class="gc-rep">' + reportLine + '</small>'
       : '<div class="gc-time">' + esc(new Date(g.starts_at).toLocaleTimeString(undefined, { timeZone: zone(), hour: 'numeric', minute: '2-digit' })) + '</div><span class="gc-pill">' + (g.status === 'postponed' ? 'Postponed' : g.status === 'cancelled' ? 'Cancelled' : started ? 'Awaiting the result' : until(g.starts_at)) + '</span>';
-    var hero = '<section class="gc-hero2"><div class="gc-in"><div class="gc-top"><span>'+ (demoKind==='plg'?'UHL PRO LEAGUE':'UHL · NHL') +' · ' + esc((s.name || '').toUpperCase()) + (g.week ? ' · ' + (g.kind === 'playoff' || pro ? 'ROUND ' : 'WEEK ') + g.week : '') + (gameNo ? ' · GAME ' + gameNo : '') + '</span><span>' + esc(dateLine) + '</span></div>' +
+    var hero = '<section class="gc-hero2"><div class="gc-in"><div class="gc-top"><span>'+ (demoKind==='plg'?'UHL PRO LEAGUE':'UHL · NHL') +' · ' + esc((s.name || '').toUpperCase()) + (g.kind === 'preseason' ? ' · PRESEASON' : g.week ? ' · ' + (g.kind === 'playoff' || pro ? 'ROUND ' : 'WEEK ') + g.week : '') + (gameNo ? ' · GAME ' + gameNo : '') + '</span><span>' + esc(dateLine) + '</span></div>' +
       '<div class="gc-row2">' + side(a, A, false) + '<div class="gc-mid2">' + mid + '</div>' + side(h, H, true) + '</div>' +
       '<div class="gc-acts">' + (!fin && !started && g.status === 'scheduled' ? '<a class="gc-b" href="' + ics(g, a, h) + '" download="uhl-game-' + g.id + '.ics">Add to calendar</a>' : '') + '<span class="gc-b ghost">' + seriesChip + '</span>' + (g.note && g.note !== 'Not needed' ? '<span class="gc-b ghost">' + esc(g.note) + '</span>' : '') + '</div></div></section>';
     var reportAllowed=g.status!=='cancelled'&&g.status!=='postponed'&&!g.forfeit&&Date.now()>=Date.parse(g.starts_at)-600000&&windowOpen(g);
@@ -1002,7 +1004,8 @@
       '<div class="ua-field"><label>Away</label><select data-f="a">' + teamOpts(g ? g.away_id : '') + '</select></div>' +
       '<div class="ua-field"><label>Home</label><select data-f="h">' + teamOpts(g ? g.home_id : (SC.teams[1] || {}).id) + '</select></div>' +
       (g && g.status !== 'final' ? '<div class="ua-field"><label>Status</label><select data-f="st">' + [['scheduled', 'Scheduled'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']].map(function (o) { return '<option value="' + o[0] + '"' + (g.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' : '') +
-      '<div class="ua-field"><label>Week</label><input type="text" inputmode="numeric" data-f="w" value="' + esc(g && g.week ? g.week : '') + '"></div>' +
+      (g && g.kind === 'playoff' ? '<input type="hidden" data-f="k" value="playoff">' : '<div class="ua-field"><label>Type</label><select data-f="k">' + [['regular', 'Regular season'], ['preseason', 'Preseason']].map(function (o) { return '<option value="' + o[0] + '"' + ((g ? g.kind : SC.addKind || 'regular') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>') +
+      '<div class="ua-field"><label>Week</label><input type="text" inputmode="numeric" data-f="w" value="' + esc(g && g.week ? g.week : '') + '" placeholder="Regular season only"></div>' +
       '<div class="ua-field sc-wide"><label>Note (public, optional)</label><input type="text" data-f="n" maxlength="300" value="' + esc(g && g.note ? g.note : '') + '" placeholder="e.g. Moved for the holiday"></div></div>' +
       '<div class="ua-actions"><button class="ua-btn small" type="button" data-scsave="' + (g ? g.id : 'new') + '">' + (g ? 'Save game' : 'Add game') + '</button><button class="ua-btn ghost small" type="button" data-sccancel>Cancel</button>' + (g ? '<button class="ua-btn ghost small ss-del" type="button" data-scdel="' + g.id + '">Delete game</button>' : '') + '</div></div>';
   }
@@ -1014,7 +1017,8 @@
     var bad = conflicts(SC.games), nBad = Object.keys(bad).length;
     var weeks = Number(s.weeks || 8), perTeam = n % 2 ? Math.round(slots * (n - 1) / n) : slots;
     var weekList = Array.from(new Set(SC.games.map(function (g) { return g.week; }).filter(Boolean))).sort(function (a, b) { return a - b; });
-    var list = SC.games.filter(function (g) { return !SC.week || (SC.week === 'bad' ? bad[g.id] : String(g.week) === SC.week); });
+    var pre = SC.games.filter(function (g) { return g.kind === 'preseason'; });
+    var list = SC.games.filter(function (g) { return !SC.week || (SC.week === 'bad' ? bad[g.id] : SC.week === 'pre' ? g.kind === 'preseason' : String(g.week) === SC.week && g.kind !== 'preseason'); });
     var days = [], by = {}; list.forEach(function (g) { var k = etDate(g.starts_at); if (!by[k]) { by[k] = []; days.push(k); } by[k].push(g); });
     var tm = {}; SC.teams.forEach(function (t) { tm[t.id] = t; });
     var lead = LEAD.indexOf(U.role) >= 0;
@@ -1026,15 +1030,20 @@
         (n < 2 ? '<div class="ua-note bad">Add at least two teams in Season creator first.</div>' : '') +
         '<div class="ua-actions">' + (lead ? (reg.length ? '<button class="ua-btn" type="button" id="sc-rebuild">Rebuild unplayed games</button><button class="ua-btn ghost" type="button" id="sc-clear">Clear unplayed games</button>' : '<button class="ua-btn" type="button" id="sc-gen"' + (n < 2 ? ' disabled' : '') + '>Generate schedule</button>') : '<span class="ua-fine">Only leadership can build the schedule.</span>') + '</div>' +
         (reg.length ? '<p class="ua-fine" style="margin:0">Rebuild keeps every game already played or reported (' + played + ' so far) and refills the rest from the dates above. Use it after adding or retiring a team.</p>' : '') + '</section>' +
+      (n >= 2 ? '<section class="ua-card"><div class="ua-status"><h2>Preseason</h2><span class="ua-fine" style="margin-left:auto">' + pre.length + ' preseason game' + (pre.length === 1 ? '' : 's') + '</span></div>' +
+        '<p class="ua-sub" style="margin-top:-8px">A few warm up games before the regular season, with the same teams and rosters. Lineups, game day, results and box scores work as usual, and roster moves carry straight into the season. Preseason has its own standings and stats and never counts toward the regular season, playoff seeding, weekly player limits or careers.</p>' +
+        '<div class="ua-grid3"><div class="ua-field"><label for="sc-pday">Preseason night (ET)</label><input type="date" id="sc-pday" value="' + esc(SC.pday || '') + '"></div><div class="ua-field"><span class="ua-lbl">Time slots</span><div class="ua-chips" id="sc-pslots">' + (s.game_times || ['21:00']).map(function (x, i) { return '<label class="ua-chip"><input type="checkbox" value="' + x + '"' + (i === 0 ? ' checked' : '') + '><span>' + t12(x) + '</span></label>'; }).join('') + '</div></div>' +
+        '<div class="ua-field"><span class="ua-lbl">What you get</span><p class="ua-fine" style="margin:6px 0 0">Every team plays once in each slot you tick, against a different opponent each time' + (n % 2 ? '; with ' + n + ' teams one team sits each slot' : '') + '.</p></div></div>' +
+        '<div class="ua-actions"><button class="ua-btn" type="button" id="sc-pre"' + (lead ? '' : ' disabled') + '>Add preseason night</button><button class="ua-btn ghost" type="button" id="sc-preone">Add one preseason game</button></div></section>' : '') +
       (SC.games.length ? '<section class="ua-card"><div class="ua-status"><h2>Publish</h2><span class="ua-badge' + (s.schedule_published ? '' : ' off') + '" style="margin-left:auto">' + (s.schedule_published ? 'PUBLISHED' : 'NOT PUBLISHED') + '</span></div><p class="ua-sub" style="margin:0">' + (s.schedule_published ? 'Everyone can see the schedule, scores and standings' + (s.is_test ? ' (staff only, since this is a test season)' : '') + '.' : 'Only staff and team management can see it right now. Check it over, fix any conflicts, then publish.') + '</p>' +
         (lead ? '<div class="ua-actions"><button class="ua-btn' + (s.schedule_published ? ' ghost' : '') + '" type="button" id="sc-pub">' + (s.schedule_published ? 'Unpublish' : 'Publish schedule') + '</button><a class="ua-btn ghost" href="schedule.html" target="_blank" rel="noopener">View public page</a></div>' : '') + '</section>' : '') +
       '<section class="ua-card"><div class="ua-status"><h2>Games</h2><span class="ua-fine" style="margin-left:auto">' + SC.games.length + ' games' + (nBad ? ' · <b class="sc-bad">' + nBad + ' in conflict</b>' : '') + '</span></div>' +
-        '<div class="ss-add"><select id="sc-week" aria-label="Week"><option value="">All weeks</option>' + (nBad ? '<option value="bad"' + (SC.week === 'bad' ? ' selected' : '') + '>Conflicts only</option>' : '') + weekList.map(function (w) { return '<option value="' + w + '"' + (String(w) === SC.week ? ' selected' : '') + '>Week ' + w + '</option>'; }).join('') + '</select><button class="ua-btn ghost small" type="button" id="sc-addbtn">Add a game</button></div>' +
+        '<div class="ss-add"><select id="sc-week" aria-label="Week"><option value="">All weeks</option>' + (pre.length ? '<option value="pre"' + (SC.week === 'pre' ? ' selected' : '') + '>Preseason</option>' : '') + (nBad ? '<option value="bad"' + (SC.week === 'bad' ? ' selected' : '') + '>Conflicts only</option>' : '') + weekList.map(function (w) { return '<option value="' + w + '"' + (String(w) === SC.week ? ' selected' : '') + '>Week ' + w + '</option>'; }).join('') + '</select><button class="ua-btn ghost small" type="button" id="sc-addbtn">Add a game</button></div>' +
         (SC.add ? gameEditor(null) : '') +
         (days.length ? days.map(function (k) { return '<div class="sc-day"><span class="ua-lbl">' + esc(etDay(by[k][0].starts_at).toUpperCase()) + '</span>' + by[k].map(function (g) {
           var h = tm[g.home_id] || {}, a = tm[g.away_id] || {};
           return '<div class="sc-g' + (bad[g.id] ? ' bad' : '') + (g.status === 'cancelled' ? ' off' : '') + '"><span class="sc-t">' + t12(etTime(g.starts_at)) + '</span><span class="sc-m">' + logo(a.name, 22) + '<b>' + esc(a.abbr || '?') + '</b>' + (g.status === 'final' ? ' ' + g.away_score : '') + ' <i>at</i> ' + logo(h.name, 22) + '<b>' + esc(h.abbr || '?') + '</b>' + (g.status === 'final' ? ' ' + g.home_score : '') + '</span>' +
-            '<span class="sc-s">' + (bad[g.id] ? '<span class="ua-badge warn">CONFLICT</span>' : '') + (g.status !== 'scheduled' ? '<span class="ua-badge off">' + g.status.toUpperCase() + '</span>' : '') + (g.week ? '<small>W' + g.week + '</small>' : '') + '<button class="ua-btn ghost small" type="button" data-sce="' + g.id + '">Edit</button></span></div>' + (SC.edit === g.id ? gameEditor(g) : '');
+            '<span class="sc-s">' + (bad[g.id] ? '<span class="ua-badge warn">CONFLICT</span>' : '') + (g.status !== 'scheduled' ? '<span class="ua-badge off">' + g.status.toUpperCase() + '</span>' : '') + (g.kind === 'preseason' ? '<span class="ua-badge pre">PRESEASON</span>' : g.kind === 'playoff' ? '<span class="ua-badge">PLAYOFFS</span>' : g.week ? '<small>W' + g.week + '</small>' : '') + '<button class="ua-btn ghost small" type="button" data-sce="' + g.id + '">Edit</button></span></div>' + (SC.edit === g.id ? gameEditor(g) : '');
         }).join('') + '</div>'; }).join('') : '<p class="ua-sub" style="margin:0">' + (SC.games.length ? 'No games in that week.' : 'No games yet. Generate the schedule above, or add games one at a time.') + '</p>') + '</section>';
     SC.msg = SC.err = '';
     var done = async function (r, ok) { if (r.error) SC.err = r.error.message; else SC.msg = typeof ok === 'function' ? ok(r.data) : ok; await scLoad(); rerender(); };
@@ -1048,7 +1057,27 @@
     var cl = $('sc-clear'); if (cl) cl.onclick = async function () { if (!sure(cl, 'Tap again: deletes every unplayed game')) return; done(await sb.rpc('clear_schedule', { sid: s.id }), function (n2) { return n2 + ' unplayed games removed.'; }); };
     var pb = $('sc-pub'); if (pb) pb.onclick = async function () { done(await sb.from('seasons').update({ schedule_published: !s.schedule_published }).eq('id', s.id), s.schedule_published ? 'Unpublished. Only staff and management can see it now.' : 'Published. The schedule, standings and stats pages are live.'); };
     var wk = $('sc-week'); if (wk) wk.onchange = function () { SC.week = wk.value; rerender(); };
-    var ab = $('sc-addbtn'); if (ab) ab.onclick = function () { SC.add = !SC.add; SC.edit = null; rerender(); };
+    var ab = $('sc-addbtn'); if (ab) ab.onclick = function () { SC.add = !SC.add; SC.addKind = 'regular'; SC.edit = null; rerender(); };
+    var p1 = $('sc-preone'); if (p1) p1.onclick = function () { SC.add = true; SC.addKind = 'preseason'; SC.edit = null; rerender(); var e = el.querySelector('[data-sced="new"]'); if (e) e.scrollIntoView({ block: 'center' }); };
+    var pd = $('sc-pday'); if (pd) pd.onchange = function () { SC.pday = pd.value; };
+    var pb2 = $('sc-pre'); if (pb2) pb2.onclick = async function () {
+      var day = $('sc-pday').value, picks = Array.prototype.map.call(el.querySelectorAll('#sc-pslots input:checked'), function (c) { return c.value; });
+      if (!day || !picks.length) { SC.err = 'Pick a date and at least one time slot.'; return rerender(); }
+      // circle method round robin; each new preseason slot takes the next round, so opponents rotate
+      var ids = active.map(function (t) { return t.id; }); if (ids.length % 2) ids.push(null);
+      var rounds = ids.length - 1, start = Math.round(pre.length / Math.floor(active.length / 2)) || 0, made = 0, err = null;
+      pb2.disabled = true; pb2.textContent = 'Adding...';
+      for (var i = 0; i < picks.length && !err; i++) {
+        var r0 = (start + i) % rounds, arr = [ids[0]].concat(ids.slice(1).slice(r0).concat(ids.slice(1).slice(0, r0)));
+        for (var j = 0; j < arr.length / 2 && !err; j++) {
+          var x = arr[j], y = arr[arr.length - 1 - j]; if (x == null || y == null) continue;
+          var home = (r0 + j) % 2 ? x : y, away = home === x ? y : x;
+          var res = await sb.rpc('save_game', { gid: null, sid: s.id, d: day, t: picks[i], home: home, away: away, st: 'scheduled', k: 'preseason', wk: null, msg: null });
+          if (res.error) err = res.error; else made++;
+        }
+      }
+      done(err ? { error: err } : { data: made }, function (n2) { return n2 + ' preseason games added for ' + etDay(day + 'T17:00:00Z') + '.'; });
+    };
     el.querySelectorAll('[data-sce]').forEach(function (b) { b.onclick = function () { var id = Number(b.getAttribute('data-sce')); SC.edit = SC.edit === id ? null : id; SC.add = false; rerender(); }; });
     el.querySelectorAll('[data-sccancel]').forEach(function (b) { b.onclick = function () { SC.edit = null; SC.add = false; rerender(); }; });
     el.querySelectorAll('[data-sced] [data-f=t]').forEach(function (s2) { s2.onchange = function () { s2.parentNode.querySelector('[data-f=t2]').hidden = s2.value !== 'other'; }; });
@@ -1056,7 +1085,7 @@
       var box = b.closest('[data-sced]'), f = function (k) { var i = box.querySelector('[data-f=' + k + ']'); return i ? i.value.trim() : ''; };
       var t = f('t') === 'other' ? f('t2') : f('t'), id = b.getAttribute('data-scsave'), wv = f('w').replace(/\D/g, '');
       b.disabled = true;
-      var r = await sb.rpc('save_game', { gid: id === 'new' ? null : Number(id), sid: s.id, d: f('d'), t: t, home: Number(f('h')), away: Number(f('a')), st: f('st') || 'scheduled', k: 'regular', wk: wv ? Number(wv) : null, msg: f('n') || null });
+      var r = await sb.rpc('save_game', { gid: id === 'new' ? null : Number(id), sid: s.id, d: f('d'), t: t, home: Number(f('h')), away: Number(f('a')), st: f('st') || 'scheduled', k: f('k') || 'regular', wk: wv && f('k') !== 'preseason' ? Number(wv) : null, msg: f('n') || null });
       if (!r.error) { SC.edit = null; SC.add = false; }
       done(r, id === 'new' ? 'Game added.' : 'Game saved.' + (s.schedule_published && !s.is_test ? ' Both teams were notified if the time or status changed.' : ''));
     }; });
