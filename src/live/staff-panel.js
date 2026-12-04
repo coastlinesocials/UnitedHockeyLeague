@@ -28,7 +28,7 @@
       ['rosterreq', 'Roster requests', SUPPORT, 'rreqc', 'Release, IR, activation and training camp requests from team management.'],
       ['draftc', 'Draft control', SUPPORT, 'draftcc', 'Set the order, start the draft, pick for a team, undo, skip and finish.'],
       ['waiversc', 'Waivers', SUPPORT, 'waiverc', 'Players on waivers, claims, the priority order, and processing.'],
-      ['biddingc', 'Bidding control', SUPPORT, 'bidc', 'Open a bidding window, see every bid, close it and sign the winners.'],
+      ['biddingc', 'Bidding control', SUPPORT, 'bidc', 'Open live bidding, watch every bid and clock, and close first bids early.'],
       ['transactions', 'Transactions', SUPPORT, 'txc', 'Every signing, pick, trade, release and front office move, in one log.']]],
     ['GAME NIGHT', [
       ['gameday', 'Game day settings', LEAD, 'gamedayc', 'Configure server locations, fallback order and game day deadlines.'],

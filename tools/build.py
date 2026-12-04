@@ -82,7 +82,7 @@ def emit(src_text, out_path, title, live):
         xdc = xdc[:fm[-1].start()] + '\n' + xdc[fm[-1].end():]
     assert '</script' not in xdc
     pre = '<script>window.UHL_LIVE = true;</script>\n' if live else ''
-    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-season.js"></script>\n<script src="staff-rosters.js"></script>\n<script src="staff-discipline.js"></script>\n<script src="staff-ops.js"></script>\n<script src="profiles.js"></script>\n<script src="notes.js"></script>\n<script src="league.js"></script>\n<script src="manager.js"></script>\n<script src="games.js"></script>\n<script src="office.js"></script>\n<script src="ticker.js"></script>\n<script src="matchups.js"></script>\n<script src="home.js"></script>\n<script src="staff-discord.js"></script>\n<script src="demo-seasons.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
+    post = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n<script src="live.js"></script>\n<script src="live-more.js"></script>\n<script src="staff-season.js"></script>\n<script src="staff-rosters.js"></script>\n<script src="staff-discipline.js"></script>\n<script src="staff-ops.js"></script>\n<script src="profiles.js"></script>\n<script src="notes.js"></script>\n<script src="league.js"></script>\n<script src="manager.js"></script>\n<script src="games.js"></script>\n<script src="office.js"></script>\n<script src="ticker.js"></script>\n<script src="matchups.js"></script>\n<script src="bidding.js"></script>\n<script src="home.js"></script>\n<script src="staff-discord.js"></script>\n<script src="demo-seasons.js"></script>\n<script src="staff-panel.js"></script>\n') if live else ''
     desc = ''
     if live:
         filename = os.path.basename(out_path)
@@ -145,6 +145,7 @@ def build_live():
     shutil.copy(os.path.join(ROOT, 'src/live/staff-discord.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/ticker.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/matchups.js'), out)
+    shutil.copy(os.path.join(ROOT, 'src/live/bidding.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/home.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-season.js'), out)
     shutil.copy(os.path.join(ROOT, 'src/live/staff-rosters.js'), out)
@@ -177,6 +178,8 @@ def build_live():
     s, t = synth('UHL Season Timeline', hero('NEWS', 'Season timeline', 'Every key date for the season. Anything not set yet says to be announced.')); emit(s, os.path.join(out, 'timeline.html'), t, True)
     # live only: public profiles for every account
     s, t = synth('UHL Player Profile', '<div class="uhl {{mode}}"></div>'); emit(s, os.path.join(out, 'profile.html'), t, True)
+    # live only: free agent bidding board
+    s, t = synth('UHL Bidding', '<div class="uhl {{mode}}"></div>'); emit(s, os.path.join(out, 'bidding.html'), t, True)
     # live-only Pro League portal and staff portal, separate from NHL/AHL
     for fn in ('proleague.js', 'pro-views.js', 'proleague.css'):
         shutil.copy(os.path.join(ROOT, 'src/live', fn), out)

@@ -5,7 +5,7 @@
     ['ahl', 'UHL AHL', 'AHL', 'Development and farm league', /^AHL$/],
     ['evt', 'Lower Mainland Showdown', 'Event', 'Staff run tournament · custom teams', /staff events|custom/i]
   ];
-  var SECTIONS = [['Overview', 'index.html'], ['Matchups', 'matchups.html'], ['Schedule', 'schedule.html'], ['Standings', 'standings.html'], ['Stats', 'stats.html'], ['Teams', 'team.html'], ['Rosters', 'rosters.html'], ['Draft', 'draft.html'], ['Free agents', 'freeagents.html'], ['Transactions', 'transactions.html'], ['Lineups', 'lineups.html']];
+  var SECTIONS = [['Overview', 'index.html'], ['Matchups', 'matchups.html'], ['Schedule', 'schedule.html'], ['Standings', 'standings.html'], ['Stats', 'stats.html'], ['Teams', 'team.html'], ['Rosters', 'rosters.html'], ['Draft', 'draft.html'], ['Bidding', 'bidding.html'], ['Free agents', 'freeagents.html'], ['Transactions', 'transactions.html'], ['Lineups', 'lineups.html']];
   var NAV = [
     ['News', 'news.html', [['News', 'news.html', 'Announcements, recaps and trades'], ['Media', 'media.html', 'Highlights, streams, graphics and podcasts'], ['Season timeline', 'timeline.html', 'Every key date for the season']]],
     ['Help', 'help.html', [['Help Centre', 'help.html', 'Player and management tutorials, videos and guides'], ['Help and tickets', 'support.html', 'Contact league staff']]],

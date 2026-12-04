@@ -74,14 +74,14 @@
     if (M.tab === 'bids') {
       var w = await sb.from('bid_windows').select('*').eq('season_id', sid).order('id', { ascending: false }).limit(1);
       M.win = (w.data || [])[0] || null; M.bids = []; M.bpool = [];
-      if (M.win) {
+      if (M.win && !M.win.live) {
         var b = await sb.from('bids').select('*, profiles!bids_user_id_fkey(id, gamertag, avatar_url, primary_pos, discord_name)').eq('window_id', M.win.id).eq('team_id', tid).order('amount', { ascending: false }); M.bids = b.data || [];
         if (M.win.status === 'open') { var bp = await sb.rpc('bid_pool', { wid: M.win.id }); M.bpool = bp.data || []; }
       }
       var r2 = await sb.from('roster_spots').select('status, contract_amount').eq('team_id', tid); M.roster = r2.data || [];
     }
     if (M.tab === 'waivers') {
-      var wv = await sb.from('waivers').select('*, profiles(id, gamertag, avatar_url, primary_pos, platform, discord_name)').eq('season_id', sid).order('placed_at', { ascending: false }).limit(40);
+      var wv = await sb.from('waivers').select('*, profiles(id, gamertag, avatar_url, primary_pos, secondary_pos, platform, discord_name)').eq('season_id', sid).order('placed_at', { ascending: false }).limit(40);
       M.waivers = wv.data || [];
       var wc = await sb.from('waiver_claims').select('waiver_id, team_id').eq('team_id', tid); M.claims = {}; (wc.data || []).forEach(function (c) { M.claims[c.waiver_id] = 1; });
       var wo = await sb.rpc('waiver_order', { sid: sid }); M.worder = wo.data || [];
@@ -166,6 +166,7 @@
   }
   function bidsView() {
     var w = M.win, s = M.season;
+    if (w && w.live) return '<div id="mg-live"></div>';
     if (!w) return '<section class="ua-card"><h2>No bidding yet</h2><p class="ua-sub" style="margin:0">Staff open bidding windows for free agents. You\'ll get a notification when one opens.</p></section>';
     var used = M.roster.filter(function (x) { return x.status === 'active'; }).reduce(function (n, x) { return n + (x.contract_amount || 0); }, 0);
     var mine = {}; M.bids.forEach(function (b) { if (b.status === 'active') mine[b.user_id] = b; });
@@ -181,14 +182,29 @@
   }
   function waiversView() {
     var open = (M.waivers || []).filter(function (w) { return w.status === 'on'; }), done = (M.waivers || []).filter(function (w) { return w.status !== 'on'; });
-    var pos = M.worder.indexOf(M.team) + 1;
-    var left = function (d) { var ms = new Date(d) - Date.now(); if (ms <= 0) return 'claims closed, waiting on staff'; var h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return (h ? h + 'h ' : '') + m + 'm left to claim'; };
-    return '<section class="ua-card"><div class="ua-status"><h2>Waivers</h2><span class="ua-fine" style="margin-left:auto">Your waiver priority: <b>' + (pos || '?') + '</b> of ' + M.worder.length + '</span></div>' +
-      '<p class="ua-sub" style="margin:0">Players being sent down to training camp pass through waivers first. Claim anyone you want: when staff process waivers, the claiming team highest in priority gets them on its active roster; conditional claims require both roster and cap space at their current contract, and drops to the bottom of the order. Unclaimed players go to their own team\'s training camp.</p></section>' +
-      '<section class="ua-card"><h2>On waivers now</h2>' + (open.length ? open.map(function (w) { var mine = M.claims[w.id], own = w.from_team === M.team;
-        return '<div class="ua-hrow">' + who(w.profiles, w.user_id) + '<b class="ua-pos">' + esc((w.profiles || {}).primary_pos || '?') + '</b><span class="ds-what"><strong>From ' + esc((M.by[w.from_team] || {}).name || 'a team') + (w.contract_amount != null ? ' · ' + short(w.contract_amount) + ', ' + w.contract_seasons + 'y' : '') + '</strong><small>' + (w.conditional?'Conditional · ':'') + left(w.expires_at) + '</small></span>' +
-          (own ? '<span class="ua-fine">Your release</span>' : mine ? '<span class="ua-badge">CLAIMED</span><button class="ua-btn ghost small" type="button" data-wun="' + w.id + '">Withdraw claim</button>' : (new Date(w.expires_at) > Date.now() ? '<button class="ua-btn small" type="button" data-wclaim="' + w.id + '">Claim</button>' : '')) + '</div>'; }).join('') : '<p class="ua-fine">Nobody is on waivers right now.</p>') + '</section>' +
-      (done.length ? '<section class="ua-card"><h2>Recently processed</h2>' + done.slice(0, 12).map(function (w) { return '<div class="ss-log"><span>' + esc(window.UHLLive.displayName(w.profiles,w.user_id,false)) + ' · ' + (w.status === 'claimed' ? 'claimed by ' + esc((M.by[w.claimed_by] || {}).name || '') : w.status === 'cleared' ? 'cleared, to ' + esc((M.by[w.from_team] || {}).abbr || 'their') + ' training camp' : 'cancelled') + '</span><small>' + when(w.processed_at || w.placed_at) + '</small></div>'; }).join('') + '</section>' : '');
+    var pos = M.worder.indexOf(M.team) + 1, mineN = open.filter(function (w) { return M.claims[w.id]; }).length;
+    var left = function (d) { var ms = new Date(d) - Date.now(); if (ms <= 0) return 'Closed'; var h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return (h ? h + 'h ' : '') + m + 'm'; };
+    var init = function (p) { var n = window.UHLLive.displayName(p || {}, (p || {}).id, false); return String(n || '?').replace(/[^A-Za-z0-9 ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(function (x) { return x[0]; }).join('').toUpperCase(); };
+    var face = function (p) { p = p || {}; return p.avatar_url ? '<img class="bd-av" src="' + esc(p.avatar_url) + '" alt="" style="width:40px;height:40px">' : '<span class="bd-av" style="width:40px;height:40px;font-size:14px">' + esc(init(p)) + '</span>'; };
+    var team = function (id) { return M.by[id] || {}; };
+    var head = '<section class="ua-card"><div class="ua-status"><h2>Waivers</h2></div>' +
+      '<div class="bd-money wv-tiles"><div><span>YOUR PRIORITY</span><b>' + (pos || '–') + ' <small>of ' + M.worder.length + '</small></b><small>' + (pos === 1 ? 'You get the next claim' : 'Claims go to the team highest up') + '</small></div><div><span>ON WAIVERS NOW</span><b>' + open.length + '</b><small>' + (open.length ? 'Claim anyone you want' : 'Nobody right now') + '</small></div><div><span>YOUR CLAIMS</span><b>' + mineN + '</b><small>' + (mineN ? 'Decided when staff process' : 'None in') + '</small></div></div>' +
+      '<div class="wv-order"><span class="ua-lbl">CLAIM PRIORITY</span><ol>' + M.worder.map(function (id, i) { var t = team(id); return '<li' + (id === M.team ? ' class="me"' : '') + '><i>' + (i + 1) + '</i>' + logo(t.name, 20) + '<span>' + esc(t.abbr || '') + '</span></li>'; }).join('') + '</ol></div>' +
+      '<details class="wv-how"><summary>How waivers work</summary><ul><li>A player sent from a roster down to training camp sits on waivers for 24 hours.</li><li>Any team can claim him. When staff process waivers, the claiming team highest in priority with roster room gets him on its active roster at his current contract, and drops to the bottom of the order.</li><li>Conditional claims (late in the season) also need cap space for his contract.</li><li>If nobody claims him, he clears and goes to his own team\'s training camp.</li></ul></details></section>';
+    var cards = open.length ? '<div class="bd-grid">' + open.map(function (w) {
+      var mine = M.claims[w.id], own = w.from_team === M.team, p = w.profiles || {}, t = team(w.from_team), live = new Date(w.expires_at) > Date.now();
+      var act = own ? '<span class="wv-note">Your player. He comes back to your camp if nobody claims him.</span>' : mine ? '<button class="ua-btn ghost small" type="button" data-wun="' + w.id + '">Withdraw claim</button>' : live ? '<button class="ua-btn small" type="button" data-wclaim="' + w.id + '">Claim</button>' : '<span class="wv-note">Claims are closed. Staff process him next.</span>';
+      return '<article class="bd-card' + (mine ? ' lead' : '') + '"><div class="bd-open" style="cursor:default">' + face(p) + '<span class="bd-nm"><b>' + esc(window.UHLLive.displayName(p, w.user_id, false)) + '</b><small>' + esc(p.primary_pos || '?') + ((p.secondary_pos || []).length ? ' · ' + esc(p.secondary_pos.join(' ')) : '') + (p.platform ? ' · ' + (p.platform === 'xbox' ? 'Xbox' : 'PS') : '') + '</small></span><span class="bd-chip' + (live ? ' live' : '') + '">' + esc(left(w.expires_at)) + '</span></div>' +
+        '<div class="wv-from">' + logo(t.name, 22) + '<span>From <b>' + esc(t.name || 'a team') + '</b></span></div>' +
+        '<div class="bd-price"><b>' + (w.contract_amount != null ? short(w.contract_amount) : '–') + '</b><small>' + w.contract_seasons + ' season' + (w.contract_seasons > 1 ? 's' : '') + (w.conditional ? ' · conditional' : '') + '</small>' + (mine ? '<span class="bd-mine ok">You claimed him</span>' : '') + '</div>' +
+        '<div class="bd-act">' + act + '</div></article>';
+    }).join('') + '</div>' : '<section class="ua-card"><p class="ua-sub" style="margin:0">Nobody is on waivers right now. Players show up here when a team sends someone from its roster down to training camp.</p></section>';
+    var results = done.length ? '<section class="ua-card"><h2>Recent results</h2><div class="wv-res">' + done.slice(0, 12).map(function (w) {
+      var t = team(w.status === 'claimed' ? w.claimed_by : w.from_team), res = w.status === 'claimed' ? '<span class="bd-chip done">CLAIMED</span>' : w.status === 'cleared' ? '<span class="bd-chip">CLEARED</span>' : '<span class="bd-chip">CANCELLED</span>';
+      var txt = w.status === 'claimed' ? 'to ' + logo(t.name, 18) + '<b>' + esc(t.name || '') + '</b>' + (w.claimed_by === M.team ? ' <em>(you)</em>' : '') : w.status === 'cleared' ? 'to ' + logo(t.name, 18) + esc(t.abbr || '') + ' training camp' : 'returned to ' + logo(t.name, 18) + esc(t.abbr || '');
+      return '<div class="wv-r">' + res + '<span class="wv-rn">' + esc(window.UHLLive.displayName(w.profiles, w.user_id, false)) + '</span><span class="wv-rt">' + txt + '</span><small>' + when(w.processed_at || w.placed_at) + '</small></div>';
+    }).join('') + '</div></section>' : '';
+    return head + '<div class="rc-top"><span class="rc-tl"><span class="rc-k">CLAIM WINDOW</span><h1>On waivers now</h1></span></div>' + cards + results;
   }
   var ROLE_T = { owner: 'Owner', gm: 'General Manager', agm: 'Assistant GM' };
   function mgmtView() {
@@ -252,12 +268,13 @@
     host.innerHTML = (M.season.is_demo?window.UHLDemoPreview.notice():M.season.is_test ? '<div class="lg-test"><b>TEST</b><span>Test season. You can run any team here exactly like its owner: pick a team above and try waivers, trades, bidding, the draft and lineups. Nothing here touches real seasons.</span></div>' : '') +
       '<div class="mg-head">' + logo(t.name, 56) + '<span class="rc-tl"><span class="rc-k">MANAGER HUB · ' + esc(M.season.name.toUpperCase()) + '</span><h1>' + esc(t.name || '') + '</h1><span class="rc-sub">' + (role ? 'You\'re the ' + (role === 'owner' ? 'Owner' : role.toUpperCase()) : isStaff() && M.season.is_test && !M.season.is_demo ? 'Acting as this team (staff, test season)' : isStaff() ? 'Viewing as staff' : '') + ' · <a class="ua-link" href="team.html?id=' + t.id + '">Team page</a></span></span><span class="mg-pickers">' + seasonPick + teamPick + '</span></div>' +
       '<nav class="mg-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-mtab="' + x[0] + '" aria-selected="' + (M.tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</nav>' +
-      (M.msg ? '<div class="ua-note">' + esc(M.msg) + '</div>' : '') + (M.err ? '<div class="ua-note bad">' + esc(M.err) + '</div>' : '') + (!M.season.is_demo&&['roster','bids','waivers','trades','lineups'].includes(M.tab)?complianceSummary():'') + (M.season.is_demo?'':tutorialHelp()) + body + (M.tab==='roster'?irForm():'');
+      (M.msg ? '<div class="ua-note">' + esc(M.msg) + '</div>' : '') + (M.err ? '<div class="ua-note bad">' + esc(M.err) + '</div>' : '') + (!M.season.is_demo&&['roster','bids','waivers','trades','lineups'].includes(M.tab)&&!(M.tab==='bids'&&M.win&&M.win.live)?complianceSummary():'') + (M.season.is_demo?'':tutorialHelp()) + body + (M.tab==='roster'?irForm():'');
     M.msg = M.err = '';
     wire(host);
   }
   async function act(fn, args, ok) { var r = await sb.rpc(fn, args); if (r.error) M.err = r.error.message; else M.msg = typeof ok === 'function' ? ok(r.data) : ok; await loadTab(); render(); }
   function wire(host) {
+    if (M.tab === 'bids' && M.win && M.win.live && window.UHLBidBoard) window.UHLBidBoard(host.querySelector('#mg-live'), { season: M.season, window: M.win, team: M.team });
     var ir=host.querySelector('#mg-ir');if(ir)ir.onsubmit=function(e){e.preventDefault();var a=ir.elements;act('uhl_ir_submit',{tid:M.team,uid:a.player.value,wk:Number(a.week.value),duration:Number(a.duration.value),replacement:a.replacement.value||null,p_reason:a.reason.value,p_evidence:a.evidence.value},'IR request submitted for staff approval.');};
     if (ext(M.tab) && ext(M.tab).wire) ext(M.tab).wire(host, M, ctx);
     host.querySelectorAll('[data-mtab]').forEach(function (b) { b.onclick = async function () { M.tab = b.getAttribute('data-mtab'); M.q = ''; M.pos = ''; try { history.replaceState(null, '', '#' + M.tab); } catch (e) {} await loadTab(); render(); }; });
