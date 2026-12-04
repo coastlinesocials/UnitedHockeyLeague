@@ -211,6 +211,29 @@
   window.UHLPages = window.UHLPages || {};
   window.UHLPages['bidding.html'] = page;
 
+  // ---------- the Bidding tab only shows when bidding is close ----------
+  // Shown when a "bidding" date on the season timeline is within a week (or up to a week past), when a window is
+  // running or ended in the last week, on the Bidding page itself, and always for staff.
+  (function () {
+    var root = document.documentElement, KEY = 'uhl-bid-tab';
+    try { if (sessionStorage.getItem(KEY) === '1') root.classList.add('uhl-bidding-on'); } catch (e) {}
+    if (U.page() === 'bidding.html') root.classList.add('uhl-bidding-on');
+    (U.ready || Promise.resolve()).then(async function () {
+      var on = U.page() === 'bidding.html' || ['lead', 'founder', 'commish', 'staff'].indexOf(U.role) >= 0, week = 7 * 864e5, now = Date.now();
+      if (!on) {
+        var r = await sb.from('seasons').select('id, settings').eq('published', true).eq('is_test', false).order('created_at', { ascending: false }).limit(1);
+        var s = r.data && r.data[0];
+        if (s) {
+          var tl = (s.settings && Array.isArray(s.settings.timeline)) ? s.settings.timeline : [];
+          on = tl.some(function (x) { var t = x.date ? Date.parse(x.date + 'T12:00:00Z') : NaN; return /bid/i.test(x.label || '') && t - now <= week && now - t <= week; });
+          if (!on) { var w = await latestWindow(s.id); on = !!w && (w.status !== 'processed' || now - Date.parse(w.processed_at || w.closes_at) <= week); }
+        }
+      }
+      root.classList.toggle('uhl-bidding-on', on);
+      try { sessionStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    });
+  })();
+
   // ---------- "bidding is live" strip on the home page ----------
   if (U.page() === 'index.html') {
     (U.ready || Promise.resolve()).then(async function () {
