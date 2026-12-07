@@ -2042,7 +2042,7 @@ html:not(.uhl-bidding-on) .uhl-sub a[href="bidding.html"],html:not(.uhl-bidding-
 <script id="dc-logic-src">
 class Component extends DCLogic {
   componentDidMount() {
-    fetch('history.json').then(r => r.json()).then(d => { this.data = d; this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
+    window.UHLLoadHistory().then(d => { this.data = d; this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
   }
   renderVals() {
     const s = this.state || {};
