@@ -2107,7 +2107,7 @@ class Component extends DCLogic {
     const readHash = () => { this.setState({ pick: (location.hash || '').slice(1) || null, kind: undefined, type: undefined, recOpen: undefined, copied: undefined }); try { window.scrollTo({ top: 0 }); } catch (e) {} };
     window.addEventListener('hashchange', readHash);
     readHash();
-    fetch('history.json').then(r => r.json()).then(d => { this.data = d; this.prep(d); this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
+    window.UHLLoadHistory().then(d => { this.data = d; this.prep(d); this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
   }
   prep(d) {
     // league leaders per season (regular season, trades combined)
@@ -2145,7 +2145,8 @@ class Component extends DCLogic {
     const base = { mode: dark ? 'dark' : 'light', modeLabel: dark ? 'Light mode' : 'Dark mode', toggle: () => set({ dark: !dark }) };
     const d = this.data;
     if (!d) return Object.assign(base, { loading: true, loaded: false, loadingText: s.failed ? 'The archive could not be loaded. Refresh the page to try again.' : 'Loading player…' });
-    const key = s.pick && d.players[s.pick] ? s.pick : this.topKey;
+    const picked = (d.__legacyAliases || {})[s.pick] || s.pick;
+    const key = picked && d.players[picked] ? picked : this.topKey;
     const p = d.players[key];
     const pro = new URLSearchParams(location.search).get('league') === 'pro';
     const combined = (window.UHLCombinedCareer || {})[key];
