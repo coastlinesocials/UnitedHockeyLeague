@@ -436,14 +436,15 @@
   }
 
   function profileTab(p) {
+    var identityLocked=!!p.gaming_identity_locked;
     var zone = p.timezone || guessZone();
     var LINKS = [['xbox_gt', 'XBL', 'Xbox gamertag', p.platform === 'xbox' ? p.gamertag : ''], ['psn_id', 'PSN', 'PlayStation ID', p.platform === 'playstation' ? p.gamertag : ''], ['ea_id', 'EA', 'EA ID', 'Helps match your stats from EA'], ['twitch', 'TW', 'Twitch', 'Your channel name'], ['youtube', 'YT', 'YouTube', 'Channel handle, like @name'], ['x_handle', 'X', 'X (Twitter)', 'Handle, like @name']];
     var lk = (hist.linked || [])[0];
     var careerCard = lk ? '<a class="acc-careercard" href="player.html#' + esc(lk.id) + '"><span><span class="acc-k">YOUR UHL CAREER</span><strong>' + esc(lk.name) + '</strong><small>' + esc(seasonsText(lk.seasons)) + (lk.last_team ? ' · last with ' + esc(lk.last_team) : '') + (hist.linked.length > 1 ? ' · plus ' + (hist.linked.length - 1) + ' more linked' : '') + '</small></span><em>View career, records and awards →</em></a>' : '';
     return careerCard + '<section class="ua-card acc-pic">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<span class="acc-nopic">No Discord picture</span>') + '<span><h2>Profile picture</h2><p class="ua-sub">Comes from your Discord. Change your picture or name on Discord and it updates here the next time you log in.</p></span></section>' +
       '<div class="acc-cols"><form class="ua-card" id="ua-dform" novalidate><h2>Player details</h2>' +
-      '<div class="ua-grid3"><div class="ua-field"><label for="ua-dgt">Gamertag (as it appears in EA)</label>' + (p.gamertag ? '<input type="text" id="ua-dgt" value="' + esc(p.gamertag) + '" readonly aria-readonly="true" class="ua-locked"><span class="ua-hint">Locked. <a href="support.html#gamertag">Request a change</a></span>' : '<input type="text" id="ua-dgt" maxlength="32" value="">') + '</div>' +
-      '<div class="ua-field"><label for="ua-dpl">Platform</label><select id="ua-dpl"><option value="">Choose one</option><option value="xbox"' + (p.platform === 'xbox' ? ' selected' : '') + '>Xbox</option><option value="playstation"' + (p.platform === 'playstation' ? ' selected' : '') + '>PlayStation</option></select></div>' +
+      '<div class="ua-grid3"><div class="ua-field"><label for="ua-dgt">Gamertag (as it appears in EA)</label>' + ((p.gamertag || identityLocked) ? '<input type="text" id="ua-dgt" value="' + esc(p.gamertag) + '" readonly aria-readonly="true" class="ua-locked"><span class="ua-hint">Locked. <a href="support.html#gamertag">Request a change</a></span>' : '<input type="text" id="ua-dgt" maxlength="32" value="">') + '</div>' +
+      '<div class="ua-field"><label for="ua-dpl">Platform</label><select id="ua-dpl"' + (identityLocked ? ' disabled' : '') + '><option value="">Choose one</option><option value="xbox"' + (p.platform === 'xbox' ? ' selected' : '') + '>Xbox</option><option value="playstation"' + (p.platform === 'playstation' ? ' selected' : '') + '>PlayStation</option></select></div>' +
       '<div class="ua-field"><label for="ua-dsh">Shoots</label><select id="ua-dsh"><option value="">Not set</option><option value="L"' + (p.shoots === 'L' ? ' selected' : '') + '>Left</option><option value="R"' + (p.shoots === 'R' ? ' selected' : '') + '>Right</option></select></div>' +
       '<div class="ua-field"><label for="ua-dnum">Preferred number</label><input type="text" inputmode="numeric" id="ua-dnum" maxlength="2" value="' + esc(p.jersey != null ? p.jersey : '') + '"></div>' +
       '<div class="ua-field"><label for="ua-dtz">Time zone</label><select id="ua-dtz"><option value="">Choose one</option>' + ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (zone === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div>' +
@@ -454,14 +455,15 @@
       '<div id="ua-dmsg" aria-live="polite"></div><div class="ua-actions" style="justify-content:flex-end"><button class="ua-btn" type="submit">Save changes</button></div></form>' +
       '<div class="acc-side"><form class="ua-card" id="ua-lform" novalidate><h2>Linked accounts</h2><p class="ua-sub" style="margin-top:-12px">These show on your public profile so people can find you.</p>' +
         '<div class="acc-conn"><b>DC</b><span><strong>Discord</strong><small>' + esc(p.discord_name || '') + '</small></span><em class="on">CONNECTED</em></div>' +
-        LINKS.map(function (c) { var v = p[c[0]] || '', main = (c[0] === 'xbox_gt' || c[0] === 'psn_id') && !!c[3]; return '<label class="acc-conn acc-link"><b>' + c[1] + '</b><span><strong>' + esc(c[2]) + '</strong><input type="text" data-link="' + c[0] + '" maxlength="60" value="' + esc(v) + '" placeholder="' + esc(c[3] || 'Not linked') + '" aria-label="' + esc(c[2]) + '"></span><em class="' + (v || main ? 'on' : '') + '">' + (v ? 'LINKED' : main ? 'MAIN' : 'ADD') + '</em></label>'; }).join('') +
+        LINKS.map(function (c) { var v = p[c[0]] || '', gaming = c[0] === 'xbox_gt' || c[0] === 'psn_id', main = gaming && !!c[3]; return '<label class="acc-conn acc-link"><b>' + c[1] + '</b><span><strong>' + esc(c[2]) + '</strong><input type="text" data-link="' + c[0] + '" maxlength="60"' + (identityLocked && gaming ? ' readonly aria-readonly="true" class="ua-locked"' : '') + ' value="' + esc(v) + '" placeholder="' + esc(c[3] || 'Not linked') + '" aria-label="' + esc(c[2]) + '"></span><em class="' + (v || main ? 'on' : '') + '">' + (identityLocked && gaming ? 'LOCKED' : v ? 'LINKED' : main ? 'MAIN' : 'ADD') + '</em></label>'; }).join('') +
+        (identityLocked ? '<p class="ua-fine">Xbox Gamertag, PSN ID and platform are locked after registration. <a class="ua-link" href="support.html#gamertag">Request an identity change</a>.</p>' : '') +
         '<div id="ua-lmsg" aria-live="polite"></div><div class="ua-actions" style="justify-content:flex-end"><button class="ua-btn" type="submit">Save linked accounts</button></div></form>' + historyCard() + '</div></div>';
   }
   function wireDetails() {
     var lf = $('ua-lform');
     if (lf) lf.onsubmit = async function (e) {
       e.preventDefault();
-      var row = {}; lf.querySelectorAll('[data-link]').forEach(function (i) { var v = i.value.trim(); if (i.getAttribute('data-link') === 'twitch') v = v.replace(/^@/, '').replace(/^https?:\/\/(www\.)?twitch\.tv\//i, ''); row[i.getAttribute('data-link')] = v || null; });
+      var row = {}; lf.querySelectorAll('[data-link]').forEach(function (i) { if(i.readOnly)return; var v = i.value.trim(); if (i.getAttribute('data-link') === 'twitch') v = v.replace(/^@/, '').replace(/^https?:\/\/(www\.)?twitch\.tv\//i, ''); row[i.getAttribute('data-link')] = v || null; });
       var b = lf.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Saving...';
       var r = await sb.from('profiles').update(row).eq('id', UHL.user.id);
       b.disabled = false; b.textContent = 'Save linked accounts';
@@ -477,7 +479,8 @@
       if (num && !/^\d{1,2}$/.test(num)) { msg.innerHTML = '<div class="ua-note bad">Number should be 0 to 99.</div>'; return; }
       var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Saving...';
       var upd = { platform: $('ua-dpl').value || null, shoots: $('ua-dsh').value || null, jersey: num === '' ? null : Number(num), timezone: $('ua-dtz').value || null, country: $('ua-dco').value || null, bio: $('ua-dbio').value.trim() || null };
-      if (!(UHL.profile || {}).gamertag) upd.gamertag = gt;
+      if ((UHL.profile || {}).gaming_identity_locked) delete upd.platform;
+      if (!(UHL.profile || {}).gamertag && !(UHL.profile || {}).gaming_identity_locked) upd.gamertag = gt;
       var r = await sb.from('profiles').update(upd).eq('id', UHL.user.id);
       b.disabled = false; b.textContent = 'Save changes';
       if (r.error) { msg.innerHTML = '<div class="ua-note bad">' + esc(r.error.code === '23505' ? 'That gamertag is already registered. If it\'s yours, open a ticket and staff will sort it out.' : 'Could not save: ' + r.error.message) + '</div>'; return; }
@@ -531,8 +534,8 @@
       '<p class="ua-sub">Signed up ' + new Date(su.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '. Staff review every signup; your status changes here when you\'re draft or bidding eligible. Season 9 is targeting a January 27, 2027 start. Draft and other dates are still to be announced.</p>' +
       (acct.msg ? '<div class="ua-note">' + esc(acct.msg) + '</div>' : '') + '</section>';
     html += '<form class="ua-card" id="ua-form" novalidate><div class="ua-head"><h2>' + (active ? 'Your signup' : 'Sign up for ' + esc(s.name)) + '</h2><p class="ua-sub">' + (active ? 'Update your nights or notes any time until signups close.' : 'Takes about a minute. Season 9 is targeting a January 27, 2027 start. Draft and other dates are still to be announced.') + '</p></div>' +
-      (needBasics ? '<div class="ua-grid"><div class="ua-field"><label for="ua-gt">Gamertag or PSN ID</label><input type="text" id="ua-gt" maxlength="32" autocomplete="off" value="' + esc(p.gamertag || '') + '"' + (p.gamertag ? ' readonly class="ua-locked"' : '') + '><span class="ua-hint">' + (p.gamertag ? 'Locked. Staff can change it through a ticket.' : 'Use your exact EA name. It locks once saved.') + '</span></div>' +
-        '<div class="ua-field"><span class="ua-lbl" id="ua-pl">Platform</span><div class="ua-chips" role="radiogroup" aria-labelledby="ua-pl">' + [['xbox', 'Xbox'], ['playstation', 'PlayStation']].map(function (o) { return '<label class="ua-chip"><input type="radio" name="plat" value="' + o[0] + '"' + (p.platform === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div></div>' +
+      (needBasics ? '<div class="ua-grid"><div class="ua-field"><label for="ua-gt">Gamertag or PSN ID</label><input type="text" id="ua-gt" maxlength="32" autocomplete="off" value="' + esc(p.gamertag || '') + '"' + ((p.gamertag || p.gaming_identity_locked) ? ' readonly class="ua-locked"' : '') + '><span class="ua-hint">' + (p.gamertag ? 'Locked. Staff can change it through a ticket.' : 'Use your exact EA name. It locks once saved.') + '</span></div>' +
+        '<div class="ua-field"><span class="ua-lbl" id="ua-pl">Platform</span><div class="ua-chips" role="radiogroup" aria-labelledby="ua-pl">' + [['xbox', 'Xbox'], ['playstation', 'PlayStation']].map(function (o) { return '<label class="ua-chip"><input type="radio" name="plat" value="' + o[0] + '"' + (p.platform === o[0] ? ' checked' : '') + (p.gaming_identity_locked ? ' disabled' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div></div>' +
         '<div class="ua-field"><label for="ua-tz">Time zone</label><select id="ua-tz"><option value="">Choose one</option>' + ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (zone === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div></div>'
         : '<p class="ua-fine" style="margin:0">Signing up as <strong>' + esc(p.gamertag) + '</strong> on ' + (p.platform === 'xbox' ? 'Xbox' : 'PlayStation') + '. Your gamertag is locked; platform and time zone live on the Profile tab.</p>') +
       (locked ? positionsLocked(p) : posPickers('', prim, sec)) +
