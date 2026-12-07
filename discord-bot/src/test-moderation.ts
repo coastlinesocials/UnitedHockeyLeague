@@ -14,4 +14,6 @@ assert.equal(banAction(false,{reason:'ours'},'ours',false),'unban');
 assert.equal(banAction(true,{reason:'ours'},'ours',false),'matched');
 assert.equal(banAction(true,{reason:null},null,false),'preserve');
 assert.equal(banAction(false,null,'ours',false),'none');
-console.log('Moderation policy: 14 tests passed');
+assert.equal(banAction(false,{reason:undefined},'ours',false),'preserve');
+assert.equal(banAction(true,{},'ours',false),'preserve');
+console.log('Moderation policy: 16 tests passed');
