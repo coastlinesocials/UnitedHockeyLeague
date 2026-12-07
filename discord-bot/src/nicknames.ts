@@ -52,7 +52,7 @@ export async function reconcileNicknames(guild:Guild,db:SupabaseClient,target:st
       if(!member){out.missing++;continue;}
       if(exempt(member,data.exempt_roles)){out.skipped++;continue;}
       const before=member.nickname;
-      if(member.displayName===wanted){out.matched++;continue;}
+      if(member.nickname===wanted){out.matched++;continue;}
       out.changes++;
       if(!member.manageable||!me.permissions.has(PermissionFlagsBits.ManageNicknames)){
         out.failed++;add(id,before,wanted,'failed','Cannot manage member: check server ownership, bot role hierarchy and Manage Nicknames');continue;
@@ -67,7 +67,7 @@ export async function reconcileNicknames(guild:Guild,db:SupabaseClient,target:st
         }
         member=await guild.members.fetch({user:id,force:true});
         if(exempt(member,fresh.exempt_roles)){out.skipped++;continue;}
-        if(member.displayName===wanted){out.matched++;continue;}
+        if(member.nickname===wanted){out.matched++;continue;}
         if(!member.manageable)throw new Error('Member hierarchy prevents nickname update');
         const current=member.nickname;
         await member.setNickname(wanted,'UHL website identity synchronization');
@@ -97,7 +97,7 @@ export function startNicknameControl(guild:Guild,db:SupabaseClient):(id:string)=
       if(Date.now()-lastCapability>=60000){
         const me=await guild.members.fetchMe();
         const {error}=await db.from('discord_bot_state').update({
-          nickname_supported:true,nickname_manage_permission:me.permissions.has(PermissionFlagsBits.ManageNicknames)
+          nickname_supported:true,nickname_capability_at:new Date().toISOString(),nickname_manage_permission:me.permissions.has(PermissionFlagsBits.ManageNicknames)
         }).eq('id',true);
         if(error)throw new Error('Nickname capability: '+error.code);
         lastCapability=Date.now();
