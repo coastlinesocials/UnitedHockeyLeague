@@ -511,12 +511,14 @@
       });
       (s.draft || []).forEach(r => {r[4] = key(r[4]);});
     });
-    const awards = new Set();
+    const awards = new Map();
     d.awards = (d.awards || []).filter(a => {
-      if (a[4]) a[4] = key(a[4]);
-      const k = JSON.stringify([a[0],a[1],a[2],a[4] || a[3],a[5],a[6]]);
-      if (awards.has(k)) return false;
-      awards.add(k); return true;
+      const original = a[4];
+      if (!original || !aliases[original]) return true;
+      a[4] = key(original);
+      const k = JSON.stringify([a[0],a[1],a[2],a[4],a[5],a[6]]);
+      if (awards.has(k) && awards.get(k) !== original) return false;
+      awards.set(k, original); return true;
     });
     d.__legacyAliases = aliases;
     delete d.__uhl;
