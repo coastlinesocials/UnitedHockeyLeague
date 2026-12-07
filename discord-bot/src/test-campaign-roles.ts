@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { matchesCampaignRoles as match, validRoleSelection as valid } from './campaign-role-policy.js';
+const roles=new Set(['Verified','Registered','Player']);
+assert.equal(match(new Set(['Player']),[],['Verified']),true);
+assert.equal(match(new Set(['Verified','Player']),[],['Verified']),false);
+assert.equal(match(new Set(['Registered','Player']),['Registered','Player'],['Verified']),true);
+assert.equal(match(new Set(['Registered']),['Registered','Player'],[]),false);
+assert.equal(match(new Set(['Verified','Registered']),['Registered'],['Verified']),false);
+assert.equal(valid([],['Verified'],roles,'guild'),true);
+assert.equal(valid(['Verified'],['Verified'],roles,'guild'),false);
+assert.equal(valid([],['deleted'],roles,'guild'),false);
+assert.equal(valid([],[],roles,'guild'),false);
+assert.equal(valid([],['guild'],new Set(['guild']),'guild'),false);
+assert.equal(valid(Array(21).fill('Player'),[],roles,'guild'),false);
+console.log('Role campaign policy: 11 tests passed');
