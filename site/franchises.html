@@ -1968,7 +1968,7 @@ class Component extends DCLogic {
     const readHash = () => { this.setState({ pick: (location.hash || '').slice(1) || null, book: undefined }); try { window.scrollTo({ top: 0 }); } catch (e) {} };
     window.addEventListener('hashchange', readHash);
     readHash();
-    fetch('history.json').then(r => r.json()).then(d => { this.data = d; this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
+    window.UHLLoadHistory().then(d => { this.data = d; this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
   }
   renderVals() {
     const s = this.state || {};
