@@ -98,7 +98,7 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":2200}}'>
 class Component extends DCLogic {
   componentDidMount() {
-    Promise.all([fetch('history.json').then(r => r.json()), fetch('box.json').then(r => r.json())]).then(([d, b]) => { this.data = d; this.box = b; this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
+    Promise.all([window.UHLLoadHistory(), fetch('box.json').then(r => r.json())]).then(([d, b]) => { this.data = d; this.box = b; this.setState({ loaded: true }); }).catch(() => this.setState({ failed: true }));
     window.addEventListener('hashchange', () => { this.setState({ h: location.hash }); window.scrollTo(0, 0); });
   }
   renderVals() {
