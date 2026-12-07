@@ -202,3 +202,19 @@ $$;
 revoke execute on function public.discord_request_role_campaign_preview(text,text,text[],text[]),public.discord_claim_role_campaign_preview(),public.discord_role_campaign_candidates(bigint),public.discord_finish_role_campaign_preview(bigint,jsonb),public.discord_save_role_campaign(bigint,text,text,text),public.discord_approve_role_campaign_batch(bigint,integer),public.discord_pause_role_campaign(bigint,boolean),public.discord_claim_campaign_core(boolean),public.discord_claim_campaign_dm_v2() from public,anon,authenticated;
 grant execute on function public.discord_request_role_campaign_preview(text,text,text[],text[]),public.discord_save_role_campaign(bigint,text,text,text),public.discord_approve_role_campaign_batch(bigint,integer),public.discord_pause_role_campaign(bigint,boolean) to authenticated;
 grant execute on function public.discord_claim_role_campaign_preview(),public.discord_role_campaign_candidates(bigint),public.discord_finish_role_campaign_preview(bigint,jsonb),public.discord_claim_campaign_dm_v2() to service_role;
+
+-- Protect the held queue from older campaign creation RPCs as well.
+create function public.guard_campaign_held_queue() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ if not new.is_preview then
+  perform pg_advisory_xact_lock(827501);
+  if exists(select 1 from public.discord_dm_campaigns c join public.discord_dm_recipients r on r.campaign_id=c.id
+    where not c.is_preview and c.cancelled_at is null and r.status in ('held','pending','processing'))
+  then raise exception 'Finish or cancel the existing campaign first'; end if;
+ end if;
+ return new;
+end $$;
+create trigger discord_campaign_guard_held before insert on public.discord_dm_campaigns
+ for each row execute function public.guard_campaign_held_queue();
+revoke execute on function public.guard_campaign_held_queue() from public,anon,authenticated;
