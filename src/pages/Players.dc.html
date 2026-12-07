@@ -189,7 +189,7 @@ class Component extends DCLogic {
     const readHash = () => { const k = (location.hash || '').slice(1); this.setState({ pick: k || null }); if (k) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} } };
     window.addEventListener('hashchange', readHash);
     readHash();
-    fetch('history.json').then(r => r.json()).then(d => {
+    window.UHLLoadHistory().then(d => {
       const P = d.players;
       this.data = d;
       this.index = Object.keys(P).map(k => {
@@ -219,7 +219,8 @@ class Component extends DCLogic {
     if (q) list = list.filter(x => x.hay.includes(q));
     list = list.slice().sort((a, b) => q ? (a.name.toLowerCase().startsWith(q) ? 0 : 1) - (b.name.toLowerCase().startsWith(q) ? 0 : 1) || b.seasons.length - a.seasons.length : b.seasons.length - a.seasons.length || a.name.localeCompare(b.name));
     const shown = list.slice(0, 40);
-    const pick = s.pick && P[s.pick] ? s.pick : null;
+    const picked = (d.__legacyAliases || {})[s.pick] || s.pick;
+    const pick = picked && P[picked] ? picked : null;
     const results = shown.map(x => { const on = x.k === pick; return { key: x.k, name: x.name, init: x.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase(), n: x.seasons.length,
       sub: x.seasons.length ? x.seasons.map(label).join(', ') + (x.last ? ' · ' + x.last[1] : '') : 'Trades and waivers only', cur: on ? 'true' : 'false', border: on ? 'var(--accent)' : 'transparent', bg: on ? 'var(--ice)' : 'transparent' }; });
     const money = (v) => v == null ? '' : '$' + (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
