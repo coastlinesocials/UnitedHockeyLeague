@@ -6,7 +6,7 @@ export function muteAction(desired:number|null,current:number|null,owned:number|
   if(current===desired)return 'matched';
   return 'apply';
 }
-export function banAction(desired:boolean,current:{reason:string|null}|null,marker:string|null,memberPresent:boolean):'ban'|'unban'|'preserve'|'matched'|'missing'|'none' {
+export function banAction(desired:boolean,current:{reason?:string|null}|null,marker:string|null,memberPresent:boolean):'ban'|'unban'|'preserve'|'matched'|'missing'|'none' {
   if(current){
     if(!marker||current.reason!==marker)return 'preserve';
     return desired?'matched':'unban';
