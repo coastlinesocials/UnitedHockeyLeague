@@ -217,7 +217,7 @@
   async function loadHistory() {
     hist.linked = []; hist.claims = [];
     if (!UHL.user) return;
-    var a = await sb.from('legacy_players').select('id, name, aka, seasons, last_team').eq('claimed_by', UHL.user.id);
+    var a = await sb.from('legacy_players').select('id, name, aka, seasons, last_team').eq('claimed_by', UHL.user.id).order('claimed_at', { ascending: true, nullsFirst: false }).order('id');
     hist.linked = a.data || [];
     var c = await sb.from('profile_claims').select('id, status, created_at, legacy_id, legacy_players(id, name, seasons, last_team)').eq('user_id', UHL.user.id).order('created_at', { ascending: false });
     hist.claims = c.data || [];
@@ -227,7 +227,7 @@
     var pend = hist.claims.filter(function (c) { return c.status === 'pending'; });
     var dec = hist.claims.filter(function (c) { return c.status === 'declined'; }).slice(0, 2);
     var h = '<section class="ua-card" id="ua-hist"><div class="ua-head"><h2>Your UHL history</h2><p class="ua-sub">' +
-      (hist.linked.length ? 'Your Season 1 to 8 career is linked to this account.' : 'Played in Seasons 1 to 8? Find your old player profile and link it to this account. Staff confirm every claim.') + '</p></div>';
+      (hist.linked.length ? 'Your approved historical identities are combined into one career. Each link can still be reviewed separately by staff.' : 'Played in Seasons 1 to 8? Find your old player profile and link it to this account. Staff confirm every claim.') + '</p></div>';
     hist.linked.forEach(function (l) {
       h += '<div class="ua-hrow"><span><a href="player.html#' + esc(l.id) + '"><strong>' + esc(l.name) + '</strong></a><small>' + esc(seasonsText(l.seasons)) + (l.last_team ? ' · last with ' + esc(l.last_team) : '') + '</small></span><span class="ua-badge">LINKED</span><a class="ua-btn ghost small" href="player.html#' + esc(l.id) + '">View career</a></div>';
     });
@@ -630,7 +630,7 @@
     var pq = await sb.from('position_requests').select('*, profiles!position_requests_user_id_fkey(id, gamertag, discord_name, discord_id, avatar_url)').order('created_at', { ascending: false }).limit(100);
     staff.preqs = pq.data || [];
     await Promise.all((window.UHLStaffTabs || []).filter(function (x) { return x.roles.indexOf(UHL.role) >= 0 && x.load; }).map(function (x) { return x.load().catch(function (e) { console.error(e); }); }));
-    var lk = await sb.from('legacy_players').select('id, name, claimed_by').not('claimed_by', 'is', null);
+    var lk = await sb.from('legacy_players').select('id, name, seasons, claimed_by').not('claimed_by', 'is', null);
     staff.linked = {};
     (lk.data || []).forEach(function (l) { (staff.linked[l.claimed_by] = staff.linked[l.claimed_by] || []).push(l); });
   }
@@ -728,6 +728,13 @@
       host.querySelectorAll('[data-rv]').forEach(function (b) { b.onclick = async function () {
         var st = b.getAttribute('data-rv');
         if (st === 'declined' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to confirm'; return; }
+        if (st === 'approved') {
+          var claim = staff.claims.find(function (x) { return x.id === Number(b.getAttribute('data-id')); });
+          var linked = claim && (staff.linked[claim.user_id] || []), target = claim && claim.legacy_players;
+          if (linked && target && linked.some(function (x) { return x.id !== target.id && (x.seasons || []).some(function (s) { return (target.seasons || []).indexOf(s) >= 0; }); })) {
+            if (!confirm('This account already has historical records in the same season. Confirm these identities belong to the same player and check for overlapping statistics before approving. Distinct imported stat lines will be retained. Continue?')) return;
+          }
+        }
         b.disabled = true;
         var r = await sb.from('profile_claims').update({ status: st }).eq('id', Number(b.getAttribute('data-id')));
         staff.cmsg = r.error ? 'Could not update: ' + r.error.message : (st === 'approved' ? 'Approved. Their history is now linked to their account.' : 'Done.');
@@ -819,6 +826,13 @@
     var r = await sb.from('legacy_players').select('id, name, claimed_by, profiles(gamertag, discord_name, avatar_url, platform, ea_id, twitch, xbox_gt, psn_id, youtube, x_handle)').eq('id', id).maybeSingle();
     if (seq !== badgeSeq) return;
     var l = r.data;
+    if (l && l.claimed_by) {
+      var primary = await sb.from('legacy_players').select('id').eq('claimed_by', l.claimed_by).order('claimed_at', { ascending: true, nullsFirst: false }).order('id').limit(1);
+      if (seq !== badgeSeq) return;
+      if (!primary.error && primary.data && primary.data[0] && primary.data[0].id !== id) {
+        location.replace(location.pathname + location.search + '#' + encodeURIComponent(primary.data[0].id)); return;
+      }
+    }
     bar = $('uhl-claimbar');
     if (!l) { if (bar) bar.remove(); return; }
     if (!bar) { bar = document.createElement('div'); bar.id = 'uhl-claimbar'; var root = $('dc-root'); root.parentNode.insertBefore(bar, root); }
