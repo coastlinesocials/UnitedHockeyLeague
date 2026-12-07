@@ -4,6 +4,7 @@ import { startControl } from './control.js';
 import { startSlashCommands } from './slash.js';
 import { startNicknameControl } from './nicknames.js';
 import { startModerationControl } from './moderation.js';
+import { startRoleCampaignPreviews } from './campaign-role-previews.js';
 import { config } from './config.js';
 
 const discord = new Client({ intents: config.memberIntent?[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]:[GatewayIntentBits.Guilds] });
@@ -22,6 +23,7 @@ discord.once(Events.ClientReady, async client => {
     startControl(guild, database);
     nicknameJoin=startNicknameControl(guild,database);
     moderationJoin=startModerationControl(guild,database);
+    startRoleCampaignPreviews(guild,database);
     startSlashCommands(discord, guild, database);
   } catch (error) {
     console.error(error instanceof Error ? error.message : 'Startup check failed');
