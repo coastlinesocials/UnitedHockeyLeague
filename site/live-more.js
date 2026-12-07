@@ -260,6 +260,31 @@
     var posts = await loadPosts(kind);
     host().innerHTML = posts.length ? '<div class="ua-newslist">' + posts.map(function (p) { return '<div id="post-' + p.id + '">' + postCard(p, true) + '</div>'; }).join('') + '</div>' : '<section class="ua-card"><h2>Nothing posted yet</h2><p class="ua-sub">League announcements will show up here. For now, the Discord has the latest.</p></section>';
     if (location.hash) { var el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView({ block: 'start' }); }
+    watchViews(posts);
+  }
+  // Count a view when a post has been on screen for 3 seconds (once per browser per post)
+  function viewerKey() {
+    var k = null;
+    try { k = localStorage.getItem('uhl-viewer'); if (!k) { k = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2)); localStorage.setItem('uhl-viewer', k); } } catch (e) { k = k || 'tmp-' + Math.random().toString(36).slice(2, 14); }
+    return String(k).replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+  }
+  function watchViews(posts) {
+    if (!posts.length || !window.IntersectionObserver) return;
+    var seen = {}; try { seen = JSON.parse(localStorage.getItem('uhl-seen-posts') || '{}'); } catch (e) {}
+    var key = viewerKey(), timers = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var id = en.target.id.replace('post-', '');
+        if (seen[id]) { io.unobserve(en.target); return; }
+        if (en.isIntersecting) {
+          if (!timers[id]) timers[id] = setTimeout(function () {
+            seen[id] = 1; try { localStorage.setItem('uhl-seen-posts', JSON.stringify(seen)); } catch (e) {}
+            io.unobserve(en.target); sb.rpc('post_view', { p_post: Number(id), p_viewer: key }).then(function () {}, function () {});
+          }, 3000);
+        } else if (timers[id]) { clearTimeout(timers[id]); timers[id] = null; }
+      });
+    }, { threshold: 0.25 });
+    posts.forEach(function (p) { var el = document.getElementById('post-' + p.id); if (el && !seen[p.id]) io.observe(el); });
   }
   async function renderHomeNews() {
     try { var st = await sb.rpc('public_stats'); if (st.data && st.data[0]) { window.UHLHomeStats = st.data[0]; if (window.__uhlComp) window.__uhlComp.forceUpdate(); } } catch (e) {}
@@ -390,7 +415,10 @@
   }
 
   // ---- News ----
-  async function loadStaffPosts() { var p = await sb.from('posts').select('*').order('created_at', { ascending: false }).limit(100); S.posts = p.data || []; }
+  async function loadStaffPosts() {
+    var p = await sb.from('posts').select('*').order('created_at', { ascending: false }).limit(100); S.posts = p.data || [];
+    var v = await sb.rpc('post_view_stats'); S.views = {}; (v.data || []).forEach(function (x) { S.views[x.post_id] = x; });
+  }
   function renderPosts(el, rerender) {
     var e = S.postEdit;
     var form = e ? '<section class="ua-card"><h2>' + (e.id ? 'Edit post' : 'New post') + '</h2>' +
@@ -401,7 +429,7 @@
       '<div class="ua-actions"><label class="ua-inline"><input type="checkbox" id="pe-pin"' + (e.pinned ? ' checked' : '') + '> Pin to the top</label><label class="ua-inline"><input type="checkbox" id="pe-pub"' + (e.published !== false ? ' checked' : '') + '> Published</label></div>' +
       '<div id="pe-msg"></div><div class="ua-actions"><button class="ua-btn" type="button" id="pe-save">' + (e.id ? 'Save' : 'Post it') + '</button><button class="ua-btn ghost" type="button" id="pe-cancel">Cancel</button>' + (e.id ? '<button class="ua-btn ghost" type="button" id="pe-del" style="margin-left:auto">Delete</button>' : '') + '</div></section>' : '';
     el.innerHTML = tabMsg() + form + '<section class="ua-card"><div class="ua-status"><h2>News and media posts</h2>' + (e ? '' : '<button class="ua-btn small" type="button" id="pe-new" style="margin-left:auto">New post</button>') + '</div>' +
-      (S.posts.length ? S.posts.map(function (p) { return '<button type="button" class="ua-trow" data-pe="' + p.id + '"><span><strong>' + esc(p.title) + '</strong><small>' + esc(p.kind === 'media' ? 'Media' : 'News') + ' · ' + day(p.created_at) + '</small></span>' + (p.pinned ? '<span class="ua-badge">PINNED</span>' : '') + '<span class="ua-badge' + (p.published ? '' : ' off') + '">' + (p.published ? 'LIVE' : 'DRAFT') + '</span></button>'; }).join('') : '<p class="ua-sub">No posts yet. Post the Season 9 announcement so the home page has something.</p>') + '</section>';
+      (S.posts.length ? S.posts.map(function (p) { return '<button type="button" class="ua-trow" data-pe="' + p.id + '"><span><strong>' + esc(p.title) + '</strong><small>' + esc(p.kind === 'media' ? 'Media' : 'News') + ' · ' + day(p.created_at) + '</small></span>' + (function (v) { v = v || { total: 0, members: 0, last7: 0 }; return '<span class="ua-views" title="Views counted when the post is read on the News page. Each browser counts once.">' + Number(v.total).toLocaleString() + ' view' + (Number(v.total) === 1 ? '' : 's') + '<small>' + Number(v.members).toLocaleString() + (Number(v.members) === 1 ? ' member · ' : ' members · ') + Number(v.last7).toLocaleString() + ' this week</small></span>'; })((S.views || {})[p.id]) + (p.pinned ? '<span class="ua-badge">PINNED</span>' : '') + '<span class="ua-badge' + (p.published ? '' : ' off') + '">' + (p.published ? 'LIVE' : 'DRAFT') + '</span></button>'; }).join('') : '<p class="ua-sub">No posts yet. Post the Season 9 announcement so the home page has something.</p>') + '</section>';
     var nb = $('pe-new'); if (nb) nb.onclick = function () { S.postEdit = { kind: U.role === 'media' ? 'media' : 'news', published: true }; rerender(); };
     el.querySelectorAll('[data-pe]').forEach(function (b) { b.onclick = function () { S.postEdit = JSON.parse(JSON.stringify(S.posts.filter(function (p) { return p.id === Number(b.getAttribute('data-pe')); })[0])); rerender(); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
     if (!e) return;
