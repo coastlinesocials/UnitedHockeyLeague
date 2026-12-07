@@ -4,6 +4,7 @@ alter table public.discord_automation_settings
   add column nickname_exempt_roles text[] not null default '{}';
 alter table public.discord_bot_state
   add column nickname_supported boolean not null default false,
+  add column nickname_capability_at timestamptz,
   add column nickname_manage_permission boolean not null default false,
   add column nickname_preview jsonb not null default '{}';
 
@@ -61,7 +62,7 @@ begin
    or exists(select 1 from unnest(p_exempt_roles) r where r is null or r !~ '^[0-9]{15,20}$')
  then raise exception 'Invalid nickname settings'; end if;
  if p_enabled and not exists(select 1 from public.discord_bot_state s where s.id
-   and s.heartbeat>now()-interval '3 minutes' and s.nickname_supported and not s.dry_run
+   and s.heartbeat>now()-interval '3 minutes' and s.nickname_supported and s.nickname_capability_at>now()-interval '3 minutes' and not s.dry_run
    and s.member_intent and s.nickname_manage_permission)
  then raise exception 'Nickname-capable live bot, Server Members Intent and Manage Nicknames required'; end if;
  update public.discord_automation_settings set nickname_sync=p_enabled,
@@ -79,7 +80,7 @@ declare jid bigint;
 begin
  if not public.is_lead() then raise exception 'Leadership only'; end if;
  if p_preview is null or (p_discord_id is not null and p_discord_id !~ '^[0-9]{15,20}$') then raise exception 'Invalid nickname request'; end if;
- if not exists(select 1 from public.discord_bot_state s where s.id and s.nickname_supported
+ if not exists(select 1 from public.discord_bot_state s where s.id and s.nickname_supported and s.nickname_capability_at>now()-interval '3 minutes'
    and s.member_intent and s.heartbeat>now()-interval '3 minutes'
    and (p_preview or (not s.dry_run and s.nickname_manage_permission))) then raise exception 'Nickname-capable bot and Server Members Intent required'; end if;
  perform 1 from public.discord_automation_settings where id for update;
