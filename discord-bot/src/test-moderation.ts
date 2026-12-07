@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { muteAction, banAction } from './moderation-policy.js';
+assert.equal(muteAction(100,null,null,null),'apply');
+assert.equal(muteAction(100,200,null,null),'preserve');
+assert.equal(muteAction(null,200,200,null),'lift');
+assert.equal(muteAction(null,200,null,null),'preserve');
+assert.equal(muteAction(100,100,100,null),'matched');
+assert.equal(muteAction(100,50,null,50),'apply');
+assert.equal(muteAction(null,null,50,null),'none');
+assert.equal(banAction(true,null,null,true),'ban');
+assert.equal(banAction(true,null,null,false),'missing');
+assert.equal(banAction(false,{reason:'manual'},'ours',false),'preserve');
+assert.equal(banAction(false,{reason:'ours'},'ours',false),'unban');
+assert.equal(banAction(true,{reason:'ours'},'ours',false),'matched');
+assert.equal(banAction(true,{reason:null},null,false),'preserve');
+assert.equal(banAction(false,null,'ours',false),'none');
+console.log('Moderation policy: 14 tests passed');
