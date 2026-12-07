@@ -144,7 +144,7 @@
     B.open = uid; B.hist = null; draw(host, ctx);
     var r = await sb.rpc('auction_player', { wid: ctx.window.id, uid: uid });
     var info = Object.assign({ uid: uid, history: [], seasons: [] }, r.data || {});
-    if (info.legacy) { try { HIST = HIST || await (await fetch('history.json')).json(); info.legacySt = ((HIST.players || {})[info.legacy] || {}).st || []; } catch (e) {} }
+    if (info.legacy) { try { HIST = HIST || await window.UHLLoadHistory(); info.legacySt = ((HIST.players || {})[info.legacy] || {}).st || []; } catch (e) {} }
     if (B.open === uid) { B.hist = info; draw(host, ctx); }
   }
 
