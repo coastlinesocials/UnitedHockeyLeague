@@ -10,6 +10,40 @@
   var who = function (p, editId) { p = p || {}; var name = esc(U.displayName(p,p.id,!!U.role)); if (editId && SUPPORT.indexOf(U.role) >= 0 && typeof window.UHLOpenPlayer === 'function') name = '<button type="button" class="ua-link" id="ua-ticket-player" style="border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;text-align:left" title="Open editable player profile">' + name + '</button>'; return '<span class="ua-who">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="">' : '<i></i>') + '<span><strong>' + name + '</strong><small>' + esc(p.discord_name || '') + '</small></span></span>'; };
   var paras = function (s) { return esc(s || '').split(/\n{2,}/).map(function (x) { return '<p>' + x.replace(/\n/g, '<br>') + '</p>'; }).join(''); };
   var linkify = function (u) { return /^https?:\/\//i.test(u || '') ? u : ''; };
+  // News posts are typed as plain text and formatted here (nothing typed is ever treated as HTML):
+  //   a short line in CAPITALS, or a line starting with "## ", becomes a heading
+  //   lines starting with "•", "-" or "*" become a bullet list; "1." starts a numbered list
+  //   **bold**, *italic*, and web or discord.gg links become clickable
+  //   in a bullet, a short label before the first colon is bold ("Profiles: your stats...")
+  function inlineFmt(t) {
+    return esc(t)
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[\s(])\*([^*\s][^*\n]*?)\*(?=[\s.,!?)]|$)/g, '$1<em>$2</em>')
+      .replace(/(^|[\s(])((?:https?:\/\/|discord\.gg\/)[^\s<)]+[^\s<).,!?:;])/g, function (m, pre, url) { return pre + '<a class="ua-link" href="' + (/^https?:/.test(url) ? url : 'https://' + url) + '" target="_blank" rel="noopener">' + url + '</a>'; });
+  }
+  function isHeading(line) { var t = line.trim(); return /^#{1,3}\s+\S/.test(t) || (t.length <= 60 && /[A-Z]{3}/.test(t) && t === t.toUpperCase() && !/[.!?,]$/.test(t)); }
+  function richText(src) {
+    var out = '', list = null, para = [];
+    var flushPara = function () { if (para.length) { out += '<p>' + para.map(inlineFmt).join('<br>') + '</p>'; para = []; } };
+    var flushList = function () { if (list) { out += '</' + list + '>'; list = null; } };
+    String(src || '').replace(/\r/g, '').split('\n').forEach(function (raw) {
+      var line = raw.replace(/\s+$/, ''), t = line.trim(), m;
+      if (!t) { flushPara(); flushList(); return; }
+      if ((m = t.match(/^(?:[•\-*]|–)\s+(.*)$/)) || (m = t.match(/^(\d+)[.)]\s+(.*)$/))) {
+        var kind = /^\d/.test(t) ? 'ol' : 'ul', item = m[m.length - 1];
+        flushPara(); if (list !== kind) { flushList(); out += '<' + kind + '>'; list = kind; }
+        var lab = item.match(/^([^:]{2,40}):\s+(.+)$/);
+        out += '<li>' + (lab && !/https?$|discord\.gg$/i.test(lab[1]) ? '<strong>' + inlineFmt(lab[1]) + ':</strong> ' + inlineFmt(lab[2]) : inlineFmt(item)) + '</li>';
+        return;
+      }
+      flushList();
+      if (isHeading(t) && !para.length) { out += '<h3>' + inlineFmt(t.replace(/^#{1,3}\s+/, '')) + '</h3>'; return; }
+      para.push(t);
+    });
+    flushPara(); flushList();
+    return out;
+  }
+  function plainText(src) { return String(src || '').replace(/\*\*?([^*\n]+)\*\*?/g, '$1').replace(/^#{1,3}\s+/gm, '').replace(/^\s*(?:[•\-*]|\d+[.)])\s+/gm, '').replace(/\s+/g, ' ').trim(); }
   var host = function () { return U.appHost(); };
   var need = function (title, text) { host().innerHTML = U.loginCard(title, text); $('ua-login').onclick = U.login; };
 
@@ -218,13 +252,13 @@
   }
   function postCard(p, full) {
     var link = linkify(p.link);
-    return '<article class="ua-card ua-post"><div class="ua-postmeta">' + (p.pinned ? '<span class="ua-badge">PINNED</span>' : '') + '<span class="ua-fine">' + (p.kind === 'media' ? 'MEDIA · ' : '') + day(p.created_at) + '</span></div><h2>' + esc(p.title) + '</h2>' +
-      (full ? '<div class="ua-postbody">' + paras(p.body) + '</div>' : '<p class="ua-sub">' + esc((p.body || '').slice(0, 220)) + ((p.body || '').length > 220 ? '…' : '') + '</p>') +
+    return '<article class="ua-card ua-post' + (full ? ' full' : '') + '"><div class="ua-postmeta">' + (p.pinned ? '<span class="ua-badge">PINNED</span>' : '') + '<span class="ua-fine">' + (p.kind === 'media' ? 'MEDIA · ' : '') + day(p.created_at) + '</span></div><h2>' + esc(p.title) + '</h2>' +
+      (full ? '<div class="ua-postbody">' + richText(p.body) + '</div>' : (function (x) { return '<p class="ua-sub">' + esc(x.slice(0, 220)) + (x.length > 220 ? '…' : '') + '</p>'; })(plainText(p.body))) +
       (link ? '<a class="ua-link" href="' + esc(link) + '" target="_blank" rel="noopener">' + (p.kind === 'media' ? 'Watch or view' : 'Read more') + ' →</a>' : '') + (!full ? '<a class="ua-link" href="news.html#post-' + p.id + '">Full post</a>' : '') + '</article>';
   }
   async function renderNews(kind) {
     var posts = await loadPosts(kind);
-    host().innerHTML = posts.length ? posts.map(function (p) { return '<div id="post-' + p.id + '">' + postCard(p, true) + '</div>'; }).join('') : '<section class="ua-card"><h2>Nothing posted yet</h2><p class="ua-sub">League announcements will show up here. For now, the Discord has the latest.</p></section>';
+    host().innerHTML = posts.length ? '<div class="ua-newslist">' + posts.map(function (p) { return '<div id="post-' + p.id + '">' + postCard(p, true) + '</div>'; }).join('') + '</div>' : '<section class="ua-card"><h2>Nothing posted yet</h2><p class="ua-sub">League announcements will show up here. For now, the Discord has the latest.</p></section>';
     if (location.hash) { var el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView({ block: 'start' }); }
   }
   async function renderHomeNews() {
@@ -362,7 +396,7 @@
     var form = e ? '<section class="ua-card"><h2>' + (e.id ? 'Edit post' : 'New post') + '</h2>' +
       '<div class="ua-grid"><div class="ua-field"><label for="pe-title">Title</label><input type="text" id="pe-title" maxlength="140" value="' + esc(e.title || '') + '"></div>' +
       '<div class="ua-field"><label for="pe-kind">Section</label><select id="pe-kind">' + (U.role === 'media' ? '' : '<option value="news"' + (e.kind === 'news' ? ' selected' : '') + '>News</option>') + '<option value="media"' + (e.kind === 'media' ? ' selected' : '') + '>Media</option></select></div></div>' +
-      '<div class="ua-field"><label for="pe-body">Post</label><textarea id="pe-body" maxlength="8000" style="height:200px">' + esc(e.body || '') + '</textarea><span class="ua-hint">Leave a blank line between paragraphs.</span></div>' +
+      '<div class="ua-field"><label for="pe-body">Post</label><textarea id="pe-body" maxlength="20000" style="height:200px">' + esc(e.body || '') + '</textarea><span class="ua-hint">Blank line = new paragraph. A short line in CAPITALS is a heading. Start lines with • or - for bullets, 1. for numbers. **bold**, *italic*. Links become clickable. Up to 20,000 characters.</span></div>' +
       '<div class="ua-field"><label for="pe-link">Link (optional: video, stream, graphic, Discord post)</label><input type="text" id="pe-link" maxlength="400" value="' + esc(e.link || '') + '" placeholder="https://"></div>' +
       '<div class="ua-actions"><label class="ua-inline"><input type="checkbox" id="pe-pin"' + (e.pinned ? ' checked' : '') + '> Pin to the top</label><label class="ua-inline"><input type="checkbox" id="pe-pub"' + (e.published !== false ? ' checked' : '') + '> Published</label></div>' +
       '<div id="pe-msg"></div><div class="ua-actions"><button class="ua-btn" type="button" id="pe-save">' + (e.id ? 'Save' : 'Post it') + '</button><button class="ua-btn ghost" type="button" id="pe-cancel">Cancel</button>' + (e.id ? '<button class="ua-btn ghost" type="button" id="pe-del" style="margin-left:auto">Delete</button>' : '') + '</div></section>' : '';

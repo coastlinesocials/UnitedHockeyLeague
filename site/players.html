@@ -1802,6 +1802,20 @@ select option,select optgroup{background-color:var(--uhl-menu,#fff);color:var(--
 html:not(.uhl-bidding-on) .uhl-sub a[href="bidding.html"],html:not(.uhl-bidding-on) .uhl-dg a[href="bidding.html"],html:not(.uhl-bidding-on) .uhl-fc a[href="bidding.html"]{display:none}
 .gm-time .gm-po.pre{color:#7A55C7}:root[data-theme="dark"] .gm-time .gm-po.pre{color:#C9B8F5}
 .ua-badge.pre{background:#E8E2F7;color:#5B3FA3}:root[data-theme="dark"] .ua-badge.pre{background:#2E2447;color:#C9B8F5}
+/* News: a centred reading column, formatted posts */
+.ua-newslist{display:flex;flex-direction:column;gap:18px;max-width:860px;margin:0 auto;width:100%}
+.ua-post.full{padding:32px 40px}
+.ua-post.full h2{font-size:clamp(26px,3.4vw,36px);line-height:1.05;margin:2px 0 6px}
+.ua-postbody{font-size:16px;line-height:1.7;color:var(--uhl-ink)}
+.ua-postbody p{margin:0 0 14px;max-width:none}
+.ua-postbody h3{font:800 20px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;margin:26px 0 10px;padding-top:18px;border-top:1px solid var(--uhl-line);color:var(--uhl-ink)}
+.ua-postbody h3:first-child{margin-top:0;padding-top:0;border-top:0}
+.ua-postbody ul,.ua-postbody ol{margin:0 0 16px;padding-left:22px;display:flex;flex-direction:column;gap:7px}
+.ua-postbody li{padding-left:4px}.ua-postbody ul li::marker{color:var(--uhl-accent)}
+.ua-postbody strong{font-weight:700}
+.ua-postbody a{overflow-wrap:anywhere}
+@media(max-width:640px){.ua-post.full{padding:22px 18px}.ua-postbody{font-size:15px}}
+.ua-post .ua-sub{overflow-wrap:anywhere}
 </style>
 
 <script>window.UHL_LIVE = true;</script>
