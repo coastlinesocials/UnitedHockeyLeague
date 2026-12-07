@@ -190,6 +190,10 @@
     if (lq) { var ltm; lq.oninput = function () { clearTimeout(ltm); ltm = setTimeout(async function () { P.lq = lq.value; var v = P.lq.trim().replace(/[%,()]/g, ''); P.lres = []; if (v.length > 1) { var r = await sb.from('legacy_players').select('id, name, aka, seasons, last_team, claimed_by').ilike('name', '%' + v + '%').limit(8); P.lres = r.data || []; } var pos = lq.selectionStart; rerender(); var n = $('pm-lq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); }; }
     el.querySelectorAll('[data-plink]').forEach(function (b2) { b2.onclick = async function () {
       if (b2.dataset.sure !== '1') { b2.dataset.sure = '1'; b2.textContent = 'Tap again to link'; return; }
+      var target = (P.lres || []).find(function (l) { return l.id === b2.getAttribute('data-plink'); });
+      if (target && (P.detail.legacy || []).some(function (l) { return l.id !== target.id && (l.seasons || []).some(function (s) { return (target.seasons || []).indexOf(s) >= 0; }); })) {
+        if (!confirm('This account already has historical records in the same season. Confirm both identities belong to the same player and check for overlapping statistics before linking. Distinct imported stat lines will be retained. Continue?')) return;
+      }
       var r = await sb.from('profile_claims').insert({ user_id: P.pick, legacy_id: b2.getAttribute('data-plink'), status: 'approved', note: 'Linked by staff' });
       if (r.error) P.err = r.error.code === '23505' ? 'There is already a claim for that career on this account. Approve it in Profile claims.' : r.error.message; else { P.msg = 'Career linked. It shows on their account and player page now.'; P.lres = []; P.lq = ''; }
       await loadDetail(P.pick); rerender();
