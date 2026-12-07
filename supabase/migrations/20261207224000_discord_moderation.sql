@@ -81,7 +81,7 @@ begin
    raise exception 'Live moderation worker and corresponding Discord permissions required';
  end if;
  update public.discord_automation_settings set moderation_mutes=p_mutes,moderation_bans=p_bans,
-   moderation_bans_since=case when p_bans then coalesce(moderation_bans_since,now()) else moderation_bans_since end,
+   moderation_bans_since=case when p_bans and not moderation_bans then now() else moderation_bans_since end,
    updated_at=now() where id;
 end $$;
 
@@ -120,7 +120,8 @@ returns jsonb language sql stable security definer set search_path='' as $$
    group by d.user_id
  ), banned as (
    select b.user_id from public.bans b cross join cfg
-   where cfg.moderation_bans_since is not null and b.banned_at>=cfg.moderation_bans_since
+   where cfg.moderation_bans_since is not null and (b.banned_at>=cfg.moderation_bans_since or exists(select 1 from public.discord_moderation_owned o where o.user_id=b.user_id and o.ban_marker is not null))
+     and not exists(select 1 from public.discipline d join public.seasons s on s.id=d.season_id where d.user_id=b.user_id and d.kind='ban' and d.lifted_at is null and s.is_test)
  ), candidates as (
    select p.id as user_id,p.discord_id,m.until_at,(b.user_id is not null) as banned,
      (select count(*) from real_profiles q where q.discord_id=p.discord_id) as identities,
