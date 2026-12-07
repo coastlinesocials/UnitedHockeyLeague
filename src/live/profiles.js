@@ -248,7 +248,7 @@
     var p = pr.data;
     if (!p) { host.innerHTML = '<div class="acc-pad"><section class="ua-card"><h2>Player not found</h2><p class="ua-sub">That profile doesn\'t exist. Try the <a class="ua-link" href="players.html">player archive</a>.</p></section></div>'; return; }
     // Players with UHL history live on their career page, which carries everything
-    var lg = await sb.from('legacy_players').select('id').eq('claimed_by', id).limit(1);
+    var lg = await sb.from('legacy_players').select('id').eq('claimed_by', id).order('claimed_at', { ascending: true, nullsFirst: false }).order('id').limit(1);
     var legacyId=lg.data&&lg.data[0]?lg.data[0].id:null;
     if (legacyId) { location.replace('player.html'+(pro?'?league=pro':'')+'#'+encodeURIComponent(legacyId)); return; }
     var res = await Promise.all([timeline(id), sb.rpc('player_season', { uid: id }), sb.from('profile_names').select('gamertag, changed_at').eq('user_id', id).order('changed_at', { ascending: false }).limit(10)]);
