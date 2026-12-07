@@ -30,7 +30,7 @@
   var REMINDER_ORDER = ['game_night', 'lineup', 'puck_drop', 'bid_close', 'registration_close', 'draft_start'];
   var LEADS = [[15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [180, '3 hours'], [360, '6 hours'], [720, '12 hours'], [1440, '1 day'], [2880, '2 days'], [4320, '3 days'], [10080, '1 week']];
   var ADMIN_NAMES = { member_lookup: 'Check member', member_role: 'Change member role', role_create: 'Create role', role_edit: 'Edit role', channel_create: 'Create channel', channel_rename: 'Rename channel', channel_access: 'Change channel access', team_mapping: 'Team role mapping', sync_now: 'Run role sync' };
-  var TABS = [['overview', 'Overview'], ['announce', 'Announcements'], ['campaign', 'DM Campaigns'], ['commands', 'Slash Commands'], ['auto', 'Automations'], ['reminders', 'Reminders'], ['roles', 'Roles and sync'], ['server', 'Server tools'], ['activity', 'Activity']];
+  var TABS = [['overview', 'Overview'], ['announce', 'Announcements'], ['campaign', 'DM Campaigns'], ['commands', 'Slash Commands'], ['auto', 'Automations'], ['reminders', 'Reminders'], ['roles', 'Roles and sync'], ['nicknames','Nicknames'], ['server', 'Server tools'], ['activity', 'Activity']];
 
   // view state survives redraws and reloads within the session
   var V = { tab: 'overview', notice: null, draft: null, logFilter: 'all', roleQ: '', chanQ: '', found: null, styleKey: 'transaction:trade', welcomeDraft: null };
@@ -165,9 +165,11 @@
         sb.from('discord_slash_commands').select('*').order('name'),
         sb.from('discord_slash_usage').select('*'),
         sb.from('discord_slash_sync').select('*').maybeSingle(),
-        sb.from('discord_plg_jobs').select('id,event_id,kind,title,status,created_at,result').order('id',{ascending:false}).limit(30)
+        sb.from('discord_plg_jobs').select('id,event_id,kind,title,status,created_at,result').order('id',{ascending:false}).limit(30),
+        sb.from('discord_nickname_jobs').select('*').order('id',{ascending:false}).limit(20),
+        sb.from('discord_nickname_runs').select('*').order('id',{ascending:false}).limit(20)
       ]);
-      D = { state: q[0].data, jobs: q[1].data || [], settings: q[2].data, events: q[3].data || [], setup: (q[4].data || [])[0] || null, templates: q[5].data || [], styles: q[6].data || [], admin: q[7].data || [], maps: q[8].data || [], rules: q[9].data || [], upcoming: q[10].data || [], campaignSeasons:q[11].data||[], campaigns:q[12].data||[], commands:q[13].data||[], commandUsage:q[14].data||[], commandSync:q[15].data||{}, plgJobs:q[16].data||[], loaded: true };
+      D = { state: q[0].data, jobs: q[1].data || [], settings: q[2].data, events: q[3].data || [], setup: (q[4].data || [])[0] || null, templates: q[5].data || [], styles: q[6].data || [], admin: q[7].data || [], maps: q[8].data || [], rules: q[9].data || [], upcoming: q[10].data || [], campaignSeasons:q[11].data||[], campaigns:q[12].data||[], commands:q[13].data||[], commandUsage:q[14].data||[], commandSync:q[15].data||{}, plgJobs:q[16].data||[], nicknameJobs:q[17].data||[], nicknameRuns:q[18].data||[], loaded: true };
       var bad = q.filter(function (r) { return r.error; })[0];
       if (bad) V.notice = { ok: false, text: 'Some bot data could not load: ' + bad.error.message };
     } catch (e) { V.notice = { ok: false, text: String(e) }; D.loaded = true; }
@@ -657,11 +659,61 @@
     host.querySelector('#cmd-test').onclick=async function(){var c=read(),out=host.querySelector('#cmd-test-output');if(['custom','ticket','rulebook','help'].includes(c.action)){out.textContent='Preview shown above. No live query required.';return;}out.textContent='Loading published data…';var r=await sb.rpc('discord_preview_slash_data',{p_action:c.action});out.textContent=r.error?r.error.message:r.data.message||((r.data.season||'')+' · '+(r.data.rows||[]).length+' matching records. Run the command in Discord to see the formatted response.');};
   }
 
+  // ---------- nickname synchronization ----------
+  var NICK={search:'',players:[],selected:''};
+  function nicknameDetails(r) {
+    r=r||{};
+    return '<div class="dbm-stats">'+[['checked','Checked'],['matched','Already matched'],['changes','Differences'],['applied','Updated'],['missing','Not in server'],['skipped','Skipped'],['failed','Failed']].map(function(x){return '<div class="dbm-stat"><b>'+esc(String(r[x[0]]||0))+'</b><span>'+esc(x[1])+'</span></div>';}).join('')+'</div>'+
+      (r.error?'<p class="ua-note bad">'+esc(r.error)+'</p>':'')+
+      ((r.details||[]).length?'<details class="dbm-more" open><summary>Member details ('+r.details.length+')</summary><div class="dbm-list">'+r.details.map(function(x){return '<div class="dbm-row"><span><strong>'+esc(x.after||x.before||x.id)+'</strong><small>Discord ID '+esc(x.id)+' · '+esc(x.before||'No nickname')+' → '+esc(x.after||'Unchanged')+(x.note?' · '+esc(x.note):'')+'</small></span><span class="ua-badge">'+esc(x.status)+'</span></div>';}).join('')+'</div></details>':'')+
+      (r.omitted?'<p class="ua-fine">'+esc(String(r.omitted))+' additional details omitted from this report.</p>':'');
+  }
+  function nicknamesTab(){
+    var s=D.settings||{},b=D.state||{},p=b.nickname_preview||{},ex=s.nickname_exempt_roles||[],cap=online()&&b.nickname_supported&&b.member_intent,canApply=cap&&!b.dry_run&&b.nickname_manage_permission,enabled=!!s.nickname_sync;
+    var rs=roles().filter(function(r){return r.id;});
+    var settings='<form id="dbm-nick-settings" class="ua-appform">'+sw('enabled',enabled,'Automatic nickname synchronization','Checks linked players every two minutes and when they rejoin Discord.',!canApply&&!enabled)+
+      field('Exempt roles','<div class="dbm-list">'+rs.map(function(r){return '<label class="ua-inline"><input type="checkbox" name="exempt" value="'+esc(r.id)+'"'+(ex.indexOf(r.id)>=0?' checked':'')+'> '+esc(r.name)+'</label>';}).join('')+ex.filter(function(id){return !rs.some(function(r){return r.id===id;});}).map(function(id){return '<label class="ua-inline"><input type="checkbox" name="exempt" value="'+esc(id)+'" checked> Unknown role '+esc(id)+'</label>';}).join('')+'</div>','Members with any selected role are skipped. Server owner, bots, banned and test accounts are never changed.')+
+      '<div class="ua-actions"><button type="submit" class="ua-btn">Save settings</button></div></form>';
+    var readiness='<p class="ua-fine">'+esc(!online()?'Bot offline':!b.nickname_supported?'Nickname update not deployed to bot':!b.member_intent?'Server Members Intent is required':!b.nickname_manage_permission?'Bot lacks Manage Nicknames':b.dry_run?'Bot is in dry run; previews only':'Bot ready. Its role must also be above the member’s highest role.')+'</p>';
+    var controls='<form id="dbm-nick-search" class="ua-appform">'+field('Find a linked player','<input name="query" type="text" minlength="2" maxlength="80" value="'+esc(NICK.search)+'" placeholder="Gamertag, Discord name or Discord ID">')+'<button type="submit" class="ua-btn ghost small">Search</button></form>'+
+      (NICK.players.length?field('Player','<select id="dbm-nick-player"><option value="">Choose a player</option>'+NICK.players.map(function(x){return '<option value="'+esc(x.discord_id)+'"'+(NICK.selected===x.discord_id?' selected':'')+'>'+esc(x.player)+' · '+esc(x.discord_id)+'</option>';}).join('')+'</select>'):'')+
+      '<div class="ua-actions"><button type="button" class="ua-btn ghost small" data-nick-job="one-preview"'+(!cap||!NICK.selected?' disabled':'')+'>Preview player</button><button type="button" class="ua-btn small" data-nick-job="one-apply"'+(!canApply||!enabled||!NICK.selected?' disabled':'')+'>Sync player</button></div>'+
+      '<div class="ua-actions"><button type="button" class="ua-btn ghost" data-nick-job="all-preview"'+(!cap?' disabled':'')+'>Preview everyone</button><button type="button" class="ua-btn" data-nick-job="all-apply"'+(!canApply||!enabled?' disabled':'')+'>Sync everyone now</button></div><p class="ua-fine">Previews do not change Discord. Applying requires automatic synchronization to be enabled. Refresh this panel to see results.</p>';
+    var jobs=(D.nicknameJobs||[]).map(function(j){var r=j.result||{};return '<div class="dbm-row"><span><strong>'+esc((j.preview?'Preview ':'Sync ')+(j.discord_id||'everyone'))+'</strong><small>#'+esc(String(j.id))+' · '+esc(when(j.created_at))+' · '+esc(r.error||((r.applied||0)+' updated, '+(r.failed||0)+' failed'))+'</small></span>'+status(j.status)+'</div>';}).join('');
+    var logs=(D.nicknameRuns||[]).map(function(j){var r=j.result||{};return '<details class="dbm-more"><summary>'+esc(when(j.created_at))+' · '+esc(j.source)+' · '+esc(r.preview?'Preview':(r.applied||0)+' updated')+' · '+esc(String(r.failed||0))+' failed'+(r.error?' · Error':'')+'</summary>'+nicknameDetails(r)+'</details>';}).join('');
+    return card('Nickname settings',readiness+settings,'The website is the source of truth. Xbox Gamertag takes priority; otherwise use PSN ID. If neither is available, keep the current Discord name.')+
+      card('Preview and synchronize',controls,'Check a single player or all linked members.')+
+      card('Most recent scan',p.at?'<p class="ua-fine">'+esc(when(p.at))+' · '+(p.preview?'Preview only':'Applied scan')+(p.target?' · '+esc(p.target):' · Everyone')+'</p>'+nicknameDetails(p):'<p class="ua-sub">No nickname scan yet.</p>')+
+      card('Recent requests',jobs||'<p class="ua-sub">No requests yet.</p>')+
+      card('Recent nickname activity',logs||'<p class="ua-sub">No changes or failures recorded yet.</p>','Manual runs, changes and failures are retained for 30 days.');
+  }
+  function wireNicknames(host){
+    var f=host.querySelector('#dbm-nick-settings');
+    if(f)f.onsubmit=async function(e){
+      e.preventDefault();
+      var enabled=f.elements.enabled.checked,ex=Array.from(f.querySelectorAll('[name=exempt]:checked')).map(function(x){return x.value;});
+      if(enabled&&!(D.settings||{}).nickname_sync&&!await ask('Enable automatic nickname changes for linked Discord members? Preview everyone first to check the results.','Enable synchronization',true))return;
+      await act(f.querySelector('[type=submit]'),'discord_save_nickname_settings',{p_enabled:enabled,p_exempt_roles:ex},'Nickname settings saved.');
+    };
+    var search=host.querySelector('#dbm-nick-search');
+    if(search)search.onsubmit=async function(e){
+      e.preventDefault();NICK.search=search.elements.query.value.trim();NICK.selected='';
+      try{var r=await sb.rpc('discord_find_linked_players',{p_search:NICK.search});if(r.error)throw r.error;NICK.players=r.data||[];V.notice=NICK.players.length?null:{ok:false,text:'No linked players found.'};}catch(err){V.notice={ok:false,text:err.message||String(err)};}paint();
+    };
+    var player=host.querySelector('#dbm-nick-player');if(player)player.onchange=function(){NICK.selected=player.value;paint();};
+    host.querySelectorAll('[data-nick-job]').forEach(function(btn){btn.onclick=async function(){
+      var key=btn.dataset.nickJob,preview=key.endsWith('preview'),id=key.startsWith('one')?NICK.selected:null;
+      if(key.startsWith('one')&&!id)return;
+      if(!preview&&!await ask('Synchronize '+(id?'this linked player':'all eligible linked members')+' with the website now?','Synchronize',true))return;
+      await act(btn,'discord_request_nickname_sync',{p_discord_id:id,p_preview:preview},'Nickname request queued. Refresh to see the result.');
+    };});
+  }
+
   function paint() {
     var host = HOST; if (!host || !host.isConnected) return;
     var y = window.scrollY;
     var body = !D.loaded ? '<section class="ua-card"><p class="ua-sub">Loading the bot…</p></section>' :
-      V.tab === 'commands' ? commandTab() : V.tab === 'campaign' ? campaign() : V.tab === 'announce' ? announce() : V.tab === 'auto' ? automations() : V.tab === 'reminders' ? reminders() : V.tab === 'roles' ? rolesTab() : V.tab === 'server' ? serverTab() : V.tab === 'activity' ? activity() : overview();
+      V.tab === 'commands' ? commandTab() : V.tab === 'campaign' ? campaign() : V.tab === 'announce' ? announce() : V.tab === 'auto' ? automations() : V.tab === 'reminders' ? reminders() : V.tab === 'roles' ? rolesTab() : V.tab === 'nicknames' ? nicknamesTab() : V.tab === 'server' ? serverTab() : V.tab === 'activity' ? activity() : overview();
     host.innerHTML = '<div class="dbm">' + header() + '<div class="dbm-body" role="tabpanel">' + body + '</div></div>';
     window.scrollTo(0, y);
     host.querySelector('#dbm-refresh').onclick = function () { V.notice = null; D.loaded = false; paint(); load(); };
@@ -678,6 +730,7 @@
     if (V.tab === 'auto') wireAuto(host);
     if (V.tab === 'reminders') wireReminders(host);
     if (V.tab === 'roles') wireRoles(host);
+    if (V.tab === 'nicknames') wireNicknames(host);
     if (V.tab === 'server') wireServer(host);
     wireAdminForms(host);
   }
