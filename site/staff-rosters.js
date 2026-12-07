@@ -156,7 +156,9 @@
         '<div class="ua-field"><label>Shoots</label><select data-p="shoots"><option value="">Not set</option><option value="L"' + (p.shoots === 'L' ? ' selected' : '') + '>Left</option><option value="R"' + (p.shoots === 'R' ? ' selected' : '') + '>Right</option></select></div>' +
         '<div class="ua-field"><label>Number</label><input type="text" inputmode="numeric" data-p="jersey" value="' + esc(p.jersey != null ? p.jersey : '') + '"></div>' +
         '<div class="ua-field"><label>Time zone</label><input type="text" data-p="timezone" value="' + esc(p.timezone || '') + '"></div>' +
-        '<div class="ua-field"><label>EA ID</label><input type="text" data-p="ea_id" value="' + esc(p.ea_id || '') + '"></div></div>' +
+        '<div class="ua-field"><label>EA ID</label><input type="text" data-p="ea_id" value="' + esc(p.ea_id || '') + '"></div>' +
+        '<div class="ua-field"><label>Xbox Gamertag</label><input type="text" maxlength="32" data-p="xbox_gt" value="' + esc(p.xbox_gt || '') + '"></div>' +
+        '<div class="ua-field"><label>PSN ID</label><input type="text" maxlength="32" data-p="psn_id" value="' + esc(p.psn_id || '') + '"></div></div>' +
         '<div class="ua-actions"><button class="ua-btn small" type="submit">Save player</button><span class="ua-fine">Changes are logged. Position changes here skip the request queue.</span></div></form></section>' +
         '<div class="acc-cols even"><section class="ua-card"><h2>' + esc(season().name || 'Season') + '</h2>' +
           (cur ? '<div class="ua-field"><label for="pm-st">Signup status</label><select id="pm-st">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (cur.status === k ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select></div><p class="ua-fine" style="margin:0">Nights: ' + esc((cur.nights || []).join(', ')) + (cur.wants_mgmt ? ' · wants to manage' : '') + (cur.notes ? ' · “' + esc(cur.notes) + '”' : '') + '</p>' : '<p class="ua-sub">Not signed up this season.</p>') +
@@ -182,7 +184,7 @@
       var g = function (k) { return f.querySelector('[data-p=' + k + ']').value.trim(); };
       var sec = g('secondary_pos').toUpperCase().split(/[\s,]+/).filter(function (x) { return POS.indexOf(x) >= 0 && x !== g('primary_pos'); });
       var num = g('jersey');
-      var r = await sb.from('profiles').update({ gamertag: g('gamertag') || null, platform: g('platform') || null, primary_pos: g('primary_pos') || null, secondary_pos: sec, shoots: g('shoots') || null, jersey: num === '' ? null : Number(num), timezone: g('timezone') || null, ea_id: g('ea_id') || null }).eq('id', P.pick);
+      var r = await sb.from('profiles').update({ gamertag: g('gamertag') || null, platform: g('platform') || null, primary_pos: g('primary_pos') || null, secondary_pos: sec, shoots: g('shoots') || null, jersey: num === '' ? null : Number(num), timezone: g('timezone') || null, ea_id: g('ea_id') || null, xbox_gt: g('xbox_gt') || null, psn_id: g('psn_id') || null }).eq('id', P.pick);
       if (r.error) P.err = r.error.code === '23505' ? 'That gamertag belongs to another account.' : r.error.message; else P.msg = 'Player saved and logged.';
       await loadDetail(P.pick); rerender();
     };
