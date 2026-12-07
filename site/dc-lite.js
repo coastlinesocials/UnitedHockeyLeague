@@ -450,3 +450,92 @@
   if (typeof module !== 'undefined') { module.exports = { parse: parse, render: render, DCLogic: DCLogic }; return; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+
+/* Approved historical aliases: combine on read, never modify the imported source. */
+(function () {
+  function mergeHistory(d, groups) {
+    if (!d || !d.players || !Array.isArray(groups)) return d;
+    const P = d.players, aliases = Object.create(null);
+    const own = (k) => Object.prototype.hasOwnProperty.call(P, k);
+    const order = (sid) => parseFloat(sid) + (String(sid).endsWith('AHL') ? 0.5 : 0);
+    // Preserve repeats within one original identity; suppress identical rows
+    // across identities, not legitimate distinct stints in the same season.
+    function rows(ids, field) {
+      const out = [], seen = new Map();
+      ids.forEach(id => {
+        const local = new Map();
+        (P[id][field] || []).forEach(row => {
+          const k = JSON.stringify(row), n = (local.get(k) || 0) + 1;
+          local.set(k, n);
+          if (n > (seen.get(k) || 0)) out.push(row);
+        });
+        local.forEach((n,k) => seen.set(k, Math.max(n, seen.get(k) || 0)));
+      });
+      return out;
+    }
+    for (const group of groups) {
+      if (!Array.isArray(group)) continue;
+      const ids = [...new Set(group.filter(k => typeof k === 'string' && own(k) && !aliases[k]))];
+      if (ids.length < 2) continue;
+      const primary = ids[0], p = Object.assign({}, P[primary]);
+      p.aka = [...new Set(ids.flatMap(id => [P[id].n].concat(P[id].aka || [])).filter(n => n && n !== p.n))];
+      for (const f of ['s','st','d','t','gl','ea']) {
+        p[f] = rows(ids, f);
+        if (f !== 'ea') p[f].sort((a,b) => order(a[0])-order(b[0]));
+      }
+      // The game log has actual game IDs; avoid a second line for the same
+      // player/game/side/stat type even if two imported aliases disagree.
+      const games = new Set();
+      p.gl = p.gl.filter(r => {
+        const k = JSON.stringify(r.slice(0,4));
+        if (games.has(k)) return false;
+        games.add(k); return true;
+      });
+      P[primary] = p;
+      for (const id of ids) {
+        aliases[id] = primary;
+        if (id === primary) continue;
+        delete P[id];
+        // Old links and direct lookups continue to work; enumeration and
+        // league/franchise leaderboards count only the canonical identity.
+        Object.defineProperty(P, id, {value:p,enumerable:false,configurable:true});
+      }
+    }
+    const key = (id) => aliases[id] || id;
+    // Historical names on roster/draft rows are deliberately preserved.
+    (d.seasons || []).forEach(s => {
+      (s.teams || []).forEach(t => {
+        (t.roster || []).forEach(r => {r[0] = key(r[0]);});
+        (t.mgmt || []).forEach(r => {r[2] = key(r[2]);});
+      });
+      (s.draft || []).forEach(r => {r[4] = key(r[4]);});
+    });
+    const awards = new Set();
+    d.awards = (d.awards || []).filter(a => {
+      if (a[4]) a[4] = key(a[4]);
+      const k = JSON.stringify([a[0],a[1],a[2],a[4] || a[3],a[5],a[6]]);
+      if (awards.has(k)) return false;
+      awards.add(k); return true;
+    });
+    d.__legacyAliases = aliases;
+    delete d.__uhl;
+    return d;
+  }
+  window.UHLMergeHistory = mergeHistory;
+  window.UHLLoadHistory = async function () {
+    const response = await fetch('history.json');
+    if (!response.ok) throw Error('History archive unavailable');
+    const data = await response.json();
+    const live = window.UHLLive;
+    if (!live || !live.sb) return data; // Offline mockup.
+    try {
+      const result = await live.sb.rpc('legacy_career_groups');
+      if (result.error) throw result.error;
+      return mergeHistory(data, result.data);
+    } catch (e) {
+      console.warn('Historical aliases could not be loaded', e);
+      return data; // Read-only archive remains accessible during outage/rollout.
+    }
+  };
+})();
