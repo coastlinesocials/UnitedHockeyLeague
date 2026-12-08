@@ -57,3 +57,9 @@
 - Specific transaction titles and bold known player/team/role names. Existing completed-trade two-team embeds are unchanged.
 - New Reminders tab: game night, management lineup, bidding close, registration close, draft start, and first published regular-season game. Rules disabled by default, selectable channels, minute-based lead time, upcoming preview, browser-local manual dates, Discord localized timestamps, no historical backfill, deduplication and validation before send. Registration and draft timestamps are configured here because the season/draft schemas do not yet provide them. Bidding/game dates are source-driven.
 - Deferred: opening reminders, weekly recaps, registration milestones, multi-offset countdowns, timezone-aware editable recurring manual messages, comprehensive live transaction testing and player-specific lineup DMs.
+
+## Future: Discord member directory and server cleanup
+- Leadership-only directory using live guild membership, including members without linked website accounts. Display username, Discord ID, configured verification role status, linked account status, server join date and current roles; support search, role filters and join-date sorting.
+- Review unverified accounts for server cleanup independently of recruitment campaigns. Protect bots, leadership/staff, registered players and other configured protected roles. Recheck current membership, roles, registration and bot permissions immediately before any removal.
+- Require explicit selection, dry-run preview and confirmation before kicks; keep an audit record of actor, target, time and outcome. No automatic pruning, no bans by default, and no action on historical records.
+- Keep member-directory data separate from campaign recipient selection; do not bypass recruitment consent or opt-outs. Deferred until requested; no implementation or removal authorized by this roadmap entry.
