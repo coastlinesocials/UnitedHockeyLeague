@@ -1627,4 +1627,32 @@ html:not(.uhl-bidding-on) .uhl-sub a[href="bidding.html"],html:not(.uhl-bidding-
 @media(max-width:640px){.ua-post.full{padding:22px 18px}.ua-postbody{font-size:15px}}
 .ua-post .ua-sub{overflow-wrap:anywhere}
 .ua-views{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;font-weight:700;font-size:13px;white-space:nowrap}.ua-views small{font-weight:500;font-size:11px;color:var(--uhl-muted)}
+/* Manager lineups: available names under each spot + availability grid */
+.lu-cell{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px;border-radius:12px;border:1px solid var(--uhl-line);background:var(--uhl-soft)}
+.lu-cell.on{border-color:var(--ua-good);background:rgba(23,130,79,.08)}
+.lu-cell.on .lu-sel b{color:var(--ua-good)}
+.lu-cell .lu-sel select{height:38px}
+.lu-avs{display:flex;flex-wrap:wrap;gap:4px;min-height:22px}
+.lu-av{border:1px solid var(--uhl-line);background:var(--uhl-menu);color:var(--uhl-ink);border-radius:999px;padding:2px 9px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lu-av:hover{border-color:var(--ua-good)}
+.lu-av.on{background:#17824F;border-color:#17824F;color:#fff}
+.lu-av.used{opacity:.45}
+.lu-av:disabled{cursor:default}
+.lu-none{font-size:12px;color:var(--uhl-muted);align-self:center}
+.lu-g-wrap{overflow-x:auto;margin-top:4px}
+.lu-g{border-collapse:separate;border-spacing:3px;font-size:12px;width:auto}
+.lu-g th,.lu-g td{white-space:nowrap}
+.lu-g thead th{font-weight:800;text-align:center;padding:2px 4px}
+.lu-g thead th span{display:block}
+.lu-g thead th small{display:block;font-weight:600;color:var(--uhl-muted)}
+.lu-g tbody th{text-align:left;font-weight:700;padding:3px 8px 3px 0;position:sticky;left:0;background:var(--uhl-card,var(--uhl-menu))}
+.lu-g tbody th small{margin-left:6px;font-weight:600;color:var(--uhl-muted)}
+.lu-g td{text-align:center;padding:5px 6px;border-radius:7px;font-weight:700;min-width:72px}
+.lu-g-yes{background:rgba(23,130,79,.14);color:var(--ua-good)}
+.lu-g-in{background:#17824F;color:#fff}
+.lu-g-out{background:rgba(219,76,76,.12);color:var(--ua-bad)}
+.lu-g-na{background:var(--uhl-soft);color:var(--uhl-muted)}
+.lu-g-cover th{color:var(--uhl-muted)}
+.lu-g-full{background:rgba(23,130,79,.14);color:var(--ua-good)}
+.lu-g-miss{background:rgba(219,150,40,.16);color:#b7791f}
 </style>
